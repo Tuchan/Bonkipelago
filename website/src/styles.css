@@ -1264,6 +1264,7 @@
       }
       @media (max-width: 720px) {
         .quest-add.is-open .dropdown-panel,
+        .quest-add.is-open .dropdown-panel-body,
         .quest-kind .dropdown.is-open .dropdown-panel,
         .quest-objectives .quest-kind .dropdown.is-open .dropdown-panel-body {
           max-height: none;
@@ -1467,6 +1468,14 @@
         right: auto;
         width: var(--quest-popup);
         max-width: calc(100vw - 2rem);
+        max-height: calc(100vh - 6.5rem);
+      }
+      .quest-add .dropdown-panel-body {
+        max-height: calc(100vh - 6.5rem);
+        overflow: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #3a4a42 #202622;
       }
       .quest-add .dropdown-option {
         white-space: nowrap;
