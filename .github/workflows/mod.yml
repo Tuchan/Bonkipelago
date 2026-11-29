@@ -1,0 +1,64 @@
+name: Mod DLLs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - "Bonkipelago/**"
+      - "shared/game_data.json"
+      - ".github/build_artifacts.py"
+      - ".github/workflows/mod.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.loader }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        loader: [MelonLoader, BepInEx]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Read mod version
+        id: version
+        run: |
+          version="$(python .github/build_artifacts.py version)"
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Download game and loader build references
+        env:
+          BONKIPELAGO_REFERENCES_URL: ${{ secrets.BONKIPELAGO_REFERENCES_URL }}
+        run: python .github/build_artifacts.py fetch-references --destination "$RUNNER_TEMP/game-references"
+
+      - name: Build and bundle the mod
+        env:
+          MOD_LOADER: ${{ matrix.loader }}
+        run: >-
+          dotnet build "Bonkipelago/$MOD_LOADER/Bonkipelago.$MOD_LOADER.csproj"
+          --configuration Release
+          -p:GamePath="$RUNNER_TEMP/game-references"
+
+      - name: Name the DLL with its loader and mod version
+        env:
+          MOD_LOADER: ${{ matrix.loader }}
+        run: python .github/build_artifacts.py artifact --loader "$MOD_LOADER"
+
+      - name: Upload DLL
+        uses: actions/upload-artifact@v7
+        with:
+          path: Bonkipelago/build/artifacts/Bonkipelago-${{ matrix.loader }}-${{ steps.version.outputs.value }}.dll
+          archive: false
+          if-no-files-found: error

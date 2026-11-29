@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bonkipelago overlay</title>
+    <link rel="stylesheet" href="overlay.css" />
+  </head>
+  <body class="page-setup">
+    <svg id="btn-multiply-filters" aria-hidden="true" focusable="false">
+      <filter id="btnmul-74-186-122" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feFlood flood-color="rgb(74,186,122)" flood-opacity="1" result="c" />
+        <feBlend in="SourceGraphic" in2="c" mode="multiply" result="b" />
+        <feComposite in="b" in2="SourceGraphic" operator="in" />
+      </filter>
+      <filter id="btnmul-200-72-72" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feFlood flood-color="rgb(200,72,72)" flood-opacity="1" result="c" />
+        <feBlend in="SourceGraphic" in2="c" mode="multiply" result="b" />
+        <feComposite in="b" in2="SourceGraphic" operator="in" />
+      </filter>
+    </svg>
+    <header>
+      <img src="assets/Bonkipelago.png" alt="" />
+    </header>
+    <main class="setup">
+      <div class="window-container">
+        <div class="frame window-header">
+          <span class="header-text">Overlay</span>
+        </div>
+        <div class="frame window">
+          <p class="lead local-only">
+            Enter the host, port, and slot, then save. In OBS, add a browser source and paste in the address at the bottom. Leave that source alone between runs.
+          </p>
+          <p class="lead public-only">
+            Enter the host, port, and slot, then save. Paste the address at the bottom into an OBS browser source. This site can only connect that way, because GitHub Pages cannot reach OBS. The local overlay updates that source for you when the slot changes.
+          </p>
+          <p class="lead">
+            To change a component, click Interact on that source and hover it. Options show up in the top right.
+          </p>
+          <form>
+            <label>
+              Host
+              <span class="field-shell">
+                <input class="field-input" name="host" autocomplete="off" spellcheck="false" />
+              </span>
+            </label>
+            <label>
+              Port
+              <span class="field-shell">
+                <input class="field-input" name="port" inputmode="numeric" autocomplete="off" spellcheck="false" />
+              </span>
+            </label>
+            <label>
+              Slot
+              <span class="field-shell">
+                <input class="field-input" name="slot" autocomplete="off" spellcheck="false" />
+              </span>
+            </label>
+            <label>
+              Room password
+              <span class="field-shell">
+                <input class="field-input" name="password" type="password" autocomplete="off" spellcheck="false" />
+              </span>
+            </label>
+            <button type="submit"><span class="text">Save</span></button>
+          </form>
+          <p class="status" role="status"></p>
+          <p class="characters-link"></p>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="setup.js"></script>
+  </body>
+</html>

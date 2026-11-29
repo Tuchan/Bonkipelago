@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <LoaderName>BepInEx</LoaderName>
+    <DefineConstants>$(DefineConstants);BEPINEX</DefineConstants>
+    <InteropDir>$(GamePath)/BepInEx/interop</InteropDir>
+    <LoaderAssembly>$(GamePath)/BepInEx/core/BepInEx.Unity.IL2CPP.dll</LoaderAssembly>
+  </PropertyGroup>
+  <Import Project="../Common.props" />
+  <ItemGroup>
+    <Compile Include="Plugin.cs" />
+    <Compile Include="Namespaces.cs" />
+    <Reference Include="$(InteropDir)/*.dll" Exclude="$(InteropDir)/System.*.dll;$(InteropDir)/mscorlib.dll;$(InteropDir)/netstandard.dll;$(InteropDir)/Newtonsoft.Json.dll" Private="false" />
+    <Reference Include="$(GamePath)/BepInEx/core/SemanticVersioning.dll" Private="false" />
+    <Reference Include="$(GamePath)/BepInEx/core/BepInEx.Core.dll" Private="false" />
+    <Reference Include="$(GamePath)/BepInEx/core/BepInEx.Unity.Common.dll" Private="false" />
+    <Reference Include="$(GamePath)/BepInEx/core/BepInEx.Unity.IL2CPP.dll" Private="false" />
+    <Reference Include="$(GamePath)/BepInEx/core/0Harmony.dll" Private="false" />
+    <Reference Include="$(GamePath)/BepInEx/core/Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(GamePath)/BepInEx/core/Il2CppInterop.Common.dll" Private="false" />
+  </ItemGroup>
+</Project>

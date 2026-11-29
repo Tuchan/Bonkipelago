@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Quest difficulty tuning - Bonkipelago</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/quest-tuning.js"></script>
+  </head>
+  <body>
+    <header>
+      <img src="assets/Bonkipelago.png" alt="Bonkipelago">
+      <p class="site-nav"><a href="./index.html">Generator</a></p>
+    </header>
+    <main>
+      <bonk-window heading="QUEST DIFFICULTY LAB">
+        <div class="lab-intro">
+          <p class="lab-eyebrow">A PLACEMENT HINT, NOT A REQUIREMENT</p>
+          <p>Explore how quest scores grow. Lower scores suggest easier quests; the generator uses them as one of several randomized placement preferences.</p>
+          <p>The scores are experimental estimates, not minutes, guarantees, or locks on quest completion.</p>
+        </div>
+        <text-header text="All quest curves"></text-header>
+        <p>Compare scores at a target amount. The list is sorted from lowest to highest; select a name to highlight its curve.</p>
+        <p class="lab-overview-help">The horizontal axis is the target amount: kills, objects, seconds or levels, depending on the quest. Complete tier and greed shrine scores are fixed. Curves use the easiest eligible tier and default filters; weapon quests use Sword. Scores use a logarithmic scale so rare enemies do not flatten the other curves. Lines stop at the maximum supported target.</p>
+        <div class="lab-overview-controls"><label>Graph ends at <input id="overview-max" type="number" min="1" max="20000" step="1" value="250" inputmode="numeric"></label><label>Find a curve <input id="overview-search" type="search" placeholder="Quest type or enemy"></label></div>
+        <div class="lab-chart-panel lab-overview-panel">
+          <div class="lab-chart-top"><span class="lab-chart-title">ALL QUEST SCORES</span><span>Logarithmic score scale · easiest eligible tier</span></div>
+          <svg id="overview-chart" viewBox="0 0 700 290" role="img" aria-labelledby="overview-title overview-description"><title id="overview-title">Quest difficulty by target amount</title><desc id="overview-description">All enemy kill curves and quest types. Use the list below to highlight a curve.</desc><g id="overview-content"></g></svg>
+          <div class="lab-axis-caption">Target amount →</div>
+          <div class="lab-probe lab-overview-probe"><label for="overview-target">Look at <input id="overview-target-value" type="number" min="1" max="250" value="100" step="1" inputmode="numeric" aria-label="Target amount"> </label><input id="overview-target" type="range" min="1" max="250" value="100" step="1" aria-label="Target amount"></div>
+          <p class="lab-overview-help">Scores are shown at this target. A dash means the target exceeds that quest's limit.</p>
+          <p id="overview-active" class="lab-overview-active" aria-live="polite">Hover or focus a curve to follow it.</p>
+          <div id="overview-legend" class="lab-overview-legend" aria-label="Quest curves"></div>
+          <p id="overview-empty" class="lab-overview-help" hidden>No curves match your search.</p>
+        </div>
+        <text-header text="Compare kill quests"></text-header>
+        <p>Compare two enemies on their easiest eligible tiers. Change the count to see the calculation at that point; the lines update as you edit weights below.</p>
+        <div class="lab-compare-controls">
+          <label>First enemy <select id="enemy-a"></select></label>
+          <label>Compare with <select id="enemy-b"></select></label>
+          <label>Graph ends at <input id="graph-max" type="number" min="1" max="20000" step="1" value="250" inputmode="numeric"> <span>kills</span></label>
+        </div>
+        <div class="lab-chart-panel">
+          <div class="lab-chart-top"><span class="lab-chart-title">SCORE BY KILL COUNT</span><span>Easiest eligible tier · one enemy type</span></div>
+          <div id="chart-legend" class="lab-legend"></div>
+          <svg id="kill-chart" viewBox="0 0 700 290" role="img" aria-labelledby="chart-title chart-description"><title id="chart-title">Kill quest difficulty by target count</title><desc id="chart-description">Choose enemies and a kill count to compare the estimated scores.</desc><g id="chart-content"></g></svg>
+          <div class="lab-axis-caption">Number of kills →</div>
+          <div class="lab-probe"><label for="kill-count">Look at <strong id="kill-count-value">100</strong> kills</label><input id="kill-count" type="range" min="1" max="250" value="100" step="1"></div>
+          <div id="kill-calculations" class="lab-calculations" aria-live="polite"></div>
+          <div class="lab-curve-intro"><strong>Adjust the selected enemy curves</strong><span>Drag ↔ left or right, or hold − / + to change a value. You can also type a number. Strength 1 is straight; higher values curve upward. The reference count is where the curve matches the linear rate.</span></div>
+          <div id="curve-editors" class="lab-curve-editors"></div>
+          <details class="lab-table-details"><summary>Show chart values as a table</summary><div class="lab-table-wrap"><table><thead id="chart-table-head"></thead><tbody id="chart-table-body"></tbody></table></div></details>
+        </div>
+      </bonk-window>
+      <bonk-window heading="QUEST BUILDER">
+        <p>Create quests to compare their complete scores below. Map, weapon and other filters are included in the breakdown.</p>
+        <text-header text="Global"></text-header><quest-objectives scope="global"></quest-objectives>
+        <text-header text="Per Character"></text-header><quest-objectives scope="character"></quest-objectives>
+      </bonk-window>
+      <bonk-window heading="QUEST RANKING">
+        <p>Sorted by score, easiest estimate first. Colored segments show what contributes to each score.</p>
+        <div class="lab-breakdown-key"><span>Objective</span><span>Enemies</span><span>Tier</span><span>Other</span></div>
+        <ol id="ranking" aria-live="polite"></ol>
+        <details class="lab-preview"><summary>About the randomized preview</summary><p>The preview rank is illustrative, not an Archipelago seed. Actual placement also considers reachability, item importance, reward preference and safe swaps.</p><label>Preview seed <input id="seed" type="number" value="123" step="1"></label></details>
+      </bonk-window>
+      <bonk-window heading="ADJUST THE WEIGHTS">
+        <p>These values change the graph and ranking on this page. <strong>Base</strong> and <strong>per unit</strong> set the starting estimate. Enemy curves, selected maps, microwave rarity and level acceleration can change how it grows. The breakdown shows the resulting contributions.</p>
+        <p>Changes stay in this browser tab. Export the JSON to share or save it; importing or editing here does not change the generator.</p>
+        <div class="lab-actions"><button id="export" type="button"><span class="text">Export weights</span></button><label>Import weights <input id="import" type="file" accept="application/json,.json"></label><button id="reset" type="button"><span class="text">Reset defaults</span></button></div>
+        <p id="status" role="status"></p><div id="weights"></div>
+      </bonk-window>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,5 @@
+{
+  "Forest": {"open_chest": 46, "break_pot": 55, "charge_shrine": 15, "blow_microwave": 1.5},
+  "Desert": {"open_chest": 46, "break_pot": 55, "charge_shrine": 15, "blow_microwave": 1.5},
+  "Graveyard": {"open_chest": 69, "break_pot": 105, "charge_shrine": 22, "blow_microwave": 6}
+}

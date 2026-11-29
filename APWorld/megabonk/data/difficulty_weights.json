@@ -1,0 +1,456 @@
+{
+  "version": 5,
+  "enemies": {
+    "any": {
+      "base": 3,
+      "per_unit": 0.05,
+      "curve": "power",
+      "exponent": 1.35,
+      "reference": 100
+    },
+    "Skeleton": {
+      "base": 10,
+      "per_unit": 0.1,
+      "curve": "power",
+      "exponent": 1.5,
+      "reference": 100
+    },
+    "GoldenSkeleton": {
+      "base": 18,
+      "per_unit": 12,
+      "curve": "power",
+      "exponent": 1.15,
+      "reference": 1
+    },
+    "XpSkeleton": {
+      "base": 18,
+      "per_unit": 12,
+      "curve": "power",
+      "exponent": 1.15,
+      "reference": 1
+    },
+    "ArmoredSkeleton": {
+      "base": 18,
+      "per_unit": 0.23,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "SkeletonDusty": {
+      "base": 13,
+      "per_unit": 0.2,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "ArmoredSkeletonDusty": {
+      "base": 21,
+      "per_unit": 0.31,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "Ghoul": {
+      "base": 9,
+      "per_unit": 0.12,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "MinibossPig": {
+      "base": 35,
+      "per_unit": 22,
+      "curve": "power",
+      "exponent": 1.2,
+      "reference": 1
+    },
+    "Mummy": {
+      "base": 4,
+      "per_unit": 0.07,
+      "curve": "power",
+      "exponent": 1.35,
+      "reference": 100
+    },
+    "Slime": {
+      "base": 9,
+      "per_unit": 0.12,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "Goblin": {
+      "base": 4,
+      "per_unit": 0.07,
+      "curve": "power",
+      "exponent": 1.35,
+      "reference": 100
+    },
+    "GoblinStrong": {
+      "base": 7,
+      "per_unit": 0.11,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "GoblinTank": {
+      "base": 23,
+      "per_unit": 0.29,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "MinibossGolem": {
+      "base": 35,
+      "per_unit": 22,
+      "curve": "power",
+      "exponent": 1.2,
+      "reference": 1
+    },
+    "Ghost": {
+      "base": 5,
+      "per_unit": 0.08,
+      "curve": "power",
+      "exponent": 1.35,
+      "reference": 100
+    },
+    "GreaterGhost": {
+      "base": 20,
+      "per_unit": 0.2,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "Ent1": {
+      "base": 65,
+      "per_unit": 35,
+      "curve": "power",
+      "exponent": 1.2,
+      "reference": 1
+    },
+    "Ent2": {
+      "base": 100,
+      "per_unit": 45,
+      "curve": "power",
+      "exponent": 1.2,
+      "reference": 1
+    },
+    "Ent3": {
+      "base": 140,
+      "per_unit": 55,
+      "curve": "power",
+      "exponent": 1.2,
+      "reference": 1
+    },
+    "BoomerSpider": {
+      "base": 12,
+      "per_unit": 0.17,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "Golem": {
+      "base": 17,
+      "per_unit": 0.21,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "Bee": {
+      "base": 10,
+      "per_unit": 0.14,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "MinibossGolemSand": {
+      "base": 35,
+      "per_unit": 22,
+      "curve": "power",
+      "exponent": 1.2,
+      "reference": 1
+    },
+    "Scorpion": {
+      "base": 8,
+      "per_unit": 0.12,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "MinibossScorpion": {
+      "base": 35,
+      "per_unit": 22,
+      "curve": "power",
+      "exponent": 1.2,
+      "reference": 1
+    },
+    "Wisp": {
+      "base": 9,
+      "per_unit": 0.12,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "CactusShooter": {
+      "base": 10,
+      "per_unit": 0.14,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "ScorpionMedium": {
+      "base": 21,
+      "per_unit": 0.24,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "MummyTank": {
+      "base": 23,
+      "per_unit": 0.29,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "MummyAncient": {
+      "base": 32,
+      "per_unit": 0.4,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "Tumblebone": {
+      "base": 9,
+      "per_unit": 0.12,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "Pharaoh1": {
+      "base": 65,
+      "per_unit": 35,
+      "curve": "power",
+      "exponent": 1.2,
+      "reference": 1
+    },
+    "Pharaoh2": {
+      "base": 100,
+      "per_unit": 45,
+      "curve": "power",
+      "exponent": 1.2,
+      "reference": 1
+    },
+    "Pharaoh3": {
+      "base": 140,
+      "per_unit": 55,
+      "curve": "power",
+      "exponent": 1.2,
+      "reference": 1
+    },
+    "Bandit": {
+      "base": 55,
+      "per_unit": 35,
+      "curve": "power",
+      "exponent": 1.2,
+      "reference": 1
+    },
+    "Bush": {
+      "base": 55,
+      "per_unit": 35,
+      "curve": "power",
+      "exponent": 1.2,
+      "reference": 1
+    },
+    "GhostRed": {
+      "base": 43,
+      "per_unit": 0.39,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "GhostPurple": {
+      "base": 30,
+      "per_unit": 0.28,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "Zombie": {
+      "base": 11,
+      "per_unit": 0.14,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "Head": {
+      "base": 11,
+      "per_unit": 0.14,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 100
+    },
+    "GhostKing": {
+      "base": 140,
+      "per_unit": 60,
+      "curve": "power",
+      "exponent": 1.2,
+      "reference": 1
+    },
+    "GhostGrave1": {
+      "base": 35,
+      "per_unit": 30,
+      "curve": "power",
+      "exponent": 1.2,
+      "reference": 1
+    },
+    "GhostGrave2": {
+      "base": 50,
+      "per_unit": 35,
+      "curve": "power",
+      "exponent": 1.2,
+      "reference": 1
+    },
+    "GhostGrave3": {
+      "base": 70,
+      "per_unit": 40,
+      "curve": "power",
+      "exponent": 1.2,
+      "reference": 1
+    },
+    "GhostGrave4": {
+      "base": 90,
+      "per_unit": 45,
+      "curve": "power",
+      "exponent": 1.2,
+      "reference": 1
+    },
+    "GhostInvincible": {
+      "base": 1000,
+      "per_unit": 1000,
+      "curve": "power",
+      "exponent": 1.2,
+      "reference": 1
+    },
+    "Ghostham": {
+      "base": 45,
+      "per_unit": 28,
+      "curve": "power",
+      "exponent": 1.2,
+      "reference": 1
+    },
+    "CalciumDad": {
+      "base": 50,
+      "per_unit": 30,
+      "curve": "power",
+      "exponent": 1.2,
+      "reference": 1
+    },
+    "FrogGreen": {
+      "base": 30,
+      "per_unit": 7,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 3
+    },
+    "FrogBlue": {
+      "base": 50,
+      "per_unit": 9,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 3
+    },
+    "FrogRed": {
+      "base": 75,
+      "per_unit": 11,
+      "curve": "power",
+      "exponent": 1.4,
+      "reference": 3
+    }
+  },
+  "kinds": {
+    "kill": {
+      "base": 0,
+      "per_unit": 0
+    },
+    "weapon_kill": {
+      "base": 5,
+      "per_unit": 0
+    },
+    "open_chest": {
+      "base": 5,
+      "per_unit": 2
+    },
+    "break_pot": {
+      "base": 5,
+      "per_unit": 1
+    },
+    "charge_shrine": {
+      "base": 12,
+      "per_unit": 5
+    },
+    "complete_tier": {
+      "base": 35,
+      "per_unit": 0
+    },
+    "survive_swarm": {
+      "base": 45,
+      "per_unit": 0.3
+    },
+    "weapon_level": {
+      "base": 10,
+      "per_unit": 4
+    },
+    "tome_level": {
+      "base": 10,
+      "per_unit": 4
+    },
+    "character_level": {
+      "base": 10,
+      "per_unit": 2.5
+    },
+    "run_level": {
+      "base": 10,
+      "per_unit": 0.25
+    },
+    "blow_microwave": {
+      "base": 20,
+      "per_unit": 25
+    },
+    "greed_shrines": {
+      "base": 30,
+      "per_unit": 0
+    }
+  },
+  "tiers": {
+    "Forest 1": 0,
+    "Desert 1": 0,
+    "Forest 2": 15,
+    "Desert 2": 15,
+    "Forest 3": 30,
+    "Desert 3": 30,
+    "Graveyard": 30
+  },
+  "modifiers": {
+    "all": 30,
+    "weapon": 10,
+    "tome": 8,
+    "rarity": 8,
+    "live": 20,
+    "character_amount": 5,
+    "all_open_chest": 115,
+    "all_break_pot": 70,
+    "all_charge_shrine": 90,
+    "desert_grave_base": 40,
+    "desert_grave_per_kill": 20,
+    "run_level_acceleration": 0.2,
+    "character_level_acceleration": 0.2,
+    "character_rank_multiplier": 1,
+    "microwave_common": 0.75,
+    "microwave_rare": 0.15,
+    "microwave_epic": 0.075,
+    "microwave_legendary": 0.025,
+    "microwave_rarity_scale": 1,
+    "equipment_level_acceleration": 0.1,
+    "weapon_pot_copy": 35,
+    "interactable_extra_run": 20
+  }
+}

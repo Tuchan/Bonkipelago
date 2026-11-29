@@ -1,0 +1,56 @@
+<Project>
+  <PropertyGroup>
+    <BonkipelagoVersion>0.7.0</BonkipelagoVersion>
+    <TargetFramework>net6.0</TargetFramework>
+    <Version>$(BonkipelagoVersion)</Version>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <RootNamespace>Bonkipelago</RootNamespace>
+    <AssemblyName>Bonkipelago</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <ILRepackTargetsFile>$(MSBuildThisFileDirectory)Merge.targets</ILRepackTargetsFile>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>$(MSBuildThisFileDirectory)build/$(LoaderName)/$(Configuration)/</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Shared/**/*.cs" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Shared/Resources/bonkipelago_assets" LogicalName="bonkipelago_assets" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../shared/game_data.json" LogicalName="game_data.json" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../APWorld/megabonk/archipelago.json" LogicalName="archipelago.json" />
+    <PackageReference Include="Archipelago.MultiClient.Net" Version="6.7.1" />
+    <PackageReference Include="ILRepack.Lib.MSBuild.Task" Version="2.0.34.1" PrivateAssets="all" />
+  </ItemGroup>
+  <Target Name="GenerateModVersion" BeforeTargets="CoreCompile">
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(BonkipelagoVersion)', '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'))"
+           Text="Format BonkipelagoVersion in Common.props like 1.2.3 or 1.2.3-beta.1." />
+    <WriteLinesToFile File="$(IntermediateOutputPath)ModVersion.g.cs"
+                      Lines="namespace Bonkipelago { internal static class ModVersion { public const string Value = &quot;$(BonkipelagoVersion)&quot;%3B } }"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)ModVersion.g.cs" />
+    </ItemGroup>
+  </Target>
+  <!-- CoreModule's public NullableAttribute has no constructor, so the compiler never uses the net6 one. -->
+  <Target Name="HideBrokenNullableAttribute" BeforeTargets="ResolveAssemblyReferences">
+    <PropertyGroup>
+      <CoreModuleSource>$(InteropDir)/UnityEngine.CoreModule.dll</CoreModuleSource>
+      <CoreModuleRef>$(IntermediateOutputPath)UnityEngine.CoreModule.dll</CoreModuleRef>
+    </PropertyGroup>
+    <Copy SourceFiles="$(CoreModuleSource)" DestinationFiles="$(CoreModuleRef)" SkipUnchangedFiles="true" UseHardlinksIfPossible="false" Condition="Exists('$(CoreModuleSource)')">
+      <Output TaskParameter="CopiedFiles" ItemName="CopiedCoreModule" />
+    </Copy>
+    <Exec Condition="'@(CopiedCoreModule)' != ''" Command="python3 -c &quot;import pathlib; p = pathlib.Path(r'$(CoreModuleRef)'); data = p.read_bytes(); p.write_bytes(data.replace(b'NullableAttribute', b'NullableAttributX', 1))&quot;" />
+    <ItemGroup>
+      <Reference Remove="$(CoreModuleSource)" />
+      <Reference Include="$(CoreModuleRef)" Private="false" Condition="Exists('$(CoreModuleRef)')" />
+    </ItemGroup>
+  </Target>
+  <Target Name="ValidateGameReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(GamePath)' == ''" Text="Set GamePath to the selected loader's Megabonk installation." />
+    <Error Condition="!Exists('$(InteropDir)/Assembly-CSharp.dll')" Text="Missing generated game assemblies in $(InteropDir). Install $(LoaderName) and run the game once before building." />
+    <Error Condition="!Exists('$(LoaderAssembly)')" Text="Missing $(LoaderAssembly). Install the correct IL2CPP version of $(LoaderName)." />
+  </Target>
+</Project>

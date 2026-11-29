@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Characters</title>
+    <link rel="stylesheet" href="../overlay.css" />
+  </head>
+  <body class="page-characters">
+    <p class="status" role="status"></p>
+    <div class="roster">
+      <button type="button" class="resize" aria-label="Resize the grid"></button>
+    </div>
+    <div class="settings">
+      <button type="button" class="settings-open">Settings</button>
+      <div class="settings-panel" hidden>
+        <div class="settings-layouts">
+          <button type="button" data-layout="grid">Grid</button>
+          <button type="button" data-layout="row">Row</button>
+          <button type="button" data-layout="column">Column</button>
+        </div>
+        <button type="button" class="settings-names">Names</button>
+        <button type="button" class="settings-shadow">Shadow</button>
+        <button type="button" class="settings-reset">Reset size</button>
+      </div>
+    </div>
+    <script type="module" src="../characters.js"></script>
+  </body>
+</html>

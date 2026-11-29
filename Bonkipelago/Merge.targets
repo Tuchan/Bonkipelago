@@ -1,0 +1,15 @@
+<Project>
+  <Target Name="BundleClientDependencies" AfterTargets="Build">
+    <ItemGroup>
+      <ClientAssemblies Include="@(IntermediateAssembly->'%(FullPath)')" />
+      <ClientAssemblies Include="$(TargetDir)Archipelago.MultiClient.Net.dll" />
+      <ClientAssemblies Include="$(TargetDir)Newtonsoft.Json.dll" />
+    </ItemGroup>
+    <ILRepack InputAssemblies="@(ClientAssemblies)"
+              OutputFile="$(TargetPath)"
+              LibraryPath="@(ReferencePath->'%(RootDir)%(Directory)')"
+              Internalize="true" DebugInfo="true" NoRepackRes="true"
+              TargetKind="Dll" />
+    <Delete Files="$(TargetDir)Archipelago.MultiClient.Net.dll;$(TargetDir)Newtonsoft.Json.dll" />
+  </Target>
+</Project>

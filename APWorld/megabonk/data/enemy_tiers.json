@@ -1,0 +1,247 @@
+{
+  "GhostKing": [
+    "Graveyard"
+  ],
+  "GhostInvincible": [
+    "Forest 1",
+    "Forest 2",
+    "Forest 3",
+    "Desert 1",
+    "Desert 2",
+    "Desert 3",
+    "Graveyard"
+  ],
+  "Skeleton": [
+    "Forest 1",
+    "Forest 2",
+    "Forest 3",
+    "Graveyard"
+  ],
+  "Ghoul": [
+    "Forest 1",
+    "Forest 2",
+    "Forest 3",
+    "Graveyard"
+  ],
+  "Goblin": [
+    "Forest 1",
+    "Forest 2",
+    "Forest 3"
+  ],
+  "GoblinStrong": [
+    "Forest 1",
+    "Forest 2",
+    "Forest 3"
+  ],
+  "Slime": [
+    "Forest 1",
+    "Forest 2",
+    "Forest 3"
+  ],
+  "Bee": [
+    "Forest 1",
+    "Forest 2",
+    "Forest 3"
+  ],
+  "BoomerSpider": [
+    "Forest 1",
+    "Forest 2",
+    "Forest 3"
+  ],
+  "ArmoredSkeleton": [
+    "Forest 1",
+    "Forest 2",
+    "Forest 3",
+    "Graveyard"
+  ],
+  "Golem": [
+    "Forest 1",
+    "Forest 2",
+    "Forest 3"
+  ],
+  "GoblinTank": [
+    "Forest 1",
+    "Forest 2",
+    "Forest 3"
+  ],
+  "MinibossPig": [
+    "Forest 1",
+    "Forest 2",
+    "Forest 3"
+  ],
+  "MinibossGolem": [
+    "Forest 1",
+    "Forest 2",
+    "Forest 3"
+  ],
+  "GoldenSkeleton": [
+    "Forest 1",
+    "Forest 2",
+    "Forest 3",
+    "Desert 1",
+    "Desert 2",
+    "Desert 3",
+    "Graveyard"
+  ],
+  "XpSkeleton": [
+    "Forest 1",
+    "Forest 2",
+    "Forest 3",
+    "Desert 1",
+    "Desert 2",
+    "Desert 3",
+    "Graveyard"
+  ],
+  "Ent1": [
+    "Forest 1",
+    "Forest 2",
+    "Forest 3"
+  ],
+  "Ent2": [
+    "Forest 2",
+    "Forest 3"
+  ],
+  "Ent3": [
+    "Forest 3"
+  ],
+  "FrogGreen": [
+    "Forest 1",
+    "Forest 2",
+    "Forest 3"
+  ],
+  "FrogBlue": [
+    "Forest 2",
+    "Forest 3"
+  ],
+  "FrogRed": [
+    "Forest 3"
+  ],
+  "Bush": [
+    "Forest 1",
+    "Forest 2",
+    "Forest 3"
+  ],
+  "SkeletonDusty": [
+    "Desert 1",
+    "Desert 2",
+    "Desert 3"
+  ],
+  "Mummy": [
+    "Desert 1",
+    "Desert 2",
+    "Desert 3"
+  ],
+  "Scorpion": [
+    "Desert 1",
+    "Desert 2",
+    "Desert 3"
+  ],
+  "Wisp": [
+    "Desert 1",
+    "Desert 2",
+    "Desert 3"
+  ],
+  "CactusShooter": [
+    "Desert 1",
+    "Desert 2",
+    "Desert 3"
+  ],
+  "Tumblebone": [
+    "Desert 1",
+    "Desert 2",
+    "Desert 3"
+  ],
+  "ArmoredSkeletonDusty": [
+    "Desert 1",
+    "Desert 2",
+    "Desert 3"
+  ],
+  "ScorpionMedium": [
+    "Desert 1",
+    "Desert 2",
+    "Desert 3"
+  ],
+  "MummyTank": [
+    "Desert 1",
+    "Desert 2",
+    "Desert 3"
+  ],
+  "MummyAncient": [
+    "Desert 1",
+    "Desert 2",
+    "Desert 3"
+  ],
+  "MinibossGolemSand": [
+    "Desert 1",
+    "Desert 2",
+    "Desert 3"
+  ],
+  "MinibossScorpion": [
+    "Desert 1",
+    "Desert 2",
+    "Desert 3"
+  ],
+  "Pharaoh1": [
+    "Desert 1",
+    "Desert 2",
+    "Desert 3"
+  ],
+  "Pharaoh2": [
+    "Desert 2",
+    "Desert 3"
+  ],
+  "Pharaoh3": [
+    "Desert 3"
+  ],
+  "Bandit": [
+    "Desert 1",
+    "Desert 2",
+    "Desert 3"
+  ],
+  "Zombie": [
+    "Graveyard"
+  ],
+  "Head": [
+    "Graveyard"
+  ],
+  "Ghostham": [
+    "Graveyard"
+  ],
+  "CalciumDad": [
+    "Desert 2",
+    "Desert 3",
+    "Graveyard"
+  ],
+  "GhostGrave1": [
+    "Graveyard"
+  ],
+  "GhostGrave2": [
+    "Graveyard"
+  ],
+  "GhostGrave3": [
+    "Graveyard"
+  ],
+  "GhostGrave4": [
+    "Graveyard"
+  ],
+  "Ghost": [
+    "Desert 2",
+    "Desert 3",
+    "Graveyard"
+  ],
+  "GreaterGhost": [
+    "Desert 2",
+    "Desert 3",
+    "Graveyard"
+  ],
+  "GhostPurple": [
+    "Desert 2",
+    "Desert 3",
+    "Graveyard"
+  ],
+  "GhostRed": [
+    "Desert 2",
+    "Desert 3",
+    "Graveyard"
+  ]
+}

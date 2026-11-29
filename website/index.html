@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="darkreader-lock" />
+    <title>Bonkipelago</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <style id="bonkipelago-boot-colors">
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: #000;
+      }
+    </style>
+    <style id="bonkipelago-boot-shell">
+      html:not(.bonkipelago-revealed) body > *:not(#bonkipelago-boot) {
+        visibility: hidden;
+      }
+    </style>
+    <noscript>
+      <style>
+        body > * {
+          visibility: visible !important;
+        }
+      </style>
+    </noscript>
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <nav class="section-jump" aria-label="Jump to a section">
+      <div class="section-jump-bar">
+        <button
+          type="button"
+          class="section-jump-toggle"
+          aria-expanded="false"
+          aria-controls="section-jump-panel"
+          aria-label="Show sections"
+        >
+          <svg class="section-jump-icon section-jump-icon-closed" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M1 2h14v3H1zm0 5h14v3H1zm0 5h14v3H1z"/>
+          </svg>
+          <svg class="section-jump-icon section-jump-icon-open" viewBox="0 0 16 16" aria-hidden="true">
+            <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" d="M3.2 3.2 12.8 12.8M12.8 3.2 3.2 12.8"/>
+          </svg>
+          <span class="section-jump-badge" hidden></span>
+        </button>
+        <button type="button" class="section-jump-errors" hidden>
+          <span class="section-jump-errors-long"></span>
+          <span class="section-jump-errors-mid"></span>
+          <span class="section-jump-errors-short"></span>
+        </button>
+      </div>
+      <div id="section-jump-panel" class="section-jump-panel" hidden>
+        <ul class="section-jump-list"></ul>
+        <div class="section-jump-frame" aria-hidden="true"></div>
+      </div>
+    </nav>
+    <header>
+      <img src="assets/Bonkipelago.png" alt="" />
+      <p class="site-nav">
+        <span class="local-only"><a href="./dev.html">Dev console</a></span>
+      </p>
+      <div class="click-volume">
+        <button type="button" class="click-volume-mute" aria-pressed="false" aria-label="Mute">
+          <svg class="click-volume-icon click-volume-icon-on" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M0 5h3v6H0zm3-1h1v8H3zm1-1h1v10H4zm1-1h1v12H5zm1-1h1v14H6zM9 6h2v4H9zm3-2h2v8h-2z"/>
+          </svg>
+          <svg class="click-volume-icon click-volume-icon-off" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M0 5h3v6H0zm3-1h1v8H3zm1-1h1v10H4zm1-1h1v12H5zm1-1h1v14H6z"/>
+            <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" d="M10 4.2 15 11.8M15 4.2 10 11.8"/>
+          </svg>
+        </button>
+        <input
+          type="range"
+          class="bonk-slider click-volume-slider"
+          min="0"
+          max="100"
+          step="1"
+          value="100"
+          aria-label="Volume"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="100"
+        />
+      </div>
+    </header>
+    <main>
+      <bonk-window heading="PRESETS">
+        <p>
+          Pick a preset to fill the settings on this page. You can export a .bonk preset, or import a .bonk preset or a Megabonk yaml.
+        </p>
+        <template-picker></template-picker>
+      </bonk-window>
+      <bonk-window heading="START">
+        <starting-loadout></starting-loadout>
+        <div class="bonk-setting-stack">
+          <text-header text="Weapon and Tome Slots"></text-header>
+          <p>
+            A run starts with the starting amount. Each Progressive Weapon Slot
+            or Progressive Tome Slot opens one more, up to the maximum. Both
+            can be set from 1 to 7.
+          </p>
+          <div class="run-start-settings">
+            <div class="run-start-grid">
+              <run-start-count
+                label="Weapon Start"
+                color="230, 140, 70"
+                option="starting_weapon_slots"
+                value="2"
+                min="1"
+                max="7"
+                dec-label="Remove one starting weapon slot"
+                inc-label="Add one starting weapon slot"
+                value-label="Starting weapon slots"
+              ></run-start-count>
+              <run-start-count
+                label="Weapon Max"
+                color="230, 140, 70"
+                option="max_weapon_slots"
+                value="4"
+                min="1"
+                max="7"
+                dec-label="Remove one maximum weapon slot"
+                inc-label="Add one maximum weapon slot"
+                value-label="Maximum weapon slots"
+              ></run-start-count>
+              <run-start-count
+                label="Tome Start"
+                color="140, 110, 220"
+                option="starting_tome_slots"
+                value="2"
+                min="1"
+                max="7"
+                dec-label="Remove one starting tome slot"
+                inc-label="Add one starting tome slot"
+                value-label="Starting tome slots"
+              ></run-start-count>
+              <run-start-count
+                label="Tome Max"
+                color="140, 110, 220"
+                option="max_tome_slots"
+                value="4"
+                min="1"
+                max="7"
+                dec-label="Remove one maximum tome slot"
+                inc-label="Add one maximum tome slot"
+                value-label="Maximum tome slots"
+              ></run-start-count>
+            </div>
+          </div>
+        </div>
+        <div class="bonk-setting-stack">
+          <text-header text="Character Weapons"></text-header>
+          <setting-enum
+            id="randomize-character-weapons"
+            label="Randomize Weapons"
+            option="randomize_character_weapons"
+            values="off|vanilla|all_weapons"
+            options="Off|Vanilla|All Weapons"
+            hints="Off keeps each character's original weapon.
+            Vanilla shuffles the 21 original starting weapons.
+            All Weapons assigns 21 distinct weapons from all 30, leaving some unassigned.
+            Both modes prevent characters from keeping their original weapon."
+            initial-index="1"
+            prev-label="Previous character weapons"
+            next-label="Next character weapons"
+          ></setting-enum>
+        </div>
+        <div class="bonk-setting-stack">
+          <text-header text="Fogged Map"></text-header>
+          <setting-enum
+            id="fogged-map"
+            label="Fogged Map"
+            option="fogged_map"
+            values="off|unlock|progressive"
+            options="Off|Unlock|Progressive"
+            hints='When set to "Unlock", fog is kept until an item that clears the fog is found.
+            When set to "Progressive", each progressive item shows more of the view and the map. The last step clears the fog.
+            
+            Starting view of 60 is equal to the fog from the Blind Challenge.'
+            initial-index="1"
+            prev-label="Previous fogged map"
+            next-label="Next fogged map"
+          ></setting-enum>
+          <div class="fog-settings">
+            <div class="run-start-grid">
+              <run-start-count
+                id="fog-vision"
+                label="Starting View"
+                color="186, 214, 232"
+                option="fog_vision"
+                value="60"
+                min="25"
+                max="200"
+                dec-label="Decrease starting view"
+                inc-label="Increase starting view"
+                value-label="Starting view"
+              ></run-start-count>
+              <run-start-count
+                id="fog-steps"
+                label="Steps"
+                color="140, 176, 196"
+                option="fog_steps"
+                value="5"
+                min="2"
+                max="5"
+                dec-label="Remove one fog step"
+                inc-label="Add one fog step"
+                value-label="How many fog steps"
+              ></run-start-count>
+            </div>
+          </div>
+        </div>
+      </bonk-window>
+      <bonk-window heading="RUN">
+        <div class="bonk-setting-stack">
+          <text-header text="Item Stack Caps"></text-header>
+          <setting-enum
+            id="item-stack-caps"
+            label="Item Stack Caps"
+            option="item_stack_caps"
+            values="false|true"
+            options="Off|On"
+            hints='On keeps the game limits, such as Overpowered Lamp at 2. A run that starts with one item will not start on a limited item. A chest stays closed when every item is already at its limit, and says "No items to roll from". Off removes those limits.'
+            initial-index="1"
+            prev-label="Previous item stack caps"
+            next-label="Next item stack caps"
+          ></setting-enum>
+        </div>
+        <div class="bonk-setting-stack">
+          <text-header text="Run Start Item Slots"></text-header>
+          <setting-enum
+            id="run-start-items"
+            label="Run Start Item Slots"
+            option="run_start_items"
+            values="false|true"
+            options="Off|On"
+            hints='These counts are how many Common, Rare, Epic, and Legendary slots go in the pool. "On" puts those slots in the item pool. Each slot you find gives a random item of that rarity at the start of every run, picked from the items you have unlocked (making you stronger each run). Finding a slot during a run gives an item of that rarity right away. "Off" puts none in the pool.'
+            initial-index="0"
+            prev-label="Previous run start item slots"
+            next-label="Next run start item slots"
+          ></setting-enum>
+          <div id="run-start-item-settings" class="run-start-settings">
+            <div class="run-start-grid">
+            <run-start-count
+              label="Common"
+              color="93, 206, 106"
+              option="run_start_common"
+              value="0"
+            ></run-start-count>
+            <run-start-count
+              label="Rare"
+              color="74, 144, 224"
+              option="run_start_rare"
+              value="0"
+            ></run-start-count>
+            <run-start-count
+              label="Epic"
+              color="225, 94, 200"
+              option="run_start_epic"
+              value="0"
+            ></run-start-count>
+            <run-start-count
+              label="Legendary"
+              color="230, 193, 74"
+              option="run_start_legendary"
+              value="0"
+            ></run-start-count>
+            </div>
+          </div>
+        </div>
+        <div class="bonk-setting-stack">
+          <text-header text="Rewards"></text-header>
+          <p>
+            Filler items that instantly open a free Chest, Moai, or Shrine reward window during a run. Set the maximum number of each that can be used as filler. 0 excludes that reward.
+          </p>
+          <div class="run-start-settings">
+            <div class="run-start-grid centered-counter-grid">
+              <run-start-count
+                label="Free Chest"
+                color="230, 170, 74"
+                option="reward_chest"
+                value="0"
+                min="0"
+                max="500"
+                dec-label="Remove one free chest"
+                inc-label="Add one free chest"
+                value-label="How many free chests"
+              ></run-start-count>
+              <run-start-count
+                label="Free Moai"
+                color="196, 168, 120"
+                option="reward_moai"
+                value="0"
+                min="0"
+                max="500"
+                dec-label="Remove one Moai reward"
+                inc-label="Add one Moai reward"
+                value-label="How many Moai rewards"
+              ></run-start-count>
+              <run-start-count
+                label="Free Shrine"
+                color="90, 196, 186"
+                option="reward_shrine"
+                value="0"
+                min="0"
+                max="500"
+                dec-label="Remove one shrine reward"
+                inc-label="Add one shrine reward"
+                value-label="How many shrine rewards"
+              ></run-start-count>
+            </div>
+          </div>
+        </div>
+        <div class="bonk-setting-stack">
+          <text-header text="Powerups"></text-header>
+          <p>
+            Selected powerups become Archipelago items. If you don't want to turn a specific powerup into an item and want to make them drop normally, leave it unselected.
+          </p>
+          <powerup-settings></powerup-settings>
+        </div>
+        <div class="bonk-setting-stack">
+          <text-header text="Unlocks"></text-header>
+          <setting-enum
+            id="shrine-randomization"
+            label="Shrine Randomization"
+            option="shrine_randomization"
+            values="off|charge|charge_and_stats"
+            options="Off|Charge|Charge and stats"
+            hints='"Charge" only locks the ability to charge shrines. 
+            "Charge and stats" locks the ability to charge shrines and adds the offers to the pool. 
+            "Off" allows you to charge and use shrines normally.'
+            initial-index="0"
+            prev-label="Previous shrine randomization"
+            next-label="Next shrine randomization"
+          ></setting-enum>
+          <setting-enum
+            id="moai-unlock"
+            label="Moai"
+            option="moai_unlock"
+            values="false|true"
+            options="Off|On"
+            hints='"On" makes it so that moai statues are locked until you find the item. 
+            "Off" allows you to use the moai statues normally.'
+            initial-index="0"
+            prev-label="Previous moai"
+            next-label="Next moai"
+          ></setting-enum>
+          <setting-enum
+            id="balance-shrine"
+            label="Balance Shrine"
+            option="balance_shrine"
+            values="false|true"
+            options="Off|On"
+            hints='"On" makes it so that the balance shrine is locked until you find the item.
+            "Off" allows you to use the balance shrine normally.'
+            initial-index="0"
+            prev-label="Previous balance shrine"
+            next-label="Next balance shrine"
+          ></setting-enum>
+          <setting-enum
+            id="succ-shrine"
+            label="Shrine of Succ"
+            option="succ_shrine"
+            values="false|true"
+            options="Off|On"
+            hints='"On" makes it so that the shrine of succ is locked until you find the item.
+            "Off" allows you to use the shrine of succ normally.'
+            initial-index="0"
+            prev-label="Previous shrine of succ"
+            next-label="Next shrine of succ"
+          ></setting-enum>
+          <setting-enum
+            id="shady-guys"
+            label="Shady Guys"
+            option="shady_guys"
+            values="off|unlock|rarities"
+            options="Off|Unlock|Rarities"
+            hints='"Unlock" locks every shady guy until you find the item.
+            "Rarities" adds an item for each color. You can talk only to the colors you have.
+            "Off" allows you to use shady guys normally.'
+            initial-index="0"
+            prev-label="Previous shady guys"
+            next-label="Next shady guys"
+          ></setting-enum>
+          <setting-enum
+            id="microwave"
+            label="Microwave"
+            option="microwave"
+            values="off|unlock|tiers"
+            options="Off|Unlock|Tiers"
+            hints='"Unlock" locks every microwave until you find the item.
+            "Tiers" adds an item for each rarity. A microwave works only when its rarity is found.
+            "Off" allows you to use microwaves normally.'
+            initial-index="0"
+            prev-label="Previous microwave"
+            next-label="Next microwave"
+          ></setting-enum>
+          <setting-enum
+            id="pots"
+            label="Pots"
+            option="pots"
+            values="off|unlock|types"
+            options="Off|Unlock|Types"
+            hints='"Unlock" locks every pot until you find Unlock - Pots.
+            "Types" adds Pot - Normal and Pot - Silver. Pumpkins follow the normal pot.
+            "Off" allows you to break pots normally.'
+            initial-index="0"
+            prev-label="Previous pots"
+            next-label="Next pots"
+          ></setting-enum>
+          <setting-enum
+            id="chests"
+            label="Chests"
+            option="chests"
+            values="off|unlock|types"
+            options="Off|Unlock|Types"
+            hints='"Unlock" locks every chest until you find the item.
+            "Types" adds an item for each kind. A chest opens only when its kind is found.
+            "Off" allows you to open chests normally.'
+            initial-index="0"
+            prev-label="Previous chests"
+            next-label="Next chests"
+          ></setting-enum>
+          <setting-enum
+            id="crypt-unlock"
+            label="Crypt"
+            option="crypt_unlock"
+            values="false|true"
+            options="Off|On"
+            hints='"On" locks the graveyard crypt until you find Unlock - Crypt.
+            The coffin keys stay as they are.
+            "Off" allows you to open the crypt normally.'
+            initial-index="0"
+            prev-label="Previous crypt"
+            next-label="Next crypt"
+          ></setting-enum>
+          <setting-enum
+            id="difficulty-shrines"
+            label="Difficulty Shrines"
+            option="difficulty_shrines"
+            values="off|unlock|types"
+            options="Off|Unlock|Types"
+            hints='"Unlock" locks the greed, challenge, and boss curse shrines until you find Unlock - Greed Shrine.
+            "Types" adds Unlock - Greed Shrine, Unlock - Challenge Shrine, and Unlock - Boss Curse Shrine. A shrine works only when its item is found.
+            "Off" leaves those shrines alone.'
+            initial-index="0"
+            prev-label="Previous difficulty shrines"
+            next-label="Next difficulty shrines"
+          ></setting-enum>
+        </div>
+      </bonk-window>
+      <bonk-window heading="ARCHIPELAGO CHESTS">
+        <div class="bonk-setting-stack">
+          <text-header text="Spawns and Checks"></text-header>
+          <div class="chest-count-settings">
+            <div class="chest-count-columns">
+              <div class="chest-count-column">
+                <p>Starting amount of Archipelago chests spawned on each map BEFORE upgrades. Set to 0 to start without them.</p>
+              <run-start-count
+                label="Spawns per map"
+                color="196, 168, 120"
+                option="archipelago_chests"
+                value="3"
+                min="0"
+                max="10"
+                dec-label="Remove one chest spawn per map"
+                inc-label="Add one chest spawn per map"
+                value-label="Archipelago chest spawns on each map before upgrades"
+              ></run-start-count>
+              </div>
+              <div class="chest-count-column">
+                <p>Total amount of Archipelago Chests per character across the whole slot. Set to 0 to disable chest checks.</p>
+              <run-start-count
+                label="Checks per character"
+                color="230, 193, 74"
+                option="chest_locations"
+                value="12"
+                min="0"
+                max="100"
+                dec-label="Remove one chest check per character"
+                inc-label="Add one chest check per character"
+                value-label="Maximum chest checks per character across all runs"
+              ></run-start-count>
+              </div>
+            </div>
+          </div>
+          <chest-silver id="chest-silver-settings"></chest-silver>
+        </div>
+        <div class="bonk-setting-stack">
+          <text-header text="Upgrades"></text-header>
+          <p>
+            Shop - Archipelago Chest is one step on a shop card. Each copy adds more of those chests on the next stage and cuts their silver price. The card has room for 20 steps, the same as Silver. 0 adds no item and no card.
+          </p>
+          <div class="run-start-settings">
+            <div class="run-start-grid centered-counter-grid">
+              <run-start-count
+                label="Total steps"
+                color="214, 176, 92"
+                option="chest_upgrade_steps"
+                value="0"
+                min="0"
+                max="20"
+                dec-label="Remove one chest upgrade"
+                inc-label="Add one chest upgrade"
+                value-label="How many chest upgrades"
+              ></run-start-count>
+              <run-start-count
+                label="Amount per step"
+                color="120, 168, 214"
+                option="chest_upgrade_chests"
+                value="1"
+                min="0"
+                max="20"
+                dec-label="Remove one extra chest"
+                inc-label="Add one extra chest"
+                value-label="Extra chests per upgrade"
+              ></run-start-count>
+              <run-start-count
+                label="Price % cut"
+                color="168, 140, 214"
+                option="chest_upgrade_discount"
+                value="5"
+                min="0"
+                max="100"
+                dec-label="Lower the price cut"
+                inc-label="Raise the price cut"
+                value-label="Price cut percent per upgrade"
+              ></run-start-count>
+            </div>
+          </div>
+        </div>
+      </bonk-window>
+      <bonk-window heading="SHOP">
+        <div class="bonk-setting-stack">
+          <text-header text="Refresh, Skip, and Banish"></text-header>
+          <p>
+            Set each limit separately from 1 to 20. Each number controls how many copies are added to the item pool and the maximum available in-game. The default is 6 each.
+          </p>
+          <div class="run-start-settings">
+            <div class="run-start-grid centered-counter-grid">
+              <run-start-count
+                label="Refresh"
+                color="74, 144, 224"
+                option="shop_refresh_max"
+                value="6"
+                min="1"
+                max="20"
+                dec-label="Lower the refresh limit"
+                inc-label="Raise the refresh limit"
+                value-label="How many refresh copies"
+              ></run-start-count>
+              <run-start-count
+                label="Skip"
+                color="93, 206, 106"
+                option="shop_skip_max"
+                value="6"
+                min="1"
+                max="20"
+                dec-label="Lower the skip limit"
+                inc-label="Raise the skip limit"
+                value-label="How many skip copies"
+              ></run-start-count>
+              <run-start-count
+                label="Banish"
+                color="224, 94, 94"
+                option="shop_banish_max"
+                value="6"
+                min="1"
+                max="20"
+                dec-label="Lower the banish limit"
+                inc-label="Raise the banish limit"
+                value-label="How many banish copies"
+              ></run-start-count>
+            </div>
+          </div>
+          <text-header text="Shop Checks"></text-header>
+          <p>
+            If you need extra locations to place items in, you can add shop checks. You pay in silver once for each check. Every check uses the price for the item it contains, including checks available at the start. Variance adds or subtracts up to that amount, with a minimum price of zero. Traps use the filler price.
+          </p>
+          <setting-enum
+            id="shop-names"
+            label="Item Names"
+            option="shop_names"
+            values="off|slot|both"
+            options="Off|Slot|Name and slot"
+            hints="Off leaves the card as Shop and its number.
+            Slot shows ??? as the item, and the description says who receives it.
+            Name and slot shows the item name, and the description says who receives it."
+            initial-index="0"
+            prev-label="Previous shop names"
+            next-label="Next shop names"
+          ></setting-enum>
+          <div class="run-start-settings">
+            <div class="run-start-grid centered-counter-grid">
+              <run-start-count
+                label="Amount"
+                color="230, 193, 74"
+                option="shop_locations"
+                value="0"
+                min="0"
+                max="100"
+                dec-label="Remove one shop slot"
+                inc-label="Add one shop slot"
+                value-label="How many shop slots"
+              ></run-start-count>
+            </div>
+            <div class="run-start-grid centered-counter-grid">
+              <run-start-count
+                label="Progression price"
+                color="225, 94, 200"
+                option="shop_price_progression"
+                value="120"
+                min="0"
+                max="9999"
+                dec-label="Lower the progression price"
+                inc-label="Raise the progression price"
+                value-label="Progression price"
+              ></run-start-count>
+              <run-start-count
+                label="Useful price"
+                color="74, 144, 224"
+                option="shop_price_useful"
+                value="70"
+                min="0"
+                max="9999"
+                dec-label="Lower the useful price"
+                inc-label="Raise the useful price"
+                value-label="Useful price"
+              ></run-start-count>
+              <run-start-count
+                label="Filler price"
+                color="93, 206, 106"
+                option="shop_price_filler"
+                value="35"
+                min="0"
+                max="9999"
+                dec-label="Lower the filler price"
+                inc-label="Raise the filler price"
+                value-label="Filler price"
+              ></run-start-count>
+              <run-start-count
+                label="Variance price"
+                color="168, 140, 214"
+                option="shop_price_variance"
+                value="15"
+                min="0"
+                max="999"
+                dec-label="Lower the price variance"
+                inc-label="Raise the price variance"
+                value-label="Price variance"
+              ></run-start-count>
+            </div>
+          </div>
+          <setting-enum
+            label="Character Requirements"
+            option="shop_character_requirements"
+            values="false|true"
+            options="Off|On"
+            hints="Later checks need more characters. Turn this off to make them available from the start."
+            initial-index="1"
+            prev-label="Previous character requirements setting"
+            next-label="Next character requirements setting"
+          ></setting-enum>
+        </div>
+      </bonk-window>
+      <bonk-window heading="TRAPS">
+        <p>
+          Selected traps will be added to the pool of items. The ones you pick show up under the grid, where you set how many there are and how strong they are.
+        </p>
+        <trap-settings></trap-settings>
+      </bonk-window>
+      <bonk-window heading="DEATH LINK">
+        <p>
+          Die together. Amnesty is how many deaths you get before one is sent
+          to everyone else.
+        </p>
+        <div class="bonk-setting-stack">
+          <setting-enum
+            id="death-link-enabled"
+            label="Death Link"
+            values="false|true"
+            options="Off|On"
+            hints="On sends a death link to everyone else. Off does not send one."
+            initial-index="0"
+            prev-label="Previous death link"
+            next-label="Next death link"
+          ></setting-enum>
+          <text-header text="Death Link Settings"></text-header>
+          <div class="death-link-settings">
+            <setting-slider
+              label="Amnesty"
+              option="death_link_deaths"
+              min="1"
+              max="20"
+              step="1"
+              value="1"
+              format="int"
+              hint="The number of deaths before a death link is sent. 1 sends one every time you die."
+              aria-label="Death link amnesty"
+            ></setting-slider>
+            <setting-enum
+              label="Reset On Receive"
+              option="death_link_reset_on_receive"
+              values="false|true"
+              options="Off|On"
+              hints="When set to on, your amnesty count is set back to 0 when someone else sends a death link. When set to off, the count stays where it is."
+              initial-index="1"
+              prev-label="Previous reset on receive"
+              next-label="Next reset on receive"
+            ></setting-enum>
+            <setting-enum
+              label="Forced Death"
+              option="death_link_forced_death"
+              values="false|true"
+              options="Off|On"
+              hints="When set to off, dying to the final swarm does not send a death link. When set to On, it sends one.
+              
+              HIGHLY SUGGESTED TO TURN THIS OFF UNLESS YOU HATE YOUR FRIENDS"
+              initial-index="0"
+              prev-label="Previous forced death"
+              next-label="Next forced death"
+            ></setting-enum>
+            <div class="bonk-setting-row">
+              <span class="bonk-setting-label">Message</span>
+              <text-box
+                option="death_link_message"
+                value="{player} is ded, maybe him skill issue?"
+              ></text-box>
+            </div>
+          </div>
+        </div>
+      </bonk-window>
+      <bonk-window heading="GOAL">
+        <p>
+          You can combine multiple goals. All player's remaining items are released when every single goal that is not set to "Off" has been achieved.
+        </p>
+        <div class="goal-block">
+          <setting-enum
+            id="goal-characters"
+            label="Characters"
+            option="goal_characters"
+            values="off|all|percent|amount|specific"
+            options="Off|All|Percent|Amount|Specific"
+            hints="Off leaves characters out. All requires every character. Percent requires that share of the roster. 50 of 21 is 11, and 1 is 1. The count rounds up. Amount requires that many characters, any of them. Specific requires each character you check. The others stay in the pool. Characters you start with already count."
+            initial-index="1"
+            prev-label="Previous character goal"
+            next-label="Next character goal"
+          ></setting-enum>
+          <setting-slider
+            id="goal-character-percent"
+            label="Percent"
+            option="goal_character_percent"
+            min="1"
+            max="100"
+            step="1"
+            value="50"
+            format="int"
+            hint="Percent of the roster. 50 of 21 characters is 11. 1 is 1. The count rounds up."
+            aria-label="Character percent"
+            hidden
+          ></setting-slider>
+          <setting-slider
+            id="goal-character-amount"
+            label="Amount"
+            option="goal_character_amount"
+            min="1"
+            max="21"
+            step="1"
+            value="10"
+            format="int"
+            hint="How many characters are required. Any of them count."
+            aria-label="Character amount"
+            hidden
+          ></setting-slider>
+          <goal-character-picks id="goal-character-picks" hidden></goal-character-picks>
+        </div>
+        <div class="goal-block">
+          <setting-enum
+            id="goal-track"
+            label="Checks and Items"
+            option="goal_track"
+            values="off|separate|progress"
+            options="Off|Separate|Progress"
+            hints="Off leaves checks and items out. Separate needs both percents. Progress needs the average of the two. All checks and no items is 50 on Progress, and so is the other way around."
+            initial-index="0"
+            prev-label="Previous checks and items"
+            next-label="Next checks and items"
+          ></setting-enum>
+          <setting-slider
+            id="goal-checks"
+            label="Checks"
+            option="goal_checks"
+            min="1"
+            max="100"
+            step="1"
+            value="50"
+            format="int"
+            hint="Percent of this slot's checks. Used when Checks and Items is Separate."
+            aria-label="Check percent"
+            hidden
+          ></setting-slider>
+          <setting-slider
+            id="goal-items"
+            label="Items"
+            option="goal_items"
+            min="1"
+            max="100"
+            step="1"
+            value="50"
+            format="int"
+            hint="Percent of this slot's items, traps left out. Used when Checks and Items is Separate."
+            aria-label="Item percent"
+            hidden
+          ></setting-slider>
+          <setting-slider
+            id="goal-progress"
+            label="Progress"
+            option="goal_progress"
+            min="1"
+            max="100"
+            step="1"
+            value="50"
+            format="int"
+            hint="Average of the check percent and the item percent. Used when Checks and Items is Progress."
+            aria-label="Run progress percent"
+            hidden
+          ></setting-slider>
+        </div>
+        <div class="goal-block">
+          <p>
+            A win means you survived the final swarm after the boss.
+          </p>
+          <setting-enum
+            id="goal-stage-mode"
+            label="Stage wins"
+            option="goal_stage_mode"
+            values="off|overall|per_tier"
+            options="Off|Overall|Per tier"
+            hints="Off leaves stage wins out. Overall uses one win count on every tier. Per tier sets Forest 1, 2, and 3, Desert 1, 2, and 3, and Graveyard. 0 means that count is not required."
+            initial-index="0"
+            prev-label="Previous stage wins"
+            next-label="Next stage wins"
+          ></setting-enum>
+          <div id="goal-stage-overall" class="run-start-settings goal-single" hidden>
+            <div class="run-start-grid">
+              <run-start-count
+                label="Every tier"
+                color="230, 140, 70"
+                option="goal_stage_wins"
+                value="0"
+                min="0"
+                max="999"
+                dec-label="Remove one win from every tier"
+                inc-label="Add one win to every tier"
+                value-label="Wins on every tier"
+              ></run-start-count>
+            </div>
+          </div>
+          <div id="goal-stage-tiers" class="run-start-settings" hidden>
+            <div class="goal-tier-grid">
+              <div class="goal-tier-column">
+                <run-start-count
+                  label="Forest 1"
+                  color="93, 206, 106"
+                  option="goal_forest_tier_1"
+                  value="0"
+                  min="0"
+                  max="999"
+                  dec-label="Remove one Forest tier 1 win"
+                  inc-label="Add one Forest tier 1 win"
+                  value-label="Forest tier 1 wins"
+                ></run-start-count>
+                <run-start-count
+                  label="Forest 2"
+                  color="93, 206, 106"
+                  option="goal_forest_tier_2"
+                  value="0"
+                  min="0"
+                  max="999"
+                  dec-label="Remove one Forest tier 2 win"
+                  inc-label="Add one Forest tier 2 win"
+                  value-label="Forest tier 2 wins"
+                ></run-start-count>
+                <run-start-count
+                  label="Forest 3"
+                  color="93, 206, 106"
+                  option="goal_forest_tier_3"
+                  value="0"
+                  min="0"
+                  max="999"
+                  dec-label="Remove one Forest tier 3 win"
+                  inc-label="Add one Forest tier 3 win"
+                  value-label="Forest tier 3 wins"
+                ></run-start-count>
+              </div>
+              <div class="goal-tier-column">
+                <run-start-count
+                  label="Desert 1"
+                  color="230, 193, 74"
+                  option="goal_desert_tier_1"
+                  value="0"
+                  min="0"
+                  max="999"
+                  dec-label="Remove one Desert tier 1 win"
+                  inc-label="Add one Desert tier 1 win"
+                  value-label="Desert tier 1 wins"
+                ></run-start-count>
+                <run-start-count
+                  label="Desert 2"
+                  color="230, 193, 74"
+                  option="goal_desert_tier_2"
+                  value="0"
+                  min="0"
+                  max="999"
+                  dec-label="Remove one Desert tier 2 win"
+                  inc-label="Add one Desert tier 2 win"
+                  value-label="Desert tier 2 wins"
+                ></run-start-count>
+                <run-start-count
+                  label="Desert 3"
+                  color="230, 193, 74"
+                  option="goal_desert_tier_3"
+                  value="0"
+                  min="0"
+                  max="999"
+                  dec-label="Remove one Desert tier 3 win"
+                  inc-label="Add one Desert tier 3 win"
+                  value-label="Desert tier 3 wins"
+                ></run-start-count>
+              </div>
+              <div class="goal-tier-column">
+                <run-start-count
+                  label="Graveyard"
+                  color="176, 140, 220"
+                  option="goal_graveyard_wins"
+                  value="0"
+                  min="0"
+                  max="999"
+                  dec-label="Remove one Graveyard win"
+                  inc-label="Add one Graveyard win"
+                  value-label="Graveyard wins"
+                ></run-start-count>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="goal-block">
+          <setting-enum
+            id="goal-win-mode"
+            label="Character Wins"
+            option="goal_win_mode"
+            values="off|every_character|per_character"
+            options="Off|Every character|Per character"
+            hints="Off leaves character wins out. Every character uses one win count for every character. Per character shows a number under each portrait. 0 means that character is not required."
+            initial-index="0"
+            prev-label="Previous character win goal"
+            next-label="Next character win goal"
+          ></setting-enum>
+          <div id="goal-win-global" class="run-start-settings goal-single" hidden>
+            <div class="run-start-grid">
+              <run-start-count
+                label="Wins"
+                color="74, 186, 122"
+                option="goal_character_wins"
+                value="0"
+                min="0"
+                max="999"
+                dec-label="Remove one character win"
+                inc-label="Add one character win"
+                value-label="Wins on every character"
+              ></run-start-count>
+            </div>
+          </div>
+          <goal-character-counts id="goal-win-characters" hidden></goal-character-counts>
+        </div>
+        <div class="goal-block">
+          <setting-enum
+            id="goal-level-mode"
+            label="Character Ranks"
+            option="goal_level_mode"
+            values="off|every_character|per_character"
+            options="Off|Every character|Per character"
+            hints="Off leaves character ranks out. Every character uses one rank for every character. Per character shows a number under each portrait. 0 means that character is not required."
+            initial-index="0"
+            prev-label="Previous character rank goal"
+            next-label="Next character rank goal"
+          ></setting-enum>
+          <div id="goal-level-global" class="run-start-settings goal-single" hidden>
+            <div class="run-start-grid">
+              <run-start-count
+                label="Rank"
+                color="140, 110, 220"
+                option="goal_character_levels"
+                value="0"
+                min="0"
+                max="999"
+                dec-label="Remove one rank"
+                inc-label="Add one rank"
+                value-label="Rank on every character"
+              ></run-start-count>
+            </div>
+          </div>
+          <goal-character-counts id="goal-level-characters" hidden></goal-character-counts>
+        </div>
+        <p id="goal-missing" class="starting-warning" hidden>
+          Set at least one goal. The game needs one to finish.
+        </p>
+      </bonk-window>
+      <bonk-window heading="MAPS">
+        <div class="map-requirements">
+        <text-header text="Map requirements"></text-header>
+        <p>Choose what Desert and Graveyard require. Every enabled requirement must be met. Turn all three off to open both maps without requirements.</p>
+        <div class="map-requirement-group">
+        <setting-enum id="map-require-items" label="Items" values="off|on" options="Off|On" initial-index="1"></setting-enum>
+        <div id="map-item-settings">
+        <setting-enum
+          label="Map Progression"
+          option="map_progression"
+          values="progressive_tiers|map_unlocks"
+          options="Progressive Tiers|Map Unlocks"
+          hints="Progressive Tiers starts Forest on tier 1, and each Forest item opens the next tier. Desert and Graveyard start locked, and each of their items opens the next tier from tier 1. Map Unlocks leaves Forest on the game's rules. Desert and Graveyard are items, and after a map is unlocked its tiers open by beating the previous tier."
+          initial-index="0"
+          prev-label="Previous map progression"
+          next-label="Next map progression"
+        ></setting-enum>
+        </div>
+        </div>
+        <div class="map-requirement-group">
+        <setting-enum id="map-require-progress" label="Slot progress" values="off|on" options="Off|On" initial-index="0"></setting-enum>
+        <div id="map-progress" hidden>
+          <setting-slider option="map_desert_progress" label="Desert progress %" value="20" min="0" max="100" step="1"></setting-slider>
+          <setting-slider option="map_graveyard_progress" label="Graveyard progress %" value="40" min="0" max="100" step="1"></setting-slider>
+          <p>Set the slot progress needed to open each map.</p>
+        </div>
+        </div>
+        <div class="map-requirement-group">
+        <setting-enum id="map-require-characters" label="Character count" values="off|on" options="Off|On" initial-index="0"></setting-enum>
+        <div id="map-characters" hidden>
+          <setting-slider option="map_desert_characters" label="Desert characters" value="3" min="0" max="21" step="1"></setting-slider>
+          <setting-slider option="map_graveyard_characters" label="Graveyard characters" value="6" min="0" max="21" step="1"></setting-slider>
+          <p>Set the number of unlocked characters needed to open each map, including starting characters.</p>
+        </div>
+
+        </div>
+        </div>
+      </bonk-window>
+      <bonk-window heading="QUESTS">
+        <p>
+          Add an objective you finish in a run. Completing one sends an item.
+        </p>
+        <setting-enum option="reward_preference" label="Important reward preference" values="both|quests|chests" options="Both|Quests|Chests" initial-index="0" hints="Soft preference only. Reachability and placement restrictions always take priority."></setting-enum>
+        <text-header class="quest-header" text="Global"></text-header>
+        <quest-objectives scope="global"></quest-objectives>
+        <text-header class="quest-header" text="Per Character"></text-header>
+        <quest-objectives scope="character"></quest-objectives>
+      </bonk-window>
+      <bonk-window heading="ARCHIPELAGO SETTINGS">
+        <div class="bonk-setting-stack slot-fields">
+          <text-header text="Slot"></text-header>
+          <p>
+            This is the name you type in the game to connect.
+            The name is cut to 16 characters.
+          </p>
+          <div class="bonk-setting-row">
+            <span class="bonk-setting-label">Name</span>
+            <text-box id="slot-name" value="Bonker"></text-box>
+          </div>
+          <div class="bonk-setting-row">
+            <span class="bonk-setting-label">Description</span>
+            <text-box id="yaml-description" value="Generated by Bonkipelago"></text-box>
+          </div>
+        </div>
+        <div class="bonk-setting-stack">
+          <text-header text="Start Items"></text-header>
+          <p>
+            Type an item name. You start with it, and it is left out of the pool.
+          </p>
+          <forced-items></forced-items>
+        </div>
+        <div class="bonk-setting-stack">
+          <text-header text="Placement"></text-header>
+          <setting-slider
+            label="Progression Balancing"
+            option="progression_balancing"
+            min="0"
+            max="99"
+            step="1"
+            value="50"
+            format="int"
+            hint="Moves important items earlier so a run is less likely to stall. 0 leaves them where they landed. 50 is normal. 99 pushes them as early as it can."
+            aria-label="Progression Balancing"
+          ></setting-slider>
+          <setting-enum
+            id="accessibility"
+            label="Accessibility"
+            option="accessibility"
+            values="full|minimal"
+            options="Full|Minimal"
+            hints="Full makes sure every check can be reached. Minimal only makes sure the goal can be finished, so some checks can stay out of reach."
+            initial-index="0"
+            prev-label="Previous accessibility"
+            next-label="Next accessibility"
+          ></setting-enum>
+        </div>
+      </bonk-window>
+      <bonk-window heading="FINISH">
+        <p>Download the yaml for this slot<span class="local-only">, or generate a seed on this machine</span>.</p>
+        <div id="generate-errors" class="generate-errors" hidden></div>
+        <div class="generate-actions">
+          <bonk-button
+            id="download-yaml"
+            color="74, 186, 122"
+            label="DOWNLOAD YAML"
+          ></bonk-button>
+          <bonk-button
+            id="local-generate"
+            color="61, 140, 168"
+            label="GENERATE LOCALLY"
+          ></bonk-button>
+        </div>
+        <p id="generate-status" hidden></p>
+      </bonk-window>
+    </main>
+  </body>
+</html>

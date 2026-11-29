@@ -1,0 +1,52 @@
+name: AP World
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - "APWorld/**"
+      - "shared/game_data.json"
+      - ".github/workflows/apworld.yml"
+  pull_request:
+    paths:
+      - "APWorld/**"
+      - "shared/game_data.json"
+      - ".github/workflows/apworld.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ArchipelagoMW/Archipelago
+          ref: "0.6.7"
+          path: Archipelago
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install Archipelago test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install PyYAML colorama typing_extensions schema pathspec
+
+      - name: Test the world
+        run: python APWorld/run_tests.py Archipelago
+
+      - name: Build the apworld
+        run: bash APWorld/build_apworld.sh
+
+      - name: Upload apworld
+        uses: actions/upload-artifact@v7
+        with:
+          path: APWorld/megabonk.apworld
+          archive: false
+          if-no-files-found: error

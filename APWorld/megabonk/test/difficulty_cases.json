@@ -1,0 +1,409 @@
+[
+  {
+    "quest": {
+      "kind": "kill",
+      "enemy": "Skeleton",
+      "count": 100
+    },
+    "score": 20
+  },
+  {
+    "quest": {
+      "kind": "kill",
+      "enemy": "Ent1",
+      "count": 10,
+      "tiers": [
+        "Forest 1"
+      ]
+    },
+    "score": 619.7126173613897
+  },
+  {
+    "quest": {
+      "kind": "kill",
+      "enemies": [
+        "Skeleton",
+        "Goblin"
+      ],
+      "count": 100,
+      "count_mode": "combined"
+    },
+    "score": 9.638374995443117
+  },
+  {
+    "quest": {
+      "kind": "kill",
+      "enemies": [
+        "Skeleton",
+        "Goblin"
+      ],
+      "count": 100,
+      "count_mode": "per_target"
+    },
+    "score": 11
+  },
+  {
+    "quest": {
+      "kind": "open_chest",
+      "count": "all",
+      "tiers": [
+        "Forest 2"
+      ]
+    },
+    "score": 135
+  },
+  {
+    "quest": {
+      "kind": "complete_tier",
+      "rule": "every",
+      "tiers": [
+        "Forest 2",
+        "Desert 3"
+      ]
+    },
+    "score": 220
+  },
+  {
+    "quest": {
+      "kind": "survive_swarm",
+      "seconds": 120,
+      "tiers": [
+        "Forest 1"
+      ]
+    },
+    "score": 81
+  },
+  {
+    "quest": {
+      "kind": "weapon_kill",
+      "enemy": "any",
+      "weapon": "Sword",
+      "count": 100
+    },
+    "score": 23
+  },
+  {
+    "quest": {
+      "kind": "weapon_level",
+      "weapon": "Sword",
+      "level": 5
+    },
+    "score": 41.2
+  },
+  {
+    "quest": {
+      "kind": "tome_level",
+      "tome": "Damage",
+      "level": 5
+    },
+    "score": 39.2
+  },
+  {
+    "quest": {
+      "kind": "character_level",
+      "level": 5,
+      "amount": 3
+    },
+    "score": 68
+  },
+  {
+    "quest": {
+      "kind": "run_level",
+      "level": 30
+    },
+    "score": 61.00000000000001
+  },
+  {
+    "quest": {
+      "kind": "blow_microwave",
+      "count": 2,
+      "rarities": [
+        "Rare"
+      ]
+    },
+    "score": 155.22222222222223
+  },
+  {
+    "quest": {
+      "kind": "greed_shrines",
+      "live": true
+    },
+    "score": 50
+  },
+  {
+    "quest": {
+      "kind": "break_pot",
+      "count": 5
+    },
+    "score": 10
+  },
+  {
+    "quest": {
+      "kind": "charge_shrine",
+      "count": 3
+    },
+    "score": 27
+  },
+  {
+    "quest": {
+      "kind": "kill",
+      "enemy": "GhostRed",
+      "count": 10,
+      "tiers": [
+        "Desert 2"
+      ]
+    },
+    "score": 416.5312564573813
+  },
+  {
+    "quest": {
+      "kind": "kill",
+      "enemy": "GhostRed",
+      "count": 10,
+      "tiers": [
+        "Graveyard"
+      ]
+    },
+    "score": 74.55261796515865
+  },
+  {
+    "quest": {
+      "kind": "kill",
+      "enemies": [
+        "Goblin",
+        "Mummy"
+      ],
+      "count": 100
+    },
+    "score": 11
+  },
+  {
+    "quest": {
+      "kind": "weapon_kill",
+      "enemies": [
+        "Goblin",
+        "Skeleton"
+      ],
+      "count": 100,
+      "count_mode": "per_target"
+    },
+    "score": 14.638374995443117
+  },
+  {
+    "quest": {
+      "kind": "break_pot",
+      "count": "all",
+      "tiers": [
+        "Forest 1"
+      ]
+    },
+    "score": 75
+  },
+  {
+    "quest": {
+      "kind": "charge_shrine",
+      "count": "all",
+      "tiers": [
+        "Forest 1"
+      ]
+    },
+    "score": 102
+  },
+  {
+    "quest": {
+      "kind": "character_level",
+      "level": 20,
+      "amount": 3
+    },
+    "score": 675.4999999999999
+  },
+  {
+    "quest": {
+      "kind": "run_level",
+      "level": 100
+    },
+    "score": 530
+  },
+  {
+    "quest": {
+      "kind": "blow_microwave",
+      "count": 1,
+      "rarities": [
+        "Legendary"
+      ]
+    },
+    "score": 245.5
+  },
+  {
+    "quest": {
+      "kind": "blow_microwave",
+      "count": 3,
+      "rarities": [
+        "Rare",
+        "Epic"
+      ]
+    },
+    "score": 176.05555555555554
+  },
+  {
+    "quest": {
+      "kind": "survive_swarm",
+      "seconds": 30,
+      "tiers": [
+        "Forest 3"
+      ]
+    },
+    "score": 154
+  },
+  {
+    "quest": {
+      "kind": "greed_shrines",
+      "live": true,
+      "tiers": [
+        "Desert 3"
+      ]
+    },
+    "score": 210
+  },
+  {
+    "quest": {
+      "kind": "kill",
+      "enemy": "GoldenSkeleton",
+      "count": 3
+    },
+    "score": 60.44931524452919
+  },
+  {
+    "quest": {
+      "kind": "weapon_level",
+      "weapon": "Sword",
+      "level": 40
+    },
+    "score": 328.20000000000005
+  },
+  {
+    "quest": {
+      "kind": "weapon_level",
+      "weapon": "Sword",
+      "level": 50
+    },
+    "score": 490.20000000000005
+  },
+  {
+    "quest": {
+      "kind": "weapon_level",
+      "weapon": "Sword",
+      "level": 51
+    },
+    "score": 539
+  },
+  {
+    "quest": {
+      "kind": "weapon_level",
+      "weapon": "Sword",
+      "level": 99
+    },
+    "score": 1786.6
+  },
+  {
+    "quest": {
+      "kind": "tome_level",
+      "tome": "Damage",
+      "level": 50
+    },
+    "score": 453.20000000000005
+  },
+  {
+    "quest": {
+      "kind": "open_chest",
+      "count": "all",
+      "tiers": [
+        "Graveyard"
+      ]
+    },
+    "score": 207.5
+  },
+  {
+    "quest": {
+      "kind": "break_pot",
+      "count": "all",
+      "tiers": [
+        "Graveyard"
+      ]
+    },
+    "score": 168.63636363636363
+  },
+  {
+    "quest": {
+      "kind": "charge_shrine",
+      "count": "all",
+      "tiers": [
+        "Graveyard"
+      ]
+    },
+    "score": 174
+  },
+  {
+    "quest": {
+      "kind": "break_pot",
+      "count": 110,
+      "tiers": [
+        "Forest 1"
+      ]
+    },
+    "score": 135
+  },
+  {
+    "quest": {
+      "kind": "break_pot",
+      "count": 110,
+      "tiers": [
+        "Forest 2"
+      ]
+    },
+    "score": 130
+  },
+  {
+    "quest": {
+      "kind": "charge_shrine",
+      "count": 30,
+      "tiers": [
+        "Graveyard"
+      ]
+    },
+    "score": 199.27272727272728
+  },
+  {
+    "quest": {
+      "kind": "kill",
+      "enemy": "Bush",
+      "count": 3,
+      "tiers": [
+        "Forest 3"
+      ]
+    },
+    "score": 149.60803668948358
+  },
+  {
+    "quest": {
+      "kind": "kill",
+      "enemy": "Bandit",
+      "count": 3,
+      "tiers": [
+        "Desert 2"
+      ]
+    },
+    "score": 150.40888484979246
+  },
+  {
+    "quest": {
+      "kind": "kill",
+      "enemy": "FrogGreen",
+      "count": 3,
+      "tiers": [
+        "Forest 3"
+      ]
+    },
+    "score": 81
+  }
+]

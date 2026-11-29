@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="darkreader-lock" />
+    <title>Bonkipelago Dev</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <style id="bonkipelago-boot-colors">
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: #000;
+      }
+    </style>
+    <style id="bonkipelago-boot-shell">
+      html:not(.bonkipelago-revealed) body > *:not(#bonkipelago-boot) {
+        visibility: hidden;
+      }
+    </style>
+    <noscript>
+      <style>
+        body > * {
+          visibility: visible !important;
+        }
+      </style>
+    </noscript>
+    <script type="module" src="/src/dev.js"></script>
+  </head>
+  <body>
+    <header>
+      <img src="assets/Bonkipelago.png" alt="" />
+      <p class="site-nav"><a href="./index.html">Generator</a></p>
+      <div class="click-volume">
+        <button type="button" class="click-volume-mute" aria-pressed="false" aria-label="Mute">
+          <svg class="click-volume-icon click-volume-icon-on" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M0 5h3v6H0zm3-1h1v8H3zm1-1h1v10H4zm1-1h1v12H5zm1-1h1v14H6zM9 6h2v4H9zm3-2h2v8h-2z"/>
+          </svg>
+          <svg class="click-volume-icon click-volume-icon-off" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M0 5h3v6H0zm3-1h1v8H3zm1-1h1v10H4zm1-1h1v12H5zm1-1h1v14H6z"/>
+            <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" d="M10 4.2 15 11.8M15 4.2 10 11.8"/>
+          </svg>
+        </button>
+        <input
+          type="range"
+          class="bonk-slider click-volume-slider"
+          min="0"
+          max="100"
+          step="1"
+          value="100"
+          aria-label="Volume"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="100"
+        />
+      </div>
+    </header>
+    <main>
+      <dev-console></dev-console>
+    </main>
+  </body>
+</html>
