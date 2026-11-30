@@ -207,7 +207,21 @@ namespace Bonkipelago
 
         static void RememberFades(State state)
         {
-            var fades = state.Renderer.GetComponents<CameraFadeObject>();
+            var root = state.Renderer.transform.parent != null ? state.Renderer.transform.parent : state.Renderer.transform;
+            var found = root.GetComponentsInChildren<CameraFadeObject>(true);
+            var count = 0;
+            for (var i = 0; i < found.Length; i++)
+                if (found[i] != null && found[i].renderer == state.Renderer)
+                    count++;
+            var fades = new CameraFadeObject[count];
+            var n = 0;
+            for (var i = 0; i < found.Length; i++)
+            {
+                var fade = found[i];
+                if (fade == null || fade.renderer != state.Renderer)
+                    continue;
+                fades[n++] = fade;
+            }
             state.Fades = fades;
             state.OriginalFades = new Material[fades.Length];
             state.FadeCopies = new Material[fades.Length];
