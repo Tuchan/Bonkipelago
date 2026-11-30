@@ -44,7 +44,14 @@ namespace Bonkipelago
                     : custom.name;
                 return false;
             }
+            PlayDump.NoteItem("GetName", __instance);
             return true;
+        }
+
+        public static Exception Finalizer(Exception __exception, ref string __result)
+        {
+            PlayDump.NoteFinished(__exception, __result);
+            return __exception;
         }
     }
 
@@ -76,7 +83,10 @@ namespace Bonkipelago
                 return false;
             }
             if (!Items.TryGetCustomItem(__instance.eItem, out _))
+            {
+                PlayDump.NoteItem("GetShortDescription", __instance);
                 return true;
+            }
             __result = Items.RewardLabeled && __instance.eItem == Items.RewardCard
                 ? Items.RewardDescription
                 : "Take this item to send a Archipelago item!";
@@ -85,6 +95,7 @@ namespace Bonkipelago
 
         public static Exception Finalizer(Exception __exception, ref string __result)
         {
+            PlayDump.NoteFinished(__exception, __result);
             if (__exception == null)
                 return null;
             __result = "";
@@ -109,7 +120,14 @@ namespace Bonkipelago
                     : "Take this item to send a Archipelago item!";
                 return false;
             }
+            PlayDump.NoteItem("GetDescription", __instance);
             return true;
+        }
+
+        public static Exception Finalizer(Exception __exception, ref string __result)
+        {
+            PlayDump.NoteFinished(__exception, __result);
+            return __exception;
         }
     }
 
