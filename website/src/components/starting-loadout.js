@@ -270,9 +270,9 @@ export class StartingLoadout extends LitElement {
       if (this._itemMode === "rarity") {
         return "Each rarity rolls its own amount from the items you checked there. Set Legendary to 1 and the others to 0 to start with one random legendary. 0 rolls none of that rarity. If you want to guarantee a specific item, only select that one.";
       }
-      return "The items you select, will be added to the pool and chosen at random from. If you start with 1 item and select 3, you will choose a random one from these 3. If you want to guarantee a specific item, only select them.";
+      return "All items start locked. The items you select below, will be added to the pool and chosen at random from. If you start with 1 item and select 3, you will choose a random one from these 3. If you want to guarantee a specific item, only select that one.";
     }
-    return "The characters you select, will be added to the pool and chosen at random from. If you start with 1 character and select 3, you will choose a random one from these 3. If you want to guarantee a specific character, only select them.";
+    return "All characters start locked. The ones you select below, will be chosen at random from. If you start with 1 character and select 3, you will choose a random one from these 3. If you want to guarantee a specific character, only select that one.";
   }
 
   _shortage(kind) {
@@ -439,7 +439,7 @@ export class StartingLoadout extends LitElement {
     return html`
       <div class="starting-loadout">
         <div class="starting-block bonk-setting-stack">
-          <text-header text="Character"></text-header>
+          <text-header text="Starting Characters"></text-header>
           <div class="starting-toolbar">
             <div class="starting-toolbar-start">${this._countField("characters")}</div>
             ${this._bulk("characters")}
@@ -454,7 +454,7 @@ export class StartingLoadout extends LitElement {
           </div>
         </div>
         <div class="starting-block bonk-setting-stack">
-          <text-header text="Item"></text-header>
+          <text-header text="Starting Items"></text-header>
           <div class="starting-toolbar starting-toolbar-modes">
             <div class="starting-toolbar-start">
               ${this._itemMode === "all" ? this._countField("items") : ""}
