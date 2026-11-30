@@ -2,7 +2,7 @@ from BaseClasses import Item, ItemClassification, Location, Tutorial
 from worlds.AutoWorld import WebWorld, World
 
 from .catalog.items import filler_item_names, item_name_to_id, item_table
-from .catalog.locations import location_name_to_id
+from .catalog.locations import location_name_to_id, publishLocations
 from .generation.early import prepareEarly
 from .generation.pool import createItems
 from .generation.regions import createRegions
@@ -67,6 +67,9 @@ class MegabonkWorld(World):
 
     def finalize_multiworld(self) -> None:
         validateWorld(self)
+
+    def modify_multidata(self, multidata) -> None:
+        publishLocations(self, multidata)
 
     def write_spoiler(self, spoiler_handle) -> None:
         if getattr(self, "gatesCollapsed", False):
