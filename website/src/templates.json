@@ -3428,7 +3428,7 @@
   {
     "title": "One Weapon",
     "credit": "Tuchan",
-    "description": "Start with one weapon and two tome slots. Three more weapon slots are in the pool. Same forest quests and character checks as Easy.",
+    "description": "Start with one weapon and two tome slots. Three more weapon slots are in the pool. Forest 1 three times, Forest 2 twice, and Forest 3 once, with a long forest quest list and a few checks on every character.",
     "settings": {
       "progression_balancing": 50,
       "accessibility": "full",
@@ -3994,9 +3994,9 @@
     }
   },
   {
-    "title": "Easy",
-    "credit": "Tuchan",
-    "description": "About two hours. Forest 1 three times, Forest 2 twice, and Forest 3 once. A long forest quest list to farm, and a few checks on every character.",
+    "title": "wyachus all wins",
+    "credit": "wyachu",
+    "description": "made by wyachu. every kill is check -spooky steve, you can start with legendary items, no fogged map, goal is win with ever character and win with 3 wins on tier 1 maps 2 wins on tier 2 maps and 1 win on tier 3 maps and the graveyard. you can have up to 7 character and tome slots",
     "settings": {
       "progression_balancing": 50,
       "accessibility": "full",
@@ -4006,12 +4006,160 @@
       "map_graveyard_progress": 40,
       "map_desert_characters": 3,
       "map_graveyard_characters": 6,
-      "fogged_map": "unlock",
+      "fogged_map": "off",
+      "shrine_randomization": "charge",
+      "moai_unlock": "true",
+      "balance_shrine": "true",
+      "shady_guys": "rarities",
+      "microwave": "tiers",
+      "pots": "unlock",
+      "chests": "unlock",
+      "crypt_unlock": "true",
+      "chest_silver_prices": [
+        0,
+        2,
+        5,
+        8,
+        10,
+        13,
+        17,
+        20,
+        24,
+        28,
+        33,
+        38
+      ],
+      "chest_silver_formula": "min(50, round(2 * (pow(1.22, n) - 1) + 2 * n))",
+      "archipelago_chests": 3,
+      "chest_locations": 12,
+      "shop_refresh_max": 6,
+      "shop_skip_max": 6,
+      "shop_banish_max": 6,
+      "shop_locations": 6,
+      "shop_character_requirements": "true",
+      "shop_price_progression": 120,
+      "shop_price_useful": 70,
+      "shop_price_filler": 35,
+      "shop_price_trap": 35,
+      "shop_price_variance": 15,
+      "shop_names": "both",
+      "chest_upgrade_steps": 6,
+      "chest_upgrade_chests": 3,
+      "chest_upgrade_discount": 10,
+      "difficulty_shrines": "types",
+      "succ_shrine": "true",
       "fog_vision": 60,
-      "fog_steps": 5,
-      "starting_characters": "all",
+      "fog_steps": 2,
+      "starting_characters": [
+        "Fox",
+        "Calcium",
+        "SirOofie",
+        "Cl4nk",
+        "Megachad",
+        "Ogre",
+        "Robinette",
+        "Athena",
+        "Birdo",
+        "Bush",
+        "Bandit",
+        "Monke",
+        "Noelle",
+        "TonyMcZoom",
+        "Amog",
+        "Spaceman",
+        "Ninja",
+        "Vlad",
+        "Dicehead",
+        "SirChadwell",
+        "Roberto"
+      ],
       "starting_character_count": 1,
-      "starting_items": "default",
+      "starting_items": [
+        "Battery",
+        "Borgar",
+        "BossBuster",
+        "Cactus",
+        "Clover",
+        "CursedDoll",
+        "ForbiddenJuice",
+        "Ghost",
+        "GoldenGlove",
+        "GymSauce",
+        "IceCrystal",
+        "Key",
+        "Medkit",
+        "MoldyCheese",
+        "Oats",
+        "OldMask",
+        "Skuleg",
+        "SlipperyRing",
+        "TacticalGlasses",
+        "TimeBracelet",
+        "TurboSocks",
+        "Wrench",
+        "Backpack",
+        "Beacon",
+        "Beer",
+        "BrassKnuckles",
+        "Campfire",
+        "CowardsCloak",
+        "CreditCardRed",
+        "DemonBlade",
+        "DemonicBlood",
+        "EchoShard",
+        "ElectricPlug",
+        "Feathers",
+        "GoldenShield",
+        "GoldenSneakers",
+        "IdleJuice",
+        "LeechingCrystal",
+        "GlovePoison",
+        "PhantomShroud",
+        "Pumpkin",
+        "GloveLightning",
+        "UnstableTransfusion",
+        "BeefyRing",
+        "BobDead",
+        "BobsLantern",
+        "CreditCardGreen",
+        "GloveCurse",
+        "DemonicSoul",
+        "EagleClaw",
+        "GamerGoggles",
+        "Gasmask",
+        "GrandmasSecretTonic",
+        "Kevin",
+        "Mirror",
+        "QuinsMask",
+        "Scarf",
+        "ShatteredWisdom",
+        "GloveBlood",
+        "SluttyCannon",
+        "SpikyShield",
+        "ToxicBarrel",
+        "Rollerblades",
+        "Anvil",
+        "Bonker",
+        "BloodyCleaver",
+        "Chonkplate",
+        "Dragonfire",
+        "EnergyCore",
+        "GiantFork",
+        "HolyBook",
+        "IceCube",
+        "JoesDagger",
+        "LightningOrb",
+        "OverpoweredLamp",
+        "Pot",
+        "GlovePower",
+        "Snek",
+        "SoulHarvester",
+        "SpeedBoi",
+        "SpicyMeatball",
+        "SuckyMagnet",
+        "WizardsHat",
+        "ZaWarudo"
+      ],
       "starting_item_mode": "all",
       "starting_item_count": 1,
       "starting_item_common": 0,
@@ -4020,19 +4168,19 @@
       "starting_item_legendary": 0,
       "item_stack_caps": "true",
       "run_start_items": "true",
-      "run_start_common": 2,
-      "run_start_rare": 1,
-      "run_start_epic": 0,
-      "run_start_legendary": 0,
-      "reward_chest": 8,
-      "reward_moai": 4,
-      "reward_shrine": 4,
-      "randomize_character_weapons": "vanilla",
+      "run_start_common": 20,
+      "run_start_rare": 15,
+      "run_start_epic": 10,
+      "run_start_legendary": 5,
+      "reward_chest": 20,
+      "reward_moai": 20,
+      "reward_shrine": 20,
+      "randomize_character_weapons": "all_weapons",
       "starting_weapon_slots": 2,
-      "max_weapon_slots": 4,
+      "max_weapon_slots": 7,
       "starting_tome_slots": 2,
-      "max_tome_slots": 4,
-      "goal_characters": "off",
+      "max_tome_slots": 7,
+      "goal_characters": "all",
       "goal_character_percent": 50,
       "goal_character_amount": 10,
       "goal_character_list": [],
@@ -4041,1286 +4189,64 @@
       "goal_items": 50,
       "goal_progress": 50,
       "goal_stage_mode": "per_tier",
-      "goal_stage_wins": 0,
+      "goal_stage_wins": 3,
       "goal_forest_tier_1": 3,
       "goal_forest_tier_2": 2,
       "goal_forest_tier_3": 1,
-      "goal_desert_tier_1": 0,
-      "goal_desert_tier_2": 0,
-      "goal_desert_tier_3": 0,
-      "goal_graveyard_wins": 0,
-      "goal_win_mode": "off",
-      "goal_character_wins": 0,
-      "goal_wins": {},
-      "goal_level_mode": "off",
-      "goal_character_levels": 0,
-      "goal_levels": {},
-      "powerups": {
-        "nuke": true,
-        "haste": true,
-        "rage": true,
-        "time_freeze": true,
-        "shield": true,
-        "stonks": true,
-        "magnet": true,
-        "health": true
-      },
-      "shrine_randomization": "charge",
-      "moai_unlock": "true",
-      "balance_shrine": "true",
-      "shady_guys": "unlock",
-      "microwave": "unlock",
-      "pots": "unlock",
-      "chests": "unlock",
-      "crypt_unlock": "true",
-      "chest_silver_prices": [],
-      "chest_silver_formula": "min(50, round(2 * (pow(1.22, n) - 1) + 2 * n))",
-      "archipelago_chests": 3,
-      "chest_locations": 12,
-      "shop_refresh_max": 6,
-      "shop_skip_max": 6,
-      "shop_banish_max": 6,
-      "shop_locations": 0,
-      "shop_character_requirements": "true",
-      "shop_price_progression": 120,
-      "shop_price_useful": 70,
-      "shop_price_filler": 35,
-      "shop_price_trap": 35,
-      "shop_price_variance": 15,
-      "shop_names": "off",
-      "chest_upgrade_steps": 3,
-      "chest_upgrade_chests": 2,
-      "chest_upgrade_discount": 5,
-      "difficulty_shrines": "unlock",
-      "succ_shrine": "true",
-      "traps": [],
-      "reward_preference": "both",
-      "forced_items": {},
-      "death_link_deaths": 0,
-      "death_link_message": "{player} is ded, maybe him skill issue?",
-      "death_link_reset_on_receive": "true",
-      "death_link_forced_death": "false",
-      "quests": [
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 400,
-          "enemy": "Goblin",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 80,
-          "enemy": "Slime",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 60,
-          "enemy": "GoblinStrong",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 15,
-          "enemy": "GoblinTank",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 80,
-          "enemy": "Bee",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 60,
-          "enemy": "Skeleton",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 40,
-          "enemy": "Ghoul",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 30,
-          "enemy": "BoomerSpider",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 20,
-          "enemy": "ArmoredSkeleton",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 15,
-          "enemy": "Golem",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 3,
-          "enemy": "MinibossGolem",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 2,
-          "enemy": "Ent2",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 6,
-          "enemy": "FrogGreen",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 3,
-          "enemy": "FrogBlue",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 12,
-          "enemy": "GoldenSkeleton",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 12,
-          "enemy": "XpSkeleton",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 4,
-          "enemy": "MinibossPig",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 2,
-          "enemy": "Ent1",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 1,
-          "enemy": "Ent3",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "open_chest",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "count": 30
-        },
-        {
-          "scope": "global",
-          "kind": "break_pot",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "count": 40
-        },
-        {
-          "scope": "global",
-          "kind": "charge_shrine",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "count": 10
-        },
-        {
-          "scope": "global",
-          "kind": "blow_microwave",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "count": 3
-        },
-        {
-          "scope": "global",
-          "kind": "survive_swarm",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "seconds": 60
-        },
-        {
-          "scope": "global",
-          "kind": "run_level",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "level": 20
-        },
-        {
-          "scope": "global",
-          "kind": "weapon_kill",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "weapon": "any",
-          "enemy": "any",
-          "count": 150,
-          "count_mode": "combined"
-        },
-        {
-          "scope": "global",
-          "kind": "weapon_level",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "weapon": "any",
-          "level": 8
-        },
-        {
-          "scope": "global",
-          "kind": "tome_level",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "tome": "any",
-          "level": 5
-        },
-        {
-          "scope": "global",
-          "kind": "greed_shrines",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "live": false
-        },
-        {
-          "scope": "global",
-          "kind": "complete_tier",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3"
-          ],
-          "rule": "every"
-        },
-        {
-          "scope": "character",
-          "kind": "kill",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
-          "count_mode": "combined",
-          "count": 80,
-          "enemy": "any"
-        },
-        {
-          "scope": "character",
-          "kind": "open_chest",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
-          "count": 8,
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ]
-        },
-        {
-          "scope": "character",
-          "kind": "break_pot",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
-          "count": 12,
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ]
-        },
-        {
-          "scope": "character",
-          "kind": "charge_shrine",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
-          "count": 3,
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ]
-        },
-        {
-          "scope": "character",
-          "kind": "run_level",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
-          "level": 15,
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ]
-        },
-        {
-          "scope": "character",
-          "kind": "weapon_level",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
-          "weapon": "any",
-          "level": 8,
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ]
-        },
-        {
-          "scope": "character",
-          "kind": "complete_tier",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
-          "rule": "any",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3"
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "title": "Medium",
-    "credit": "Tuchan",
-    "description": "About four hours. More starting help than Easy. Forest 3 twice, then Desert 1 twice and Desert 2 once, with extra quests and checks on every character.",
-    "settings": {
-      "progression_balancing": 50,
-      "accessibility": "full",
-      "map_progression": "progressive_tiers",
-      "map_gate": "items",
-      "map_desert_progress": 20,
-      "map_graveyard_progress": 40,
-      "map_desert_characters": 3,
-      "map_graveyard_characters": 6,
-      "fogged_map": "unlock",
-      "fog_vision": 60,
-      "fog_steps": 5,
-      "starting_characters": "all",
-      "starting_character_count": 1,
-      "starting_items": "default",
-      "starting_item_mode": "all",
-      "starting_item_count": 2,
-      "starting_item_common": 0,
-      "starting_item_rare": 0,
-      "starting_item_epic": 0,
-      "starting_item_legendary": 0,
-      "item_stack_caps": "true",
-      "run_start_items": "true",
-      "run_start_common": 3,
-      "run_start_rare": 2,
-      "run_start_epic": 0,
-      "run_start_legendary": 0,
-      "reward_chest": 12,
-      "reward_moai": 6,
-      "reward_shrine": 6,
-      "randomize_character_weapons": "vanilla",
-      "starting_weapon_slots": 2,
-      "max_weapon_slots": 4,
-      "starting_tome_slots": 2,
-      "max_tome_slots": 4,
-      "goal_characters": "off",
-      "goal_character_percent": 50,
-      "goal_character_amount": 10,
-      "goal_character_list": [],
-      "goal_track": "off",
-      "goal_checks": 50,
-      "goal_items": 50,
-      "goal_progress": 50,
-      "goal_stage_mode": "per_tier",
-      "goal_stage_wins": 0,
-      "goal_forest_tier_1": 3,
-      "goal_forest_tier_2": 2,
-      "goal_forest_tier_3": 2,
-      "goal_desert_tier_1": 2,
-      "goal_desert_tier_2": 1,
-      "goal_desert_tier_3": 0,
-      "goal_graveyard_wins": 0,
-      "goal_win_mode": "off",
-      "goal_character_wins": 0,
-      "goal_wins": {},
-      "goal_level_mode": "off",
-      "goal_character_levels": 0,
-      "goal_levels": {},
-      "powerups": {
-        "nuke": true,
-        "haste": true,
-        "rage": true,
-        "time_freeze": true,
-        "shield": true,
-        "stonks": true,
-        "magnet": true,
-        "health": true
-      },
-      "shrine_randomization": "charge",
-      "moai_unlock": "true",
-      "balance_shrine": "true",
-      "shady_guys": "unlock",
-      "microwave": "unlock",
-      "pots": "unlock",
-      "chests": "unlock",
-      "crypt_unlock": "true",
-      "chest_silver_prices": [],
-      "chest_silver_formula": "min(50, round(2 * (pow(1.22, n) - 1) + 2 * n))",
-      "archipelago_chests": 3,
-      "chest_locations": 12,
-      "shop_refresh_max": 6,
-      "shop_skip_max": 6,
-      "shop_banish_max": 6,
-      "shop_locations": 0,
-      "shop_character_requirements": "true",
-      "shop_price_progression": 120,
-      "shop_price_useful": 70,
-      "shop_price_filler": 35,
-      "shop_price_trap": 35,
-      "shop_price_variance": 15,
-      "shop_names": "off",
-      "chest_upgrade_steps": 3,
-      "chest_upgrade_chests": 2,
-      "chest_upgrade_discount": 5,
-      "difficulty_shrines": "unlock",
-      "succ_shrine": "true",
-      "traps": [],
-      "reward_preference": "both",
-      "forced_items": {},
-      "death_link_deaths": 0,
-      "death_link_message": "{player} is ded, maybe him skill issue?",
-      "death_link_reset_on_receive": "true",
-      "death_link_forced_death": "false",
-      "quests": [
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 700,
-          "enemy": "Goblin",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 150,
-          "enemy": "Slime",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 100,
-          "enemy": "GoblinStrong",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 30,
-          "enemy": "GoblinTank",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 120,
-          "enemy": "Bee",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 80,
-          "enemy": "Skeleton",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 60,
-          "enemy": "Ghoul",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 50,
-          "enemy": "BoomerSpider",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 30,
-          "enemy": "ArmoredSkeleton",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 20,
-          "enemy": "Golem",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 4,
-          "enemy": "MinibossGolem",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 2,
-          "enemy": "Ent2",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 8,
-          "enemy": "FrogGreen",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 4,
-          "enemy": "FrogBlue",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 15,
-          "enemy": "GoldenSkeleton",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 15,
-          "enemy": "XpSkeleton",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 5,
-          "enemy": "MinibossPig",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 3,
-          "enemy": "Ent1",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 1,
-          "enemy": "Ent3",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 300,
-          "enemy": "Mummy",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 50,
-          "enemy": "Scorpion",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 60,
-          "enemy": "Wisp",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 40,
-          "enemy": "CactusShooter",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 40,
-          "enemy": "Tumblebone",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 40,
-          "enemy": "SkeletonDusty",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 20,
-          "enemy": "ScorpionMedium",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 15,
-          "enemy": "ArmoredSkeletonDusty",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 12,
-          "enemy": "MummyTank",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 8,
-          "enemy": "MummyAncient",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 3,
-          "enemy": "MinibossGolemSand",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 2,
-          "enemy": "MinibossScorpion",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 1,
-          "enemy": "Pharaoh1",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 1,
-          "enemy": "Pharaoh2",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "open_chest",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "count": 50
-        },
-        {
-          "scope": "global",
-          "kind": "break_pot",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "count": 60
-        },
-        {
-          "scope": "global",
-          "kind": "charge_shrine",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "count": 15
-        },
-        {
-          "scope": "global",
-          "kind": "blow_microwave",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "count": 4
-        },
-        {
-          "scope": "global",
-          "kind": "survive_swarm",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "seconds": 90
-        },
-        {
-          "scope": "global",
-          "kind": "run_level",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "level": 50
-        },
-        {
-          "scope": "global",
-          "kind": "weapon_kill",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "weapon": "any",
-          "enemy": "any",
-          "count": 250,
-          "count_mode": "combined"
-        },
-        {
-          "scope": "global",
-          "kind": "weapon_level",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "weapon": "any",
-          "level": 10
-        },
-        {
-          "scope": "global",
-          "kind": "tome_level",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "tome": "any",
-          "level": 6
-        },
-        {
-          "scope": "global",
-          "kind": "greed_shrines",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "live": false
-        },
-        {
-          "scope": "global",
-          "kind": "complete_tier",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2"
-          ],
-          "rule": "every"
-        },
-        {
-          "scope": "character",
-          "kind": "kill",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
-          "count_mode": "combined",
-          "count": 100,
-          "enemy": "any"
-        },
-        {
-          "scope": "character",
-          "kind": "open_chest",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
-          "count": 10,
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ]
-        },
-        {
-          "scope": "character",
-          "kind": "break_pot",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
-          "count": 15,
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ]
-        },
-        {
-          "scope": "character",
-          "kind": "charge_shrine",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
-          "count": 4,
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ]
-        },
-        {
-          "scope": "character",
-          "kind": "run_level",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
-          "level": 20,
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ]
-        },
-        {
-          "scope": "character",
-          "kind": "weapon_level",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
-          "weapon": "any",
-          "level": 10,
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ]
-        },
-        {
-          "scope": "character",
-          "kind": "complete_tier",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
-          "rule": "any",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2"
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "title": "Hard",
-    "credit": "Tuchan",
-    "description": "About eight hours. The most starting help. Forest through Graveyard, with a long quest list and checks on every character.",
-    "settings": {
-      "progression_balancing": 50,
-      "accessibility": "full",
-      "map_progression": "progressive_tiers",
-      "map_gate": "items",
-      "map_desert_progress": 20,
-      "map_graveyard_progress": 40,
-      "map_desert_characters": 3,
-      "map_graveyard_characters": 6,
-      "fogged_map": "unlock",
-      "fog_vision": 60,
-      "fog_steps": 5,
-      "starting_characters": "all",
-      "starting_character_count": 2,
-      "starting_items": "default",
-      "starting_item_mode": "all",
-      "starting_item_count": 3,
-      "starting_item_common": 0,
-      "starting_item_rare": 0,
-      "starting_item_epic": 0,
-      "starting_item_legendary": 0,
-      "item_stack_caps": "true",
-      "run_start_items": "true",
-      "run_start_common": 4,
-      "run_start_rare": 2,
-      "run_start_epic": 1,
-      "run_start_legendary": 0,
-      "reward_chest": 16,
-      "reward_moai": 8,
-      "reward_shrine": 8,
-      "randomize_character_weapons": "vanilla",
-      "starting_weapon_slots": 2,
-      "max_weapon_slots": 4,
-      "starting_tome_slots": 2,
-      "max_tome_slots": 4,
-      "goal_characters": "off",
-      "goal_character_percent": 50,
-      "goal_character_amount": 10,
-      "goal_character_list": [],
-      "goal_track": "off",
-      "goal_checks": 50,
-      "goal_items": 50,
-      "goal_progress": 50,
-      "goal_stage_mode": "per_tier",
-      "goal_stage_wins": 0,
-      "goal_forest_tier_1": 3,
-      "goal_forest_tier_2": 2,
-      "goal_forest_tier_3": 2,
-      "goal_desert_tier_1": 2,
+      "goal_desert_tier_1": 3,
       "goal_desert_tier_2": 2,
       "goal_desert_tier_3": 1,
-      "goal_graveyard_wins": 2,
-      "goal_win_mode": "off",
-      "goal_character_wins": 0,
-      "goal_wins": {},
+      "goal_graveyard_wins": 1,
+      "goal_win_mode": "every_character",
+      "goal_character_wins": 1,
+      "goal_wins": {
+        "Fox": 0,
+        "Calcium": 0,
+        "SirOofie": 0,
+        "Cl4nk": 0,
+        "Megachad": 0,
+        "Ogre": 0,
+        "Robinette": 0,
+        "Athena": 0,
+        "Birdo": 0,
+        "Bush": 0,
+        "Bandit": 0,
+        "Monke": 0,
+        "Noelle": 0,
+        "TonyMcZoom": 0,
+        "Amog": 0,
+        "Spaceman": 0,
+        "Ninja": 0,
+        "Vlad": 0,
+        "Dicehead": 0,
+        "SirChadwell": 0,
+        "Roberto": 0
+      },
       "goal_level_mode": "off",
       "goal_character_levels": 0,
-      "goal_levels": {},
+      "goal_levels": {
+        "Fox": 0,
+        "Calcium": 0,
+        "SirOofie": 0,
+        "Cl4nk": 0,
+        "Megachad": 0,
+        "Ogre": 0,
+        "Robinette": 0,
+        "Athena": 0,
+        "Birdo": 0,
+        "Bush": 0,
+        "Bandit": 0,
+        "Monke": 0,
+        "Noelle": 0,
+        "TonyMcZoom": 0,
+        "Amog": 0,
+        "Spaceman": 0,
+        "Ninja": 0,
+        "Vlad": 0,
+        "Dicehead": 0,
+        "SirChadwell": 0,
+        "Roberto": 0
+      },
       "powerups": {
         "nuke": true,
         "haste": true,
@@ -5331,92 +4257,88 @@
         "magnet": true,
         "health": true
       },
-      "shrine_randomization": "charge",
-      "moai_unlock": "true",
-      "balance_shrine": "true",
-      "shady_guys": "unlock",
-      "microwave": "unlock",
-      "pots": "unlock",
-      "chests": "unlock",
-      "crypt_unlock": "true",
-      "chest_silver_prices": [],
-      "chest_silver_formula": "min(50, round(2 * (pow(1.22, n) - 1) + 2 * n))",
-      "archipelago_chests": 3,
-      "chest_locations": 12,
-      "shop_refresh_max": 6,
-      "shop_skip_max": 6,
-      "shop_banish_max": 6,
-      "shop_locations": 0,
-      "shop_character_requirements": "true",
-      "shop_price_progression": 120,
-      "shop_price_useful": 70,
-      "shop_price_filler": 35,
-      "shop_price_trap": 35,
-      "shop_price_variance": 15,
-      "shop_names": "off",
-      "chest_upgrade_steps": 3,
-      "chest_upgrade_chests": 2,
-      "chest_upgrade_discount": 5,
-      "difficulty_shrines": "unlock",
-      "succ_shrine": "true",
-      "traps": [],
+      "traps": [
+        {
+          "id": "lose_money",
+          "count": 3,
+          "percent": 15
+        },
+        {
+          "id": "slow_player",
+          "count": 3,
+          "duration": 10,
+          "speed": 75
+        },
+        {
+          "id": "swarm_spawn",
+          "count": 3,
+          "duration": 15
+        },
+        {
+          "id": "enemy_speedup",
+          "count": 3,
+          "duration": 10,
+          "speed": 125
+        },
+        {
+          "id": "random_warp",
+          "count": 3,
+          "distance": 18
+        },
+        {
+          "id": "disable_jump",
+          "count": 3,
+          "duration": 10
+        },
+        {
+          "id": "tornado_spawn",
+          "count": 3,
+          "multiplier": 1
+        },
+        {
+          "id": "greed_shrine",
+          "count": 3,
+          "steps": 1
+        },
+        {
+          "id": "miniboss_spawn",
+          "count": 3,
+          "minibosses": 1,
+          "multiplier": 2
+        },
+        {
+          "id": "remove_item",
+          "count": 3,
+          "items": 1
+        },
+        {
+          "id": "map_fog",
+          "count": 3,
+          "duration": 15,
+          "vision": 60
+        },
+        {
+          "id": "boss_curse",
+          "count": 3,
+          "curses": 1
+        }
+      ],
       "reward_preference": "both",
-      "forced_items": {},
-      "death_link_deaths": 0,
-      "death_link_message": "{player} is ded, maybe him skill issue?",
-      "death_link_reset_on_receive": "true",
-      "death_link_forced_death": "false",
       "quests": [
         {
           "scope": "global",
           "kind": "kill",
           "count_mode": "combined",
-          "count": 1200,
-          "enemy": "Goblin",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 300,
-          "enemy": "Slime",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 200,
-          "enemy": "GoblinStrong",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 40,
-          "enemy": "GoblinTank",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 200,
-          "enemy": "Bee",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 120,
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
           "enemy": "Skeleton",
           "combat_logic": "standard",
           "progression": "allow"
@@ -5425,8 +4347,17 @@
           "scope": "global",
           "kind": "kill",
           "count_mode": "combined",
-          "count": 80,
-          "enemy": "Ghoul",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "Goblin",
           "combat_logic": "standard",
           "progression": "allow"
         },
@@ -5434,124 +4365,16 @@
           "scope": "global",
           "kind": "kill",
           "count_mode": "combined",
-          "count": 60,
-          "enemy": "BoomerSpider",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 40,
-          "enemy": "ArmoredSkeleton",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 30,
-          "enemy": "Golem",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 3,
-          "enemy": "MinibossGolem",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 2,
-          "enemy": "Ent2",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 12,
-          "enemy": "FrogGreen",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 6,
-          "enemy": "FrogBlue",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 20,
-          "enemy": "GoldenSkeleton",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 20,
-          "enemy": "XpSkeleton",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 3,
-          "enemy": "FrogRed",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 6,
-          "enemy": "MinibossPig",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 3,
-          "enemy": "Ent1",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 2,
-          "enemy": "Ent3",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 700,
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
           "enemy": "Mummy",
           "combat_logic": "standard",
           "progression": "allow"
@@ -5560,133 +4383,16 @@
           "scope": "global",
           "kind": "kill",
           "count_mode": "combined",
-          "count": 120,
-          "enemy": "Scorpion",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 80,
-          "enemy": "Wisp",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 50,
-          "enemy": "CactusShooter",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 50,
-          "enemy": "Tumblebone",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 50,
-          "enemy": "SkeletonDusty",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 30,
-          "enemy": "ScorpionMedium",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 25,
-          "enemy": "ArmoredSkeletonDusty",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 20,
-          "enemy": "MummyTank",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 12,
-          "enemy": "MummyAncient",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 4,
-          "enemy": "MinibossGolemSand",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 3,
-          "enemy": "MinibossScorpion",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 2,
-          "enemy": "Pharaoh1",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
           "count": 1,
-          "enemy": "Pharaoh2",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 1,
-          "enemy": "Pharaoh3",
-          "combat_logic": "standard",
-          "progression": "allow"
-        },
-        {
-          "scope": "global",
-          "kind": "kill",
-          "count_mode": "combined",
-          "count": 400,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
           "enemy": "Ghost",
           "combat_logic": "standard",
           "progression": "allow"
@@ -5695,8 +4401,179 @@
           "scope": "global",
           "kind": "kill",
           "count_mode": "combined",
-          "count": 50,
-          "enemy": "GreaterGhost",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "MinibossPig",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "blow_microwave",
+          "count": 1,
+          "rarities": [
+            "Common"
+          ],
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "blow_microwave",
+          "count": 1,
+          "rarities": [
+            "Rare"
+          ],
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "blow_microwave",
+          "count": 1,
+          "rarities": [
+            "Epic"
+          ],
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "blow_microwave",
+          "count": 1,
+          "rarities": [
+            "Legendary"
+          ],
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "open_chest",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "complete_tier",
+          "rule": "any",
+          "tiers": [
+            "Graveyard"
+          ],
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "complete_tier",
+          "rule": "any",
+          "tiers": [
+            "Desert 1"
+          ],
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "complete_tier",
+          "rule": "any",
+          "tiers": [
+            "Desert 2"
+          ],
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "complete_tier",
+          "rule": "any",
+          "tiers": [
+            "Desert 3"
+          ],
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "complete_tier",
+          "rule": "any",
+          "tiers": [
+            "Forest 1"
+          ],
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "complete_tier",
+          "rule": "any",
+          "tiers": [
+            "Forest 2"
+          ],
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "complete_tier",
+          "rule": "any",
+          "tiers": [
+            "Forest 3"
+          ],
           "combat_logic": "standard",
           "progression": "allow"
         },
@@ -5704,8 +4581,17 @@
           "scope": "global",
           "kind": "kill",
           "count_mode": "combined",
-          "count": 20,
-          "enemy": "GhostPurple",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "ArmoredSkeleton",
           "combat_logic": "standard",
           "progression": "allow"
         },
@@ -5713,8 +4599,17 @@
           "scope": "global",
           "kind": "kill",
           "count_mode": "combined",
-          "count": 10,
-          "enemy": "GhostRed",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "Ghoul",
           "combat_logic": "standard",
           "progression": "allow"
         },
@@ -5722,7 +4617,538 @@
           "scope": "global",
           "kind": "kill",
           "count_mode": "combined",
-          "count": 80,
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "Slime",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "GoblinStrong",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "GoblinTank",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "MinibossGolem",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "Ent1",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "Ent2",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "Ent3",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "BoomerSpider",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "Golem",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "Bee",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "Bush",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "FrogGreen",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "FrogBlue",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "FrogRed",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "SkeletonDusty",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "ArmoredSkeletonDusty",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "MinibossGolemSand",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "Scorpion",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "MinibossScorpion",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "Wisp",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "CactusShooter",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "ScorpionMedium",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "MummyTank",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "MummyAncient",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "Tumblebone",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "Pharaoh1",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "Pharaoh2",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "Pharaoh3",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "Bandit",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
           "enemy": "Zombie",
           "combat_logic": "standard",
           "progression": "allow"
@@ -5731,7 +5157,16 @@
           "scope": "global",
           "kind": "kill",
           "count_mode": "combined",
-          "count": 40,
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
           "enemy": "Head",
           "combat_logic": "standard",
           "progression": "allow"
@@ -5740,7 +5175,34 @@
           "scope": "global",
           "kind": "kill",
           "count_mode": "combined",
-          "count": 2,
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "GhostKing",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
           "enemy": "GhostGrave1",
           "combat_logic": "standard",
           "progression": "allow"
@@ -5749,7 +5211,16 @@
           "scope": "global",
           "kind": "kill",
           "count_mode": "combined",
-          "count": 2,
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
           "enemy": "GhostGrave2",
           "combat_logic": "standard",
           "progression": "allow"
@@ -5758,7 +5229,16 @@
           "scope": "global",
           "kind": "kill",
           "count_mode": "combined",
-          "count": 2,
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
           "enemy": "GhostGrave3",
           "combat_logic": "standard",
           "progression": "allow"
@@ -5767,7 +5247,16 @@
           "scope": "global",
           "kind": "kill",
           "count_mode": "combined",
-          "count": 2,
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
           "enemy": "GhostGrave4",
           "combat_logic": "standard",
           "progression": "allow"
@@ -5776,7 +5265,16 @@
           "scope": "global",
           "kind": "kill",
           "count_mode": "combined",
-          "count": 2,
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
           "enemy": "Ghostham",
           "combat_logic": "standard",
           "progression": "allow"
@@ -5785,7 +5283,16 @@
           "scope": "global",
           "kind": "kill",
           "count_mode": "combined",
-          "count": 2,
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
           "enemy": "CalciumDad",
           "combat_logic": "standard",
           "progression": "allow"
@@ -5795,310 +5302,23 @@
           "kind": "kill",
           "count_mode": "combined",
           "count": 1,
-          "enemy": "GhostKing",
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "GoldenSkeleton",
           "combat_logic": "standard",
           "progression": "allow"
         },
         {
           "scope": "global",
-          "kind": "open_chest",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "count": 80
-        },
-        {
-          "scope": "global",
-          "kind": "break_pot",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "count": 100
-        },
-        {
-          "scope": "global",
-          "kind": "charge_shrine",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "count": 25
-        },
-        {
-          "scope": "global",
-          "kind": "blow_microwave",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "count": 3
-        },
-        {
-          "scope": "global",
-          "kind": "survive_swarm",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "seconds": 180
-        },
-        {
-          "scope": "global",
-          "kind": "run_level",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "level": 80
-        },
-        {
-          "scope": "global",
-          "kind": "weapon_kill",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "weapon": "any",
-          "enemy": "any",
-          "count": 400,
-          "count_mode": "combined"
-        },
-        {
-          "scope": "global",
-          "kind": "weapon_level",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "weapon": "any",
-          "level": 12
-        },
-        {
-          "scope": "global",
-          "kind": "tome_level",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "tome": "any",
-          "level": 8
-        },
-        {
-          "scope": "global",
-          "kind": "greed_shrines",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "live": false
-        },
-        {
-          "scope": "global",
-          "kind": "complete_tier",
-          "combat_logic": "standard",
-          "progression": "allow",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ],
-          "rule": "every"
-        },
-        {
-          "scope": "character",
           "kind": "kill",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
           "count_mode": "combined",
-          "count": 120,
-          "enemy": "any"
-        },
-        {
-          "scope": "character",
-          "kind": "open_chest",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
-          "count": 12,
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ]
-        },
-        {
-          "scope": "character",
-          "kind": "break_pot",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
-          "count": 18,
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ]
-        },
-        {
-          "scope": "character",
-          "kind": "charge_shrine",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
-          "count": 5,
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ]
-        },
-        {
-          "scope": "character",
-          "kind": "run_level",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
-          "level": 25,
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ]
-        },
-        {
-          "scope": "character",
-          "kind": "weapon_level",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
-          "weapon": "any",
-          "level": 12,
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ]
-        },
-        {
-          "scope": "character",
-          "kind": "complete_tier",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
-          "rule": "any",
-          "tiers": [
-            "Forest 1",
-            "Forest 2",
-            "Forest 3",
-            "Desert 1",
-            "Desert 2",
-            "Desert 3",
-            "Graveyard"
-          ]
-        },
-        {
-          "scope": "character",
-          "kind": "blow_microwave",
-          "character_count": 21,
-          "combat_logic": "standard",
-          "progression": "allow",
           "count": 1,
           "tiers": [
             "Forest 1",
@@ -6108,9 +5328,304 @@
             "Desert 2",
             "Desert 3",
             "Graveyard"
-          ]
+          ],
+          "enemy": "XpSkeleton",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "GreaterGhost",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "GhostRed",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "global",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "GhostPurple",
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "character",
+          "kind": "open_chest",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "characters": [
+            "Fox",
+            "Calcium",
+            "SirOofie",
+            "Cl4nk",
+            "Megachad",
+            "Ogre",
+            "Robinette",
+            "Athena",
+            "Birdo",
+            "Bush",
+            "Bandit",
+            "Monke",
+            "Noelle",
+            "TonyMcZoom",
+            "Amog",
+            "Spaceman",
+            "Ninja",
+            "Vlad",
+            "Dicehead",
+            "SirChadwell",
+            "Roberto"
+          ],
+          "character_count": 21,
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "character",
+          "kind": "break_pot",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "characters": [
+            "Fox",
+            "Calcium",
+            "SirOofie",
+            "Cl4nk",
+            "Megachad",
+            "Ogre",
+            "Robinette",
+            "Athena",
+            "Birdo",
+            "Bush",
+            "Bandit",
+            "Monke",
+            "Noelle",
+            "TonyMcZoom",
+            "Amog",
+            "Spaceman",
+            "Ninja",
+            "Vlad",
+            "Dicehead",
+            "SirChadwell",
+            "Roberto"
+          ],
+          "character_count": 21,
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "character",
+          "kind": "charge_shrine",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "characters": [
+            "Fox",
+            "Calcium",
+            "SirOofie",
+            "Cl4nk",
+            "Megachad",
+            "Ogre",
+            "Robinette",
+            "Athena",
+            "Birdo",
+            "Bush",
+            "Bandit",
+            "Monke",
+            "Noelle",
+            "TonyMcZoom",
+            "Amog",
+            "Spaceman",
+            "Ninja",
+            "Vlad",
+            "Dicehead",
+            "SirChadwell",
+            "Roberto"
+          ],
+          "character_count": 21,
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "character",
+          "kind": "blow_microwave",
+          "count": 1,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "characters": [
+            "Fox",
+            "Calcium",
+            "SirOofie",
+            "Cl4nk",
+            "Megachad",
+            "Ogre",
+            "Robinette",
+            "Athena",
+            "Birdo",
+            "Bush",
+            "Bandit",
+            "Monke",
+            "Noelle",
+            "TonyMcZoom",
+            "Amog",
+            "Spaceman",
+            "Ninja",
+            "Vlad",
+            "Dicehead",
+            "SirChadwell",
+            "Roberto"
+          ],
+          "character_count": 21,
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "character",
+          "kind": "character_level",
+          "level": 5,
+          "characters": [
+            "Fox",
+            "Calcium",
+            "SirOofie",
+            "Cl4nk",
+            "Megachad",
+            "Ogre",
+            "Robinette",
+            "Athena",
+            "Birdo",
+            "Bush",
+            "Bandit",
+            "Monke",
+            "Noelle",
+            "TonyMcZoom",
+            "Amog",
+            "Spaceman",
+            "Ninja",
+            "Vlad",
+            "Dicehead",
+            "SirChadwell",
+            "Roberto"
+          ],
+          "character_count": 21,
+          "combat_logic": "standard",
+          "progression": "allow"
+        },
+        {
+          "scope": "character",
+          "kind": "kill",
+          "count_mode": "combined",
+          "count": 100,
+          "tiers": [
+            "Forest 1",
+            "Forest 2",
+            "Forest 3",
+            "Desert 1",
+            "Desert 2",
+            "Desert 3",
+            "Graveyard"
+          ],
+          "enemy": "any",
+          "characters": [
+            "Fox",
+            "Calcium",
+            "SirOofie",
+            "Cl4nk",
+            "Megachad",
+            "Ogre",
+            "Robinette",
+            "Athena",
+            "Birdo",
+            "Bush",
+            "Bandit",
+            "Monke",
+            "Noelle",
+            "TonyMcZoom",
+            "Amog",
+            "Spaceman",
+            "Ninja",
+            "Vlad",
+            "Dicehead",
+            "SirChadwell",
+            "Roberto"
+          ],
+          "character_count": 21,
+          "combat_logic": "standard",
+          "progression": "allow"
         }
-      ]
+      ],
+      "forced_items": {},
+      "death_link_deaths": 0,
+      "death_link_message": "{player} is ded, maybe him skill issue?",
+      "death_link_reset_on_receive": "true",
+      "death_link_forced_death": "false"
     }
   }
 ]
