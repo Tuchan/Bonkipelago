@@ -2,6 +2,8 @@
 using Il2Cpp;
 using Il2CppActors.Enemies;
 using Il2CppAssets.Scripts.Actors.Enemies;
+using Il2CppAssets.Scripts.Actors.Player;
+using Il2CppAssets.Scripts.Game.Spawning;
 using Il2CppAssets.Scripts.Game.Spawning.New;
 using Il2CppAssets.Scripts.Game.Spawning.New.Timelines;
 using Il2CppAssets.Scripts.Inventory__Items__Pickups.Items;
@@ -14,6 +16,8 @@ using TrapEnemyStats = Il2CppAssets.Scripts.Inventory.Stats.EnemyStats;
 #else
 using Actors.Enemies;
 using Assets.Scripts.Actors.Enemies;
+using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Game.Spawning;
 using Assets.Scripts.Game.Spawning.New;
 using Assets.Scripts.Game.Spawning.New.Timelines;
 using Assets.Scripts.Inventory__Items__Pickups.Items;
@@ -29,7 +33,6 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Archipelago.MultiClient.Net.Enums;
 using HarmonyLib;
-using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
@@ -87,11 +90,13 @@ namespace Bonkipelago
         static int _nextIndex;
         static BaseSummoner _trapSwarm;
         static float _trapSwarmUntil;
-        static bool _warpPending;
-        static Vector3 _warpOrigin;
-        static int _warpDistance;
-        static float _warpUntil;
-        static GameObject _warpFx;
+        static readonly Queue<int> _warpDistances = new();
+        static IEnumerator<object> _warp;
+        static int _warpFailures;
+        static float _warpRetryAt;
+        static PlayerMovement _warpRecoveryPlayer;
+        static Vector3 _warpReturnPoint;
+        internal static PlayerInput WarpInput { get; private set; }
 
         public static void Reset()
         {
@@ -102,6 +107,10 @@ namespace Bonkipelago
             _settings.Clear();
             _batches.Clear();
             _queued.Clear();
+            _warpDistances.Clear();
+            _warpFailures = 0;
+            _warpRetryAt = 0f;
+            StopWarpAnimation();
             ClearEffects();
         }
 
@@ -187,19 +196,38 @@ namespace Bonkipelago
         public static void Tick()
         {
             var now = MyTime.time;
+            var game = GameManager.Instance;
             if (IsRunEnded())
             {
                 ClearEffects();
+            }
+            else
+            {
+                if (_queued.Count > 0)
+                    Flush();
+
+                _statuses.RemoveAll(status => status.Until <= now);
+                if (_trapSwarm != null && now >= _trapSwarmUntil)
+                    EndTrapSwarm();
+            }
+            if (_warp == null && _warpDistances.Count == 0)
+                return;
+
+            var player = MyPlayer.Instance;
+            if (game == null || game.isGameOver || !CanWarp(player))
+            {
+                StopWarpAnimation();
                 return;
             }
 
-            if (_queued.Count > 0)
-                Flush();
-
-            _statuses.RemoveAll(status => status.Until <= now);
-            if (_trapSwarm != null && now >= _trapSwarmUntil)
-                EndTrapSwarm();
-            TickWarp();
+            if (_warp == null)
+            {
+                if (now < _warpRetryAt || IsWarpBlocked(game))
+                    return;
+                _warp = Warp(player, _warpDistances.Peek());
+            }
+            if (!_warp.MoveNext())
+                _warp = null;
         }
 
         public static void Flush()
@@ -317,8 +345,8 @@ namespace Bonkipelago
                     ShowTrapScore(setting.Speed + "%", "Enemy Speed");
                     break;
                 case "random_warp":
-                    ShowTrapScore(setting.Distance.ToString(), "Warp");
-                    BeginWarp(setting.Distance);
+                    if (setting.Distance > 0)
+                        _warpDistances.Enqueue(setting.Distance);
                     break;
                 case "disable_jump":
                     if (setting.Duration >= 1)
@@ -345,7 +373,7 @@ namespace Bonkipelago
                     ShowTrapScore(Mathf.RoundToInt(GreedStep() * 100f * setting.Steps) + "%", "Difficulty");
                     break;
                 case "miniboss_spawn":
-                    ShowTrapScore(SpawnMinibosses(setting.Minibosses, setting.Multiplier).ToString(), "Miniboss");
+                    ShowTrapScore(SpawnMinibosses(setting.Minibosses, setting.Multiplier).ToString() + " spawned", "Miniboss");
                     break;
                 case "remove_item":
                 {
@@ -433,106 +461,362 @@ namespace Bonkipelago
             return 0.05f;
         }
 
-        static void BeginWarp(int distance)
+        static IEnumerator<object> Warp(MyPlayer player, int distance)
         {
-            var movement = PlayerMovement.Instance;
-            if (movement == null || distance < 1)
-                return;
-            _warpOrigin = movement.transform.position;
-            _warpDistance = distance;
-            _warpUntil = MyTime.time + 1f;
-            _warpPending = true;
-            PlayPortal(_warpOrigin);
+            var game = GameManager.Instance;
+            var movement = player.playerMovement;
+            if (game == null || movement == null)
+            {
+                RetryWarp();
+                yield break;
+            }
+            var body = movement.GetRb();
+            var capsule = movement.GetComponent<CapsuleCollider>();
+            if (body == null || capsule == null || !capsule.enabled)
+            {
+                RetryWarp();
+                yield break;
+            }
+
+            var origin = body.position;
+            if (!TryGetWarpReturnPoint(movement, capsule, game, origin, out var returnPoint)
+                || !TryFindWarpLanding(origin, distance, movement, capsule, game, out var point))
+            {
+                RetryWarp();
+                yield break;
+            }
+
+            var source = player.teleportEffect;
+            GameObject departure = null;
+            ParticleSystem beam = null;
+            try
+            {
+                if (source != null)
+                {
+                    departure = UnityEngine.Object.Instantiate(source, movement.GetRbFeetPosition(), Quaternion.identity);
+                    departure.transform.localScale = source.transform.lossyScale;
+                    WarpInput = player.playerInput;
+                    if (WarpInput != null)
+                    {
+                        WarpInput.moveHorizontal = 0f;
+                        WarpInput.moveVertical = 0f;
+                        WarpInput.jumping = false;
+                        WarpInput.interacting = false;
+                        WarpInput.sliding = false;
+                        WarpInput.holdingJump = false;
+                        WarpInput.holdingWallrun = false;
+                    }
+                    movement.SetBetterInput(default);
+                    body.velocity = new Vector3(0f, body.velocity.y, 0f);
+                    departure.SetActive(true);
+
+                    var chargeParticles = departure.GetComponent<ParticleSystem>();
+                    var audio = departure.GetComponent<AudioSource>();
+                    var lastTime = MyTime.time;
+                    var teleportAt = lastTime + 1.05f;
+                    var paused = false;
+                    while (true)
+                    {
+                        yield return null;
+                        if (!CanWarp(player))
+                            yield break;
+                        if (movement == null || departure == null)
+                        {
+                            RetryWarp();
+                            yield break;
+                        }
+
+                        var now = MyTime.time;
+                        if (IsWarpBlocked(game))
+                        {
+                            teleportAt += now - lastTime;
+                            lastTime = now;
+                            if (!paused)
+                            {
+                                if (chargeParticles != null)
+                                    chargeParticles.Pause(true);
+                                if (audio != null)
+                                    audio.Pause();
+                                paused = true;
+                            }
+                            continue;
+                        }
+
+                        lastTime = now;
+                        if (paused)
+                        {
+                            if (chargeParticles != null)
+                                chargeParticles.Play(true);
+                            if (audio != null)
+                                audio.UnPause();
+                            paused = false;
+                        }
+                        departure.transform.position = movement.GetRbFeetPosition();
+                        if (now >= teleportAt)
+                            break;
+                    }
+
+                    WarpInput = null;
+                    UnityEngine.Object.Destroy(departure, 2f);
+                    departure = null;
+                    if (game == null || body == null || capsule == null || !capsule.enabled)
+                    {
+                        RetryWarp();
+                        yield break;
+                    }
+                    if (!TryGetWarpReturnPoint(movement, capsule, game, body.position, out returnPoint)
+                        || (!TryWarpLanding(point, movement, capsule, game, out var target)
+                            && !TryFindWarpLanding(origin, distance, movement, capsule, game, out target)))
+                    {
+                        RetryWarp();
+                        yield break;
+                    }
+                    point = target;
+                }
+
+                var hidden = new List<Renderer>();
+                try
+                {
+                    if (source != null && player.playerRenderer != null)
+                    {
+                        foreach (var renderer in player.playerRenderer.GetComponentsInChildren<Renderer>(true))
+                        {
+                            if (renderer == null || renderer.forceRenderingOff)
+                                continue;
+                            hidden.Add(renderer);
+                            renderer.forceRenderingOff = true;
+                        }
+                    }
+                    movement.TeleportPlayer(point);
+                    var target = movement.FeetPositionToRb(point);
+                    if ((body.position - target).sqrMagnitude > 0.0025f)
+                    {
+                        RetryWarp();
+                        yield break;
+                    }
+
+                    _warpDistances.Dequeue();
+                    _warpFailures = 0;
+                    _warpRetryAt = 0f;
+                    _warpRecoveryPlayer = movement;
+                    _warpReturnPoint = returnPoint;
+                    movement.lastGroundedPosition = returnPoint;
+                    ShowTrapScore(distance.ToString() + " units", "Warp");
+                    if (source == null)
+                        yield break;
+
+                    var revealBy = MyTime.time + 0.1f;
+                    do
+                    {
+                        yield return null;
+                        if (!CanWarp(player))
+                            yield break;
+                        var offset = player.transform.position - point;
+                        offset.y = 0f;
+                        if (offset.sqrMagnitude <= 0.25f || IsWarpBlocked(game))
+                            break;
+                    } while (MyTime.time < revealBy);
+                }
+                finally
+                {
+                    foreach (var renderer in hidden)
+                        if (renderer != null)
+                            renderer.forceRenderingOff = false;
+                }
+
+                if (source == null)
+                    yield break;
+                var laser = source.transform.Find("EndLaser");
+                var particles = laser != null ? laser.GetComponent<ParticleSystem>() : null;
+                if (particles == null)
+                    yield break;
+
+                beam = UnityEngine.Object.Instantiate(particles, point - Vector3.up * 5f, Quaternion.identity);
+                beam.transform.localScale = laser.lossyScale;
+                beam.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                beam.useAutoRandomSeed = false;
+                beam.randomSeed = 1;
+                var previous = MyTime.time;
+                var beamEnds = previous + 0.35f;
+                while (beam != null && CanWarp(player))
+                {
+                    var now = MyTime.time;
+                    if (IsWarpBlocked(game))
+                        beamEnds += now - previous;
+                    else
+                    {
+                        if (now >= beamEnds)
+                            break;
+                        beam.Simulate(1f + (beamEnds - now), true, true, false);
+                    }
+                    previous = now;
+                    yield return null;
+                }
+            }
+            finally
+            {
+                WarpInput = null;
+                if (departure != null)
+                    UnityEngine.Object.Destroy(departure);
+                if (beam != null)
+                    UnityEngine.Object.Destroy(beam.gameObject);
+            }
         }
 
-        static void TickWarp()
+        static bool CanWarp(MyPlayer player)
         {
-            if (!_warpPending)
-                return;
-            var movement = PlayerMovement.Instance;
-            if (movement == null)
+            return player != null && player == MyPlayer.Instance && !player.isTeleporting && !player.IsDead();
+        }
+
+        static bool IsWarpBlocked(GameManager game)
+        {
+            return !game.IsPlaying() || game.cutscene || MyTime.paused || Time.timeScale <= 0f
+                || Rewards.IsBlockingUiOpen();
+        }
+
+        static void RetryWarp()
+        {
+            _warpFailures++;
+            if (_warpFailures < 10)
             {
-                _warpPending = false;
+                _warpRetryAt = MyTime.time + 1f;
                 return;
             }
-            if (TryFindGround(out var point))
-            {
-                _warpPending = false;
-                point.y += 3f;
-                FinishWarp(movement, point);
-                return;
-            }
-            if (MyTime.time < _warpUntil)
-                return;
-            _warpPending = false;
-            var lifted = movement.transform.position;
-            lifted.y += _warpDistance;
-            FinishWarp(movement, lifted);
+
+            Log.Warning("Random Warp expired without a safe teleport after " + _warpFailures + " attempts.");
+            _warpDistances.Dequeue();
+            _warpFailures = 0;
+            _warpRetryAt = 0f;
         }
 
-        static void FinishWarp(PlayerMovement movement, Vector3 point)
+        static bool TryGetWarpReturnPoint(PlayerMovement movement, CapsuleCollider capsule, GameManager game,
+            Vector3 current, out Vector3 returnPoint)
         {
-            PlayPortal(point);
-            movement.TeleportPlayer(point);
+            if (HasWarpSupport(current, capsule, game))
+            {
+                returnPoint = current;
+                return true;
+            }
+
+            returnPoint = _warpRecoveryPlayer == movement ? _warpReturnPoint : movement.lastGroundedPosition;
+            return HasWarpSupport(returnPoint, capsule, game);
         }
 
-        static bool TryFindGround(out Vector3 point)
+        static bool TryFindWarpLanding(Vector3 origin, int distance, PlayerMovement movement, CapsuleCollider capsule,
+            GameManager game, out Vector3 point)
+        {
+            var offset = Vector3.zero;
+            for (var i = 0; i < 10; i++)
+            {
+                var angle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+                offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * distance;
+                if (TryWarpLanding(origin + offset, movement, capsule, game, out point))
+                    return true;
+            }
+
+            if (TryWarpLanding(origin - offset, movement, capsule, game, out point))
+                return true;
+
+            var center = new Vector3(
+                (SpawnPositions.minX + SpawnPositions.maxX) * 0.5f,
+                origin.y,
+                (SpawnPositions.minZ + SpawnPositions.maxZ) * 0.5f);
+            var inward = Vector3.MoveTowards(origin, center, distance);
+            return (inward - origin).sqrMagnitude > 0.01f
+                && TryWarpLanding(inward, movement, capsule, game, out point);
+        }
+
+        static bool TryWarpLanding(Vector3 candidate, PlayerMovement movement, CapsuleCollider capsule, GameManager game, out Vector3 point)
         {
             point = default;
-            var game = GameManager.Instance;
-            if (game == null)
+            var solids = game.whatIsGroundAndObjects.value;
+            var above = new Vector3(candidate.x, 1000f, candidate.z);
+            if (!IsInsideMap(candidate)
+                || !Physics.Raycast(above, Vector3.down, out var ground, 2000f, solids, QueryTriggerInteraction.Ignore)
+                || ground.normal.y < 0.65f
+                || (game.whatIsObjects.value & (1 << ground.collider.gameObject.layer)) != 0)
                 return false;
-            var angle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
-            var x = _warpOrigin.x + Mathf.Cos(angle) * _warpDistance;
-            var z = _warpOrigin.z + Mathf.Sin(angle) * _warpDistance;
-            var distance = 2000f;
-            var mask = game.whatIsGround;
-            var best = float.NegativeInfinity;
-            var found = false;
-            KeepHighestGround(Physics.RaycastAll(new Vector3(x, 1000f, z), Vector3.down, distance, mask, QueryTriggerInteraction.Ignore), ref best, ref point, ref found);
-            KeepHighestGround(Physics.RaycastAll(new Vector3(x, -1000f, z), Vector3.up, distance, mask, QueryTriggerInteraction.Ignore), ref best, ref point, ref found);
-            return found;
+
+            const float dropHeight = 4.5f;
+            var drop = ground.point + Vector3.up * dropHeight;
+            GetWarpCapsule(capsule, movement.FeetPositionToRb(drop), out var bottom, out var top, out var radius);
+            if (Physics.CheckCapsule(bottom, top, radius, solids | game.whatIsEnemy.value, QueryTriggerInteraction.Ignore))
+                return false;
+
+            if (!Physics.CapsuleCast(bottom, top, radius, Vector3.down, out var contact,
+                    dropHeight + 0.5f, solids, QueryTriggerInteraction.Ignore)
+                || contact.collider != ground.collider || contact.normal.y < 0.65f
+                || Mathf.Abs(contact.distance - dropHeight) > 0.5f)
+                return false;
+
+            point = drop;
+            return true;
         }
 
-        static void KeepHighestGround(Il2CppStructArray<RaycastHit> hits, ref float best, ref Vector3 point, ref bool found)
+        static bool HasWarpSupport(Vector3 position, CapsuleCollider capsule, GameManager game)
         {
-            if (hits == null)
+            var solids = game.whatIsGroundAndObjects.value;
+            GetWarpCapsule(capsule, position, out var bottom, out var top, out var radius);
+            var feet = bottom - Vector3.up * radius;
+            return IsInsideMap(feet)
+                && Physics.Raycast(feet + Vector3.up * 0.5f, Vector3.down, out var ground,
+                    1f, solids, QueryTriggerInteraction.Ignore)
+                && ground.normal.y >= 0.65f
+                && !Physics.CheckCapsule(bottom, top, radius * 0.9f, solids, QueryTriggerInteraction.Ignore);
+        }
+
+        static void GetWarpCapsule(CapsuleCollider capsule, Vector3 bodyPosition, out Vector3 bottom, out Vector3 top, out float radius)
+        {
+            var bounds = capsule.bounds;
+            var center = bodyPosition + (bounds.center - capsule.transform.position);
+            radius = Mathf.Max(bounds.extents.x, bounds.extents.z);
+            var segment = Vector3.up * Mathf.Max(0f, bounds.extents.y - radius);
+            bottom = center - segment;
+            top = center + segment;
+        }
+
+        static bool IsInsideMap(Vector3 point)
+        {
+            return point.x >= SpawnPositions.minX && point.x <= SpawnPositions.maxX
+                && point.z >= SpawnPositions.minZ && point.z <= SpawnPositions.maxZ;
+        }
+
+        internal static void KeepWarpReturnPoint(PlayerMovement movement)
+        {
+            if (_warpRecoveryPlayer != movement)
                 return;
-            for (var i = 0; i < hits.Length; i++)
+
+            var game = GameManager.Instance;
+            if (movement.grounded && game != null)
             {
-                var y = hits[i].point.y;
-                if (y <= best)
-                    continue;
-                best = y;
-                point = hits[i].point;
-                found = true;
+                var capsule = movement.GetComponent<CapsuleCollider>();
+                var body = movement.GetRb();
+                if (capsule != null && capsule.enabled && body != null)
+                {
+                    var current = body.position;
+                    if (HasWarpSupport(current, capsule, game))
+                    {
+                        movement.lastGroundedPosition = current;
+                        _warpRecoveryPlayer = null;
+                        return;
+                    }
+                }
             }
+
+            movement.lastGroundedPosition = _warpReturnPoint;
         }
 
-        static void PlayPortal(Vector3 position)
+        internal static void ClearWarp()
         {
-            KeepPortalEffect();
-            if (_warpFx == null)
-                return;
-            var fx = UnityEngine.Object.Instantiate(_warpFx, position, Quaternion.identity);
-            fx.SetActive(true);
-            var particles = fx.GetComponent<ParticleSystem>();
-            if (particles != null)
-                particles.Play(true);
-            UnityEngine.Object.Destroy(fx, 4f);
+            StopWarpAnimation();
+            _warpRetryAt = 0f;
+            _warpRecoveryPlayer = null;
         }
 
-        internal static void KeepPortalEffect()
+        static void StopWarpAnimation()
         {
-            if (_warpFx != null)
-                return;
-            var portal = Cache.FindObject<SpawnPlayerPortal>();
-            if (portal == null || portal.passingFx == null)
-                return;
-            var copy = UnityEngine.Object.Instantiate(portal.passingFx.gameObject, new Vector3(0f, -1000f, 0f), Quaternion.identity);
-            copy.SetActive(false);
-            UnityEngine.Object.DontDestroyOnLoad(copy);
-            _warpFx = copy;
+            _warp?.Dispose();
+            _warp = null;
         }
 
         static void StartSwarm(int duration)
@@ -677,7 +961,6 @@ namespace Bonkipelago
             MapFog.EndTrap();
             EndTrapSwarm();
             _statuses.Clear();
-            _warpPending = false;
         }
 
         static string EffectText(string id, Setting setting)
@@ -792,8 +1075,25 @@ namespace Bonkipelago
     {
         public static void Postfix()
         {
-            Traps.KeepPortalEffect();
             Traps.Flush();
+        }
+    }
+
+    [HarmonyPatch(typeof(PlayerInput), "MovementInput")]
+    internal static class TrapWarpInputPatch
+    {
+        public static bool Prefix(PlayerInput __instance)
+        {
+            return Traps.WarpInput != __instance;
+        }
+    }
+
+    [HarmonyPatch(typeof(PlayerMovement), "VerifyPosition")]
+    internal static class TrapWarpReturnPointPatch
+    {
+        public static void Postfix(PlayerMovement __instance)
+        {
+            Traps.KeepWarpReturnPoint(__instance);
         }
     }
 }

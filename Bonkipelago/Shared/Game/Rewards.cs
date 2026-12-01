@@ -72,7 +72,7 @@ namespace Bonkipelago
                 _laterNoticeShown = false;
                 return;
             }
-            if (!InRun() || Paused() || AlreadyShowing() || _activeFiller != null)
+            if (!InRun() || IsBlockingUiOpen() || _activeFiller != null)
                 return;
 
             var hasItems = ArchipelagoChests.HasRollableItem();
@@ -143,21 +143,11 @@ namespace Bonkipelago
             return ui.encounterWindows;
         }
 
-        static bool Paused()
+        internal static bool IsBlockingUiOpen()
         {
             if (_pause == null)
-            {
-                var found = Cache.FindObjects<PauseUi>(true);
-                if (found.Length == 0)
-                    return false;
-                _pause = found[0];
-            }
-            return _pause.IsPaused();
-        }
-
-        static bool AlreadyShowing()
-        {
-            if (ArchipelagoChests.IsShowing())
+                _pause = Cache.FindObject<PauseUi>(true);
+            if ((_pause != null && _pause.IsPaused()) || ArchipelagoChests.IsShowing())
                 return true;
             var windows = Encounters();
             return windows != null && windows.HasEncounter();

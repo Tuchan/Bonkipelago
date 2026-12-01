@@ -47,6 +47,7 @@ namespace Bonkipelago
         {
             DeathDiagnostics.Scene("scene loaded", sceneName);
             Rewards.SuspendDelivery();
+            Traps.ClearWarp();
             if (sceneName == "MainMenu")
                 MainMenuIntro.Begin();
             else
