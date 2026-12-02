@@ -27,6 +27,7 @@ namespace Bonkipelago
             MenuVisibility.Tick();
             Utils.DrainMainThreadQueue();
             Network.TickConnection();
+            UnlocksRelease.Tick();
             Objectives.SampleTomeLevels();
             Funfacts.Tick();
             Traps.Tick();

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace Bonkipelago
 {
@@ -25,6 +26,7 @@ namespace Bonkipelago
             public int Slot { get; set; }
             public int ItemIndex { get; set; } = -1;
             public List<long> Checks { get; set; } = new();
+            public JObject GoalProgress { get; set; }
         }
 
         static FileState _state = new();
@@ -197,6 +199,19 @@ namespace Bonkipelago
         {
             var room = Current();
             return room != null && room.Checks.Contains(id);
+        }
+
+        public static JObject GoalProgress(string seed, int slot) => Find(seed, slot)?.GoalProgress;
+
+        public static void NoteGoalProgress(string seed, int slot, JObject progress)
+        {
+            if (string.IsNullOrEmpty(seed))
+                return;
+            var room = FindOrAdd(seed, slot);
+            if (JToken.DeepEquals(room.GoalProgress, progress))
+                return;
+            room.GoalProgress = progress;
+            Save();
         }
 
         public static void RemoveChecks(string seed, int slot, ICollection<long> ids)

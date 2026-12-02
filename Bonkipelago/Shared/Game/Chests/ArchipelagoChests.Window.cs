@@ -20,7 +20,9 @@ using TMPro;
 #endif
 using System;
 using System.Collections.Generic;
+using Archipelago.MultiClient.Net;
 using Archipelago.MultiClient.Net.Enums;
+using Archipelago.MultiClient.Net.Models;
 using Newtonsoft.Json.Linq;
 using HarmonyLib;
 using UnityEngine;
@@ -66,7 +68,7 @@ namespace Bonkipelago
 
         static bool OpenInstantly(InteractableChest chest)
         {
-            if (!Network.IsConnectionActive() || Network.session == null)
+            if (!Network.RoomConnected)
             {
                 Utils.ShowPopup("Reconnect before opening this chest");
                 return false;
@@ -228,7 +230,7 @@ namespace Bonkipelago
         {
             if (_pending == null || _scouting || _paid)
                 return;
-            if (!Network.IsConnectionActive() || Network.session == null)
+            if (!Network.RoomConnected)
             {
                 Utils.ShowPopup("Reconnect before opening this chest");
                 return;
@@ -249,9 +251,9 @@ namespace Bonkipelago
             var token = _token;
             var session = Network.session;
             _scouting = true;
-            session.Locations.ScoutLocationsAsync(false, locationId).ContinueWith(task =>
+            LocationScouts.GetAsync(session, locationId).ContinueWith(task =>
             {
-                Utils.RunLater(() => FinishScout(window, chestId, token, locationId, task));
+                Utils.RunLater(() => FinishScout(window, chestId, token, locationId, session, task));
             });
         }
 
@@ -265,17 +267,22 @@ namespace Bonkipelago
                 window.b_leave.gameObject.SetActive(false);
         }
 
-        static void FinishScout(ChestWindowUi window, int chestId, int token, long locationId, System.Threading.Tasks.Task<Dictionary<long, Archipelago.MultiClient.Net.Models.ScoutedItemInfo>> task)
+        static void FinishScout(ChestWindowUi window, int chestId, int token, long locationId, ArchipelagoSession session, Task<NetworkItem[]> task)
         {
-            _scouting = false;
             if (token != _token || _pending == null || _pending.GetInstanceID() != chestId || _paid)
                 return;
-            if (task.IsFaulted || task.Result == null || !task.Result.TryGetValue(locationId, out var scout) || scout == null)
+            _scouting = false;
+            if (!Network.RoomConnected || session != Network.session)
             {
-                Log.Error("Archipelago chest scout failed");
-                Utils.ShowPopup("No Archipelago items left");
+                Utils.ShowPopup("Reconnect before opening this chest");
                 return;
             }
+            if (!task.IsCompletedSuccessfully || task.Result.Length != 1)
+            {
+                Utils.ShowPopup("Could not look up the Archipelago item. Try again.");
+                return;
+            }
+            var scout = task.Result[0];
 
             var chest = _pending;
             if (!CanPay(chest))
@@ -295,16 +302,15 @@ namespace Bonkipelago
                 return;
             }
 
-            var title = scout.ItemName;
-            if (string.IsNullOrEmpty(title))
-                title = scout.ItemDisplayName;
+            var player = session.Players.GetPlayerInfo(scout.Player);
+            var title = session.Items.GetItemName(scout.Item, player?.Game);
             if (string.IsNullOrEmpty(title))
                 title = "Archipelago Item";
-            var who = scout.Player.Name;
+            var who = player?.Name;
             if (string.IsNullOrEmpty(who))
-                who = Network.session.Players.GetPlayerName(scout.Player.Slot);
+                who = session.Players.GetPlayerName(scout.Player);
             if (string.IsNullOrEmpty(who))
-                who = "Slot " + scout.Player.Slot;
+                who = "Slot " + scout.Player;
             var description = "For " + who;
 
             var save = SaveManager.Instance.progression;

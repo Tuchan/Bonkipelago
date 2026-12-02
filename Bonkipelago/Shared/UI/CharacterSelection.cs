@@ -66,8 +66,8 @@ namespace Bonkipelago.UI
                 {
                     var itemName = ItemNames.Character(SelectedCharacterInternalName);
                     var currentPoints = Network.session?.RoomState.HintPoints ?? 0;
-                    var currentCost = Network.session?.RoomState.HintCost ?? 0;
-                    if (currentPoints < currentCost)
+                    var currentCost = RoomRules.HintCost;
+                    if (currentCost > 0 && currentPoints < currentCost)
                     {
                         Utils.ShowPopup("Not enough points", hintButton.transform.position);
                         return;

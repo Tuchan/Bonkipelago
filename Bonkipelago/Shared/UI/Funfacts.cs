@@ -16,8 +16,8 @@ namespace Bonkipelago.UI
     internal static class Funfacts
     {
         static ArchipelagoSession _session;
-        static Task<Dictionary<long, ScoutedItemInfo>> _scout;
-        static readonly List<ScoutedItemInfo> _candidates = new();
+        static Task<NetworkItem[]> _scout;
+        static readonly List<NetworkItem> _candidates = new();
         static TextMeshProUGUI _label;
         static string _previousText, _hintText;
         static long _hintLocation;
@@ -26,20 +26,20 @@ namespace Bonkipelago.UI
         internal static void Tick()
         {
             var session = Network.session;
-            var connected = session != null && session.Socket.Connected && Network.currentLogin != null;
-            if (!ReferenceEquals(_session, session) || !connected)
+            var allowedSession = RoomRules.AllowsMenuHints ? session : null;
+            if (!ReferenceEquals(_session, allowedSession))
             {
                 RestoreFact();
-                _session = connected ? session : null;
+                _session = allowedSession;
                 _scout = null;
                 _candidates.Clear();
                 _requested = false;
                 _rolled = false;
             }
 
-            if (_hintText != null && (!connected || SessionCache.IsChecked(_hintLocation)))
+            if (_hintText != null && SessionCache.IsChecked(_hintLocation))
                 RestoreFact();
-            if (!connected || _label == null || !_label.gameObject.activeInHierarchy)
+            if (_session == null || _label == null || !_label.gameObject.activeInHierarchy)
                 return;
 
             if (!_requested)
@@ -48,16 +48,14 @@ namespace Bonkipelago.UI
                 _requested = true;
                 if (locations.Length > 0)
                 {
-                    try { _scout = session.Locations.ScoutLocationsAsync(false, locations); }
-                    catch (Exception e) { Log.Msg("Fun fact scouting unavailable: " + e.Message); }
+                    _scout = LocationScouts.GetAsync(session, locations);
                 }
             }
             if (_scout != null && _scout.IsCompleted)
             {
                 if (_scout.Status == TaskStatus.RanToCompletion)
-                    _candidates.AddRange(_scout.Result.Values.Where(item => item != null
-                        && (item.Flags & ItemFlags.Advancement) != 0
-                        && item.Player != null && item.Player.Slot != Network.currentLogin.Slot));
+                    _candidates.AddRange(_scout.Result.Where(item => (item.Flags & ItemFlags.Advancement) != 0
+                        && item.Player != Network.currentLogin.Slot && session.Players.GetPlayerInfo(item.Player) != null));
                 else if (_scout.IsFaulted)
                     Log.Msg("Fun fact scouting unavailable: " + _scout.Exception.GetBaseException().Message);
                 _scout = null;
@@ -66,14 +64,15 @@ namespace Bonkipelago.UI
             if (_rolled || _scout != null) return;
             _rolled = true;
             if (Random.Range(0, 100) != 0) return;
-            _candidates.RemoveAll(item => SessionCache.IsChecked(item.LocationId));
+            _candidates.RemoveAll(item => SessionCache.IsChecked(item.Location));
             if (_candidates.Count == 0) return;
             var chosen = _candidates[Random.Range(0, _candidates.Count)];
-            var who = session.Players.GetPlayerAlias(chosen.Player.Slot) ?? chosen.Player.Name;
+            var recipient = session.Players.GetPlayerInfo(chosen.Player);
+            var who = session.Players.GetPlayerAlias(chosen.Player) ?? recipient.Name;
             _previousText = _label.text;
             var player = PlainText(who);
-            var item = PlainText(HumanItem(chosen.ItemName, chosen.Player.Game));
-            var location = PlainText(HumanLocation(chosen.LocationName));
+            var item = PlainText(HumanItem(session.Items.GetItemName(chosen.Item, recipient.Game), recipient.Game));
+            var location = PlainText(HumanLocation(session.Locations.GetLocationNameFromId(chosen.Location)));
             _hintText = Random.Range(0, 5) switch
             {
                 0 => $"{player}: my {item} is stuck behind your {location}, can you get that please?",
@@ -83,7 +82,7 @@ namespace Bonkipelago.UI
                 _ => $"i'm NOT gonna hint... but {player} might appreciate {location}"
             };
             _label.text = _hintText;
-            _hintLocation = chosen.LocationId;
+            _hintLocation = chosen.Location;
         }
 
         static void RestoreFact()

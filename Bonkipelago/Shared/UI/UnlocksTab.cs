@@ -147,6 +147,7 @@ namespace Bonkipelago.UI
 
         internal static void Opened(UnlocksUi ui)
         {
+            UnlocksRelease.Open(ui);
             selectedUnlockable = null;
             var footerTransform = Cache.FindChild(ui.transform, "Footer");
             var footer = footerTransform != null ? footerTransform.GetComponent<UnlocksFooter>() : null;
@@ -189,14 +190,14 @@ namespace Bonkipelago.UI
 
             Utils.SetTextAndDisableLocalization(unlocksFooterComponent.t_unlockName.transform, unlockableName);
             SetFooterDescription(unlocksFooterComponent, FooterDescription(HintCache.GetUnlockDescriptionText(unlockableHintName, unlockableUnlocked)));
-            var unlockableHintCost = Network.session?.RoomState.HintCost ?? 0;
+            var unlockableHintCost = RoomRules.HintCost;
             var unlockableHintPoints = Network.session?.RoomState.HintPoints ?? 0;
             var showUnlockableHintButton = !unlockableUnlocked && !HintCache.HasHint(unlockableHintName);
             Utils.SetCustomButton(unlocksFooterComponent.buyButton.gameObject, "Hint", "Hint", new Color(1f, 0.2f, 1f, 0.8f), () =>
             {
                 var currentPoints = Network.session?.RoomState.HintPoints ?? 0;
-                var currentCost = Network.session?.RoomState.HintCost ?? 0;
-                if (currentPoints < currentCost)
+                var currentCost = RoomRules.HintCost;
+                if (currentCost > 0 && currentPoints < currentCost)
                 {
                     Utils.ShowPopup("Not enough points", unlocksFooterComponent.buyButton.transform.position);
                     return;

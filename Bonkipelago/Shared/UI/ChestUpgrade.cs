@@ -102,8 +102,8 @@ namespace Bonkipelago.UI
             Utils.SetCustomButton(button.gameObject, "Hint", "Hint", HintColor, () =>
             {
                 var currentPoints = Network.session?.RoomState.HintPoints ?? 0;
-                var currentCost = Network.session?.RoomState.HintCost ?? 0;
-                if (currentPoints < currentCost)
+                var currentCost = RoomRules.HintCost;
+                if (currentCost > 0 && currentPoints < currentCost)
                 {
                     Utils.ShowPopup("Not enough points", button.transform.position);
                     return;
@@ -111,7 +111,7 @@ namespace Bonkipelago.UI
                 Network.SendChat($"!hint {ArchipelagoChests.UpgradeItem}");
             });
             var points = Network.session?.RoomState.HintPoints ?? 0;
-            var cost = Network.session?.RoomState.HintCost ?? 0;
+            var cost = RoomRules.HintCost;
             Utils.SetTextAndDisableLocalization(window.t_buy.transform, $"{points}/{cost} pts");
         }
 

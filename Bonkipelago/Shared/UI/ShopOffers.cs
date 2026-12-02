@@ -29,6 +29,7 @@ namespace Bonkipelago.UI
             public string Item;
             public string Player;
             public int Characters;
+            public bool LookingUpReward;
         }
 
         static readonly List<Offer> Offers = new();
@@ -132,6 +133,8 @@ namespace Bonkipelago.UI
             var offer = FindOffer(IdOf(row));
             if (offer == null)
                 return;
+            if (RoomRules.IsCheckConfirmed(offer.Id))
+                LookUpReward(offer);
 
             window.currentContainer = row;
             var footer = window.shopFooter;
@@ -279,10 +282,11 @@ namespace Bonkipelago.UI
 
         static string Label(Offer offer)
         {
-            var bought = IsBought(offer.Id);
-            if (!bought && Names == ShopNameMode.Slot)
+            if (RoomRules.IsCheckConfirmed(offer.Id) && !string.IsNullOrEmpty(offer.Item))
+                return offer.Item;
+            if (RoomRules.Casual && Names == ShopNameMode.Slot && !IsBought(offer.Id))
                 return "???";
-            if ((bought || Names == ShopNameMode.Both) && !string.IsNullOrEmpty(offer.Item))
+            if (RoomRules.Casual && Names == ShopNameMode.Both && !string.IsNullOrEmpty(offer.Item))
                 return offer.Item;
             return offer.Name;
         }
@@ -293,9 +297,32 @@ namespace Bonkipelago.UI
             var missing = bought ? null : Missing(offer);
             if (missing != null)
                 return missing;
-            if ((bought || Names == ShopNameMode.Both || Names == ShopNameMode.Slot) && !string.IsNullOrEmpty(offer.Player))
+            if ((RoomRules.IsCheckConfirmed(offer.Id) || (RoomRules.Casual && Names != ShopNameMode.Off))
+                && !string.IsNullOrEmpty(offer.Player))
                 return "For " + offer.Player;
             return "";
+        }
+
+        static void LookUpReward(Offer offer)
+        {
+            if (offer.LookingUpReward || (!string.IsNullOrEmpty(offer.Item) && !string.IsNullOrEmpty(offer.Player)))
+                return;
+            var session = Network.session;
+            if (!Network.RoomConnected)
+                return;
+
+            offer.LookingUpReward = true;
+            LocationScouts.GetAsync(session, offer.Id).ContinueWith(task => Utils.RunLater(() =>
+            {
+                offer.LookingUpReward = false;
+                if (!Network.RoomConnected || session != Network.session || !task.IsCompletedSuccessfully || task.Result.Length != 1)
+                    return;
+                var item = task.Result[0];
+                var player = session.Players.GetPlayerInfo(item.Player);
+                offer.Item = session.Items.GetItemName(item.Item, player?.Game) ?? $"Item {item.Item}";
+                offer.Player = player?.Name ?? $"Slot {item.Player}";
+                Network.MenuRefreshPending = true;
+            }));
         }
 
         static string Missing(Offer offer)

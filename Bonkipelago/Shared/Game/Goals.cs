@@ -19,6 +19,7 @@ using Archipelago.MultiClient.Net.Enums;
 using Archipelago.MultiClient.Net.Packets;
 using HarmonyLib;
 using Newtonsoft.Json.Linq;
+using UnityEngine;
 
 namespace Bonkipelago
 {
@@ -61,14 +62,17 @@ namespace Bonkipelago
         static readonly Dictionary<string, int> _levelNeeds = new();
         static bool _ready;
         static bool _finished;
-        static bool _released;
+        static string _seed;
+        static int _slot;
+        static Task _reportSend;
+        static float _reportAfter;
         static int _generation;
         static int _run = -1;
         static int _countedRun = int.MinValue;
         static string _runTier;
         static readonly List<(string tier, string character)> _pending = new();
 
-        public static void Reset()
+        static void Reset()
         {
             _generation++;
             _characterMode = CharactersAll;
@@ -78,8 +82,8 @@ namespace Bonkipelago
             _track = TrackOff;
             _ready = false;
             _finished = false;
-            _released = false;
-            _releasePending = false;
+            _reportSend = null;
+            _reportAfter = 0;
             _countedRun = int.MinValue;
             _runTier = null;
             _pending.Clear();
@@ -92,7 +96,21 @@ namespace Bonkipelago
 
         public static void Configure(object slotData)
         {
+            var seed = Network.session.RoomState.Seed;
+            var slotId = Network.currentLogin.Slot;
+            var sameRoom = _seed == seed && _slot == slotId;
+            var pending = sameRoom ? _pending.ToArray() : Array.Empty<(string tier, string character)>();
+            var countedRun = _countedRun;
+            var runTier = _runTier;
             Reset();
+            _seed = seed;
+            _slot = slotId;
+            if (sameRoom)
+            {
+                _pending.AddRange(pending);
+                _countedRun = countedRun;
+                _runTier = runTier;
+            }
             JToken token = slotData as JToken;
             if (token == null && slotData != null)
                 token = JToken.FromObject(slotData);
@@ -175,7 +193,7 @@ namespace Bonkipelago
 
         public static void NoteWin()
         {
-            if (_countedRun == _run)
+            if (string.IsNullOrEmpty(_seed) || _countedRun == _run)
                 return;
             var tier = CurrentTier() ?? _runTier;
             var character = CurrentCharacter();
@@ -200,37 +218,27 @@ namespace Bonkipelago
             NoteWin();
         }
 
-        static bool _releasePending;
-
         public static void Check()
         {
-            if (!_ready || _released || _releasePending || Network.session == null)
-                return;
-            if (!_finished && !Met())
+            if (!_ready || !Network.RoomConnected || RoomRules.GoalConfirmed || _finished || !Met())
                 return;
             _finished = true;
             Store();
+            TickReport();
+        }
+
+        public static void TickReport()
+        {
+            if (!_ready || !_finished || !Network.RoomConnected || RoomRules.GoalConfirmed
+                || Time.unscaledTime < _reportAfter || _reportSend is { IsCompleted: false })
+                return;
             var target = Network.session;
-            int generation = _generation;
-            _releasePending = true;
-            target.Socket.SendMultiplePacketsAsync(
-                new StatusUpdatePacket { Status = Archipelago.MultiClient.Net.Enums.ArchipelagoClientState.ClientGoal },
-                new SayPacket { Text = "!release" }).ContinueWith(task =>
+            _reportAfter = Time.unscaledTime + 3f;
+            _reportSend = target.Socket.SendPacketAsync(new StatusUpdatePacket { Status = ArchipelagoClientState.ClientGoal });
+            _reportSend.ContinueWith(task =>
             {
-                var error = task.Exception;
-                Utils.RunLater(() =>
-                {
-                    if (generation != _generation || target != Network.session) return;
-                    _releasePending = false;
-                    if (error != null || task.IsCanceled)
-                    {
-                        Log.Error("Goal send failed: " + (error?.GetBaseException().Message ?? "canceled"));
-                        return;
-                    }
-                    _released = true;
-                    Store();
-                    Log.Msg("Goal met. Remaining items released.");
-                });
+                if (task.IsFaulted)
+                    Log.Warning("Goal report failed: " + task.Exception.GetBaseException().Message);
             });
         }
 
@@ -241,16 +249,22 @@ namespace Bonkipelago
             if (token is JObject saved)
             {
                 _finished = Flag(saved["finished"]);
-                _released = Flag(saved["released"]);
                 ReadCounts(saved["stage_wins"] as JObject, Save.Data.stageWins);
                 ReadCounts(saved["character_wins"] as JObject, Save.Data.characterWins);
+            }
+            var local = OfflineQueue.GoalProgress(_seed, _slot);
+            if (local != null)
+            {
+                _finished |= Flag(local["finished"]);
+                MergeWins(local["stage_wins"] as JObject, Save.Data.stageWins);
+                MergeWins(local["character_wins"] as JObject, Save.Data.characterWins);
             }
             _ready = true;
             var added = _pending.Count > 0;
             foreach (var win in _pending)
                 ApplyWin(win.tier, win.character);
             _pending.Clear();
-            if (added)
+            if (added || (local != null && !JToken.DeepEquals(token, Snapshot())))
                 Store();
             Check();
         }
@@ -482,7 +496,7 @@ namespace Bonkipelago
             var session = Network.session;
             if (session == null)
                 return 0;
-            return session.Locations.AllLocationsChecked.Count;
+            return RoomRules.ConfirmedCheckCount;
         }
 
         static int CheckTotal()
@@ -549,19 +563,25 @@ namespace Bonkipelago
 
         static void Store()
         {
-            var session = Network.session;
-            if (!_ready || session == null)
+            if (!_ready)
                 return;
+            var progress = Snapshot();
+            OfflineQueue.NoteGoalProgress(_seed, _slot, progress);
+            if (Network.RoomConnected)
+                Network.session.DataStorage[Scope.Slot, Key] = progress;
+        }
+
+        static JObject Snapshot()
+        {
             var stages = new JObject();
             foreach (var pair in Save.Data.stageWins)
                 stages[pair.Key] = pair.Value;
             var characters = new JObject();
             foreach (var pair in Save.Data.characterWins)
                 characters[pair.Key] = pair.Value;
-            session.DataStorage[Scope.Slot, Key] = new JObject
+            return new JObject
             {
                 ["finished"] = _finished,
-                ["released"] = _released,
                 ["stage_wins"] = stages,
                 ["character_wins"] = characters,
             };
@@ -575,6 +595,17 @@ namespace Bonkipelago
             foreach (var pair in source.Properties())
             {
                 if (pair.Value.Type == JTokenType.Integer)
+                    target[pair.Name] = pair.Value.Value<int>();
+            }
+        }
+
+        static void MergeWins(JObject source, Dictionary<string, int> target)
+        {
+            if (source == null)
+                return;
+            foreach (var pair in source.Properties())
+            {
+                if (pair.Value.Type == JTokenType.Integer && pair.Value.Value<int>() > Need(target, pair.Name))
                     target[pair.Name] = pair.Value.Value<int>();
             }
         }

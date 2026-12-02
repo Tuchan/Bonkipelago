@@ -476,20 +476,7 @@ namespace Bonkipelago.UI
             background.color = new Color(0.09f, 0.11f, 0.09f, 1f);
             background.raycastTarget = true;
 
-            var template = Cache.GetGameObject("UI/Tabs/Character/W_Character/W_Stats (1)/Content/Footer/B_Confirm");
-            if (template == null)
-            {
-                var buttons = Cache.FindObjects<MyButtonNormal>(true);
-                for (int i = 0; i < buttons.Length && template == null; i++)
-                {
-                    var button = buttons[i];
-                    if (button == null || button.name != "B_Confirm")
-                        continue;
-                    var image = button.GetComponent<Image>();
-                    if (image != null && image.sprite != null)
-                        template = button.gameObject;
-                }
-            }
+            var template = FindEditorButtonTemplate();
 
             var panelBackground = FindPanelPiece(template, "Background");
             var panelBorder = FindPanelPiece(template, "Border");
@@ -548,6 +535,20 @@ namespace Bonkipelago.UI
             var canvasSize = parent.GetComponent<RectTransform>().rect.size;
             if (canvasSize.x >= 1f)
                 FitEditorBar(canvasSize);
+        }
+
+        internal static GameObject FindEditorButtonTemplate()
+        {
+            var template = Cache.GetGameObject("UI/Tabs/Character/W_Character/W_Stats (1)/Content/Footer/B_Confirm");
+            if (template != null)
+                return template;
+
+            foreach (var button in Cache.FindObjects<MyButtonNormal>(true))
+            {
+                if (button != null && button.name == "B_Confirm" && button.GetComponent<Image>()?.sprite != null)
+                    return button.gameObject;
+            }
+            return null;
         }
 
         private static Image FindPanelPiece(GameObject button, string piece)
@@ -1041,7 +1042,7 @@ namespace Bonkipelago.UI
             if (!cheat && Network.IsReleaseBurstActive())
             {
                 if (message.IsReceiverTheActivePlayer)
-                    Network.NoteBurstReceipt();
+                    Network.NoteBurstReceipt(message.Item.ItemDisplayName, message.Sender.ToString());
                 return;
             }
 

@@ -36,6 +36,10 @@ namespace Bonkipelago
         private const float DeathLinkIgnoreSeconds = 5f;
         static int _burstReceipts;
         static bool _burstSummaryShown;
+        static bool _collapseSummary;
+        static int _burstExtendSeconds = 5;
+        static string _burstItemName;
+        static string _burstItemSource;
         private static long _releaseBurstUntilTicks;
         private const string QuestProgressKey = "bonkipelago_quest_progress";
         private static bool _storeQuestProgress;
@@ -75,6 +79,7 @@ namespace Bonkipelago
         static Task _checkSend;
         static float _checkRetryAt;
         static readonly long LogicVersion = LoadLogicVersion();
+        internal static bool RoomConnected => _linkState == LinkState.Connected && IsSocketOpen();
 
         public static bool IsConnectionActive()
         {
@@ -105,14 +110,31 @@ namespace Bonkipelago
         {
             _burstReceipts = 0;
             _burstSummaryShown = false;
+            _collapseSummary = false;
+            _burstExtendSeconds = 5;
             ArmReleaseBurst();
         }
 
-        public static void NoteBurstReceipt()
+        static void BeginCollectBurst()
+        {
+            _burstReceipts = 0;
+            _burstSummaryShown = false;
+            _collapseSummary = true;
+            _burstExtendSeconds = 1;
+            var until = DateTime.UtcNow.AddSeconds(1).Ticks;
+            System.Threading.Interlocked.Exchange(ref _releaseBurstUntilTicks, until);
+        }
+
+        public static void NoteBurstReceipt(string itemName, string source)
         {
             if (!IsReleaseBurstActive() || _burstSummaryShown)
                 return;
             _burstReceipts++;
+            if (_burstReceipts == 1)
+            {
+                _burstItemName = itemName;
+                _burstItemSource = source;
+            }
         }
 
         public static void MarkBurstSummaryShown()
@@ -123,15 +145,27 @@ namespace Bonkipelago
 
         static void FlushBurstReceipts()
         {
-            if (IsReleaseBurstActive() || _burstSummaryShown || _burstReceipts <= 3)
+            if (IsReleaseBurstActive() || _burstSummaryShown)
             {
                 if (!IsReleaseBurstActive())
                     _burstReceipts = 0;
                 return;
             }
             var count = _burstReceipts;
+            var collapse = _collapseSummary;
+            _collapseSummary = false;
+            if (count <= 0 || (count <= 3 && !collapse))
+            {
+                _burstReceipts = 0;
+                return;
+            }
+            var itemName = _burstItemName;
+            var itemSource = _burstItemSource;
             MarkBurstSummaryShown();
-            LogWindow.ShowCatchUpSummary(count);
+            if (collapse && count == 1)
+                LogWindow.ShowCatchUpItem(itemSource, itemName, false);
+            else
+                LogWindow.ShowCatchUpSummary(count);
         }
 
         public static bool IsReleaseBurstActive()
@@ -148,7 +182,7 @@ namespace Bonkipelago
         {
             if (!IsReleaseBurstActive())
                 return;
-            PushReleaseBurst(5);
+            PushReleaseBurst(_burstExtendSeconds);
         }
 
         static void PushReleaseBurst(int seconds)
@@ -190,6 +224,9 @@ namespace Bonkipelago
             _awaitingLoginItems = true;
             ItemPopupsReady = false;
             System.Threading.Interlocked.Exchange(ref _releaseBurstUntilTicks, 0);
+            _burstReceipts = 0;
+            _burstSummaryShown = false;
+            _collapseSummary = false;
             _connectStartedAt = Time.unscaledTime;
             currentLogin = null;
             deathLinkService = null;
@@ -280,18 +317,24 @@ namespace Bonkipelago
                 {
                     if (message is ReleaseLogMessage)
                         BeginReleaseBurst();
+                    else if (message is CollectLogMessage collect && collect.IsActivePlayer)
+                        BeginCollectBurst();
                     else if (message.GetType() == typeof(ItemSendLogMessage))
                         ExtendReleaseBurst();
                     LogWindow.HandleMessageLog(message);
                 });
             };
 
-            System.Threading.Tasks.Task.Run(() =>
+            Task.Run(async () =>
             {
                 LoginResult result;
                 try
                 {
-                    result = connecting.TryConnectAndLogin("Megabonk", username, ItemsHandlingFlags.AllItems, null, null, null, password, true);
+                    result = await RoomRules.ConnectAndLoginAsync(connecting, username, password);
+                }
+                catch (Exception e) when (e is TimeoutException or OperationCanceledException)
+                {
+                    result = new LoginFailure("Connection timed out.");
                 }
                 catch (Exception e)
                 {
@@ -433,6 +476,7 @@ namespace Bonkipelago
             Log.Msg($"Character weapons: {(shuffleWeapons ? "shuffled" : "vanilla")}");
             Goals.Configure(slotData);
             Goals.BeginLoad();
+            RoomRules.Begin(session);
             Traps.BeginIndexLoad();
 
             Log.Msg($"Death link config - threshold: {deathLinkThreshold}, reset on receive: {deathLinkResetOnReceive}, forced death: {deathLinkForcedDeath}, message: \"{deathLinkMessage}\"");
@@ -548,7 +592,7 @@ namespace Bonkipelago
                 LogWindow.HandleItemReceivedLog(row.Player, row.Item, !many && row.FromServer);
                 OfflineQueue.NoteItemIndex(start + i + 1);
             }
-            if (many)
+            if (many && !(IsReleaseBurstActive() && _collapseSummary))
             {
                 LogWindow.ShowCatchUpSummary(rows.Count);
                 if (IsReleaseBurstActive())
@@ -724,10 +768,20 @@ namespace Bonkipelago
                         MenuRefreshPending = true;
                     });
                 }
-                else if (packet is RoomUpdatePacket)
+                else if (packet is ConnectedPacket connected)
                 {
                     RunAfterLogin(generation, () =>
                     {
+                        RoomRules.StartChecks(connected.LocationsChecked, connected.MissingChecks);
+                        Goals.Check();
+                    });
+                }
+                else if (packet is RoomUpdatePacket update)
+                {
+                    RunAfterLogin(generation, () =>
+                    {
+                        RoomRules.ConfirmChecks(update.CheckedLocations);
+                        Goals.Check();
                         HintCache.HintsBulkFetched = false;
                         MenuRefreshPending = true;
                     });
@@ -741,9 +795,8 @@ namespace Bonkipelago
 
         internal static void SendChat(string message)
         {
-            var target = session;
-            if (target == null) return;
-            target.Socket.SendPacketAsync(new SayPacket { Text = message }).ContinueWith(task =>
+            if (!RoomConnected) return;
+            session.Socket.SendPacketAsync(new SayPacket { Text = message }).ContinueWith(task =>
             {
                 var error = task.Exception;
                 if (error != null)
@@ -953,6 +1006,7 @@ namespace Bonkipelago
 
         public static void TickConnection()
         {
+            Goals.TickReport();
             UpdateAwayReport();
             FlushBurstReceipts();
             if (_questLoadRetryAt > 0 && Time.unscaledTime >= _questLoadRetryAt && IsSocketOpen())
@@ -1198,8 +1252,7 @@ namespace Bonkipelago
             _questStore = null;
             _questStoreRetryAt = 0;
             _questLoadRetryAt = 0;
-            MenuRefreshPending = false;
-            Goals.Reset();
+            MenuRefreshPending = true;
             StartingWeapons.Restore();
             SlotUnlocks.Reset();
             currentLogin = null;
@@ -1338,7 +1391,6 @@ namespace Bonkipelago
             Rewards.Reset();
             Save.Reset();
             RunInteractables.Reset();
-            Goals.Reset();
             SlotUnlocks.Reset();
             MapProgression.Mode = MapMode.Vanilla;
             MapProgression.Gate = MapGate.Items;
@@ -1366,6 +1418,7 @@ namespace Bonkipelago
 
         private static void CloseCurrentSocket()
         {
+            RoomRules.Reset();
             try
             {
                 if (session != null && session.Socket.Connected)

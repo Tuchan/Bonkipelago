@@ -1,10 +1,12 @@
 from BaseClasses import ItemClassification
+from ..options import ShopNames
 
 def shopOfferData(world) -> list[dict]:
     cached = getattr(world, "shopOfferRows", None)
     if cached is not None:
         return cached
     spread = int(world.options.shop_price_variance)
+    names = ShopNames.option_off if world.multiworld.is_race else world.options.shop_names.value
     rows = []
     extras = getattr(world, "shopExtra", ())
     for index, name in enumerate(getattr(world, "shopLocationNames", ())):
@@ -21,22 +23,22 @@ def shopOfferData(world) -> list[dict]:
             price = base
         if price < 0:
             price = 0
-        player = ""
-        if item is not None:
-            player = world.multiworld.get_player_name(item.player)
         if index < len(extras):
             characters = extras[index]
         else:
             characters = 0
-        rows.append({
+        row = {
             "name": name,
-            "item": item.name if item is not None else "",
-            "player": player,
-            "squares": world.offerSquares(item),
             "id": location.address,
             "price": price,
             "characters": characters,
-        })
+        }
+        if item is not None and names != ShopNames.option_off:
+            row["player"] = world.multiworld.get_player_name(item.player)
+            if names == ShopNames.option_both:
+                row["item"] = item.name
+                row["squares"] = world.offerSquares(item)
+        rows.append(row)
     world.shopOfferRows = rows
     return rows
 

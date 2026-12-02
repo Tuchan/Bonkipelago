@@ -6,6 +6,7 @@ from Fill import distribute_items_restrictive
 from test.general import setup_multiworld
 from .. import MegabonkWorld
 from ..catalog.quests import normalizeQuests
+from ..options import ShopNames
 from ..placement.rewards import preferRewards
 from ..placement.shops import preferMiddleShopRewards, reachableSpheres
 from ..placement.slots import preferSlotPacing
@@ -21,17 +22,36 @@ class TestShopPlacement(unittest.TestCase):
                      for i, item in enumerate(items)}
         world = SimpleNamespace(
             options=SimpleNamespace(shop_price_progression=200, shop_price_useful=100,
-                                    shop_price_filler=40, shop_price_variance=10),
+                                    shop_price_filler=40, shop_price_variance=10,
+                                    shop_names=SimpleNamespace(value=ShopNames.option_both)),
             shopLocationNames=list(locations),
             get_location=locations.get,
             priceKind=lambda item: MegabonkWorld.priceKind(None, item),
             offerSquares=lambda item: 1,
-            multiworld=SimpleNamespace(get_player_name=lambda player: "Player"),
+            multiworld=SimpleNamespace(is_race=False, get_player_name=lambda player: "Player"),
             random=SimpleNamespace(randint=Mock(side_effect=[-10, 0, 10, -10])),
         )
         offers = MegabonkWorld.shopOfferData(world)
         self.assertEqual([offer["price"] for offer in offers], [190, 100, 50, 30])
         self.assertEqual(world.random.randint.call_count, 4)
+
+    def test_shop_slot_data_only_exposes_enabled_previews(self):
+        for race, names, expected in (
+            (False, "both", {"item", "player", "squares"}),
+            (False, "slot", {"player"}),
+            (False, "off", set()),
+            (True, "both", set()),
+        ):
+            with self.subTest(race=race, names=names):
+                mw = setup_multiworld(MegabonkWorld, seed=123,
+                                      options={"shop_locations": 6, "shop_names": names, "quests": []})
+                mw.is_race = race
+                distribute_items_restrictive(mw)
+                offers = mw.worlds[1].fill_slot_data()["shop_offers"]
+                self.assertEqual(len(offers), 6)
+                for offer in offers:
+                    self.assertEqual(set(offer) & {"item", "player", "squares"}, expected)
+                    self.assertEqual(set(offer) - expected, {"name", "id", "price", "characters"})
 
     def test_middle_shop_preserves_fill_and_mixed_rewards(self):
         moved = 0
