@@ -2,6 +2,6 @@
   "game": "Megabonk",
   "minimum_ap_version": "0.6.6",
   "world_version": "1.0.0",
-  "logic_version": 1,
+  "logic_version": 2,
   "authors": ["Tuchan"]
 }
