@@ -40,6 +40,7 @@ namespace Bonkipelago
         {
             if (checkedForUpdates) return;
             checkedForUpdates = true;
+            RemoveOldVersions();
             BeginCheck(false);
         }
 
@@ -190,14 +191,29 @@ namespace Bonkipelago
                     }
                     else
                     {
-                        var target = Loader.UpdateZipName == "Bonkipelago-BepInEx.zip"
-                            ? Path.Combine(Loader.ModDirectory, "Bonkipelago.dll")
-                            : Path.Combine(Loader.GameRoot, "Mods", "Bonkipelago.dll");
+                        var target = InstalledModPath();
                         var staged = target + ".download";
+                        var previous = target + ".oldversion";
+                        var movedAside = false;
                         try
                         {
                             File.WriteAllBytes(staged, download.downloadHandler.data);
-                            File.Move(staged, target, true);
+                            RemoveOldVersions();
+                            if (File.Exists(previous))
+                                previous = target + ".oldversion-" + Guid.NewGuid().ToString("N");
+                            if (File.Exists(target))
+                            {
+                                File.Move(target, previous);
+                                movedAside = true;
+                            }
+                            File.Move(staged, target);
+                            movedAside = false;
+                        }
+                        catch
+                        {
+                            if (movedAside && !File.Exists(target) && File.Exists(previous))
+                                File.Move(previous, target);
+                            throw;
                         }
                         finally { if (File.Exists(staged)) File.Delete(staged); }
                     }
@@ -347,6 +363,25 @@ namespace Bonkipelago
             }
             Log.Warning("Window is closed, quitting. This is not a bug. You shouldn't play with an incompatible version of the game.");
             Application.Quit();
+        }
+
+        private static string InstalledModPath()
+        {
+            if (Loader.UpdateZipName == "Bonkipelago-BepInEx.zip")
+                return Path.Combine(Loader.ModDirectory, "Bonkipelago.dll");
+            return Path.Combine(Loader.GameRoot, "Mods", "Bonkipelago.dll");
+        }
+
+        private static void RemoveOldVersions()
+        {
+            var directory = Path.GetDirectoryName(InstalledModPath());
+            if (!Directory.Exists(directory)) return;
+            foreach (var path in Directory.GetFiles(directory, Path.GetFileName(InstalledModPath()) + ".oldversion*"))
+            {
+                try { File.Delete(path); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
         }
     }
 }
