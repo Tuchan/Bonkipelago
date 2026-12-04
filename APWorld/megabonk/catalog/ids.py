@@ -84,7 +84,10 @@ def questLocationBase() -> int:
     return BASE_ID + CHEST_LOCATION_LIMIT
 
 def chestLocationName(character: str, number: int) -> str:
-    return f"Chest {number} - {character}"
+    return f"AP Chest {number} - {character}"
+
+def isChestLocation(name: str) -> bool:
+    return name.startswith("AP Chest ")
 
 def characterChestIndex(character_index: int, number: int) -> int:
     return character_index * CHESTS_PER_CHARACTER_LIMIT + (number - 1)

@@ -1,6 +1,7 @@
 from collections import Counter
 from dataclasses import asdict
 import json
+from ..catalog.ids import isChestLocation
 from ..catalog.items import PROGRESSIVE_TOME_SLOT, PROGRESSIVE_WEAPON_SLOT
 from ..catalog.load import QUEST_TIERS
 from ..generation.rules import effectiveCombatNeed, placedTiers
@@ -25,10 +26,13 @@ def buildReport(world):
             continue
         kind = "Other worlds"
         if location.player == world.player:
-            for prefix in ("Chest", "Quest", "Shop"):
-                if location.name.startswith(prefix + " "):
-                    kind = prefix
-                    break
+            if isChestLocation(location.name):
+                kind = "Chest"
+            else:
+                for prefix in ("Quest", "Shop"):
+                    if location.name.startswith(prefix + " "):
+                        kind = prefix
+                        break
         counts = groups[kind]
         counts['total'] += 1
         if item.advancement:

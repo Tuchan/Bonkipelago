@@ -67,7 +67,7 @@ class TestGoals(unittest.TestCase):
         distribute_items_restrictive(mw)
         w = mw.worlds[1]
         source = next(l for l in mw.get_filled_locations() if l.item.name == characterItem('Ninja'))
-        target = w.get_location('Chest 1 - Ninja')
+        target = w.get_location('AP Chest 1 - Ninja')
         from ..placement.shops import swapItems
         swapItems(source, target)
         with self.assertRaises(OptionError): validateWorld(w)

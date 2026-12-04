@@ -109,8 +109,10 @@ namespace Bonkipelago.UI
         {
             if (string.IsNullOrEmpty(name)) return "mystery check";
             var parts = name.Split(new[] { " - " }, StringSplitOptions.None);
+            if (parts.Length == 2 && parts[0].StartsWith("AP Chest ", StringComparison.Ordinal))
+                return parts[1] + " AP chest #" + parts[0].Substring("AP Chest ".Length);
             if (parts.Length == 2 && parts[0].StartsWith("Chest ", StringComparison.Ordinal))
-                return parts[1] + " chest #" + parts[0].Substring(6);
+                return parts[1] + " chest #" + parts[0].Substring("Chest ".Length);
             if (parts.Length == 3 && parts[0] == "Quest")
                 return parts[1] + (parts[2] == "Global" ? " quest" : " quest as " + parts[2]);
             if (name.StartsWith("Shop ", StringComparison.Ordinal)) return "shop unlock #" + name.Substring(5);

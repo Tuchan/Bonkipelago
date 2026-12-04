@@ -32,7 +32,7 @@ class TestSimpleGates(unittest.TestCase):
         world = mw.worlds[1]
         state = CollectionState(mw)
         state.prog_items[1].clear()
-        chest = world.get_location("Chest 24 - Fox")
+        chest = world.get_location("AP Chest 24 - Fox")
         self.assertFalse(chest.can_reach(state))
         state.collect(world.create_item(characterItem("Fox")), True)
         self.assertTrue(chest.can_reach(state))

@@ -7,7 +7,7 @@ from BaseClasses import CollectionState, LocationProgressType
 from Options import OptionError
 from worlds.generic.Rules import add_rule
 
-from ..catalog.ids import COMPLETION_CHARACTER_ITEMS, chestLocationName
+from ..catalog.ids import COMPLETION_CHARACTER_ITEMS, chestLocationName, isChestLocation
 from ..catalog.items import (
     CHEST_TYPE_NAMES,
     CHEST_UNLOCK,
@@ -206,7 +206,7 @@ def assertOpening(world) -> None:
             "Start with a character, a map, or a quest that is available immediately."
         )
     for location in reachable:
-        if not location.name.startswith("Chest "):
+        if not isChestLocation(location.name):
             return
     owned = 0
     for item in world.multiworld.precollected_items[world.player]:

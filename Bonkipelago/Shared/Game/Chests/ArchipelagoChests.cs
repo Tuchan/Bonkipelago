@@ -124,7 +124,7 @@ namespace Bonkipelago
             foreach (var id in locations)
             {
                 var name = session.Locations.GetLocationNameFromId(id, "Megabonk");
-                if (string.IsNullOrEmpty(name) || !name.StartsWith("Chest ", StringComparison.Ordinal) || !TryChestNumber(name, out var number)) continue;
+                if (!TryChestNumber(name, out var number)) continue;
                 var character = name.Substring(name.IndexOf(" - ", StringComparison.Ordinal) + 3);
                 if (!ChestLocations.TryGetValue(character, out var list))
                     ChestLocations[character] = list = new();
@@ -189,10 +189,17 @@ namespace Bonkipelago
         static bool TryChestNumber(string name, out int number)
         {
             number = 0;
-            var split = name.IndexOf(" - ", StringComparison.Ordinal);
-            if (split <= "Chest ".Length)
+            if (string.IsNullOrEmpty(name))
                 return false;
-            return int.TryParse(name.Substring("Chest ".Length, split - "Chest ".Length), out number) && number > 0;
+            var prefix = name.StartsWith("AP Chest ", StringComparison.Ordinal) ? "AP Chest "
+                : name.StartsWith("Chest ", StringComparison.Ordinal) ? "Chest "
+                : null;
+            if (prefix == null)
+                return false;
+            var split = name.IndexOf(" - ", StringComparison.Ordinal);
+            if (split <= prefix.Length)
+                return false;
+            return int.TryParse(name.Substring(prefix.Length, split - prefix.Length), out number) && number > 0;
         }
 
         static bool CanPay(InteractableChest chest)

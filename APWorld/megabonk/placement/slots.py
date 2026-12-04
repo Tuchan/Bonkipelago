@@ -1,3 +1,4 @@
+from ..catalog.ids import isChestLocation
 from ..catalog.items import PROGRESSIVE_TOME_SLOT, PROGRESSIVE_WEAPON_SLOT
 from .shops import swapItems
 from .simulation import allGoalsMet, checkRanks, simulate
@@ -39,7 +40,7 @@ def preferSlotPacing(world):
                 favored = False
                 if location.player == world.player and preference == 1 and location.name.startswith('Quest - '):
                     favored = True
-                if location.player == world.player and preference == 2 and location.name.startswith('Chest '):
+                if location.player == world.player and preference == 2 and isChestLocation(location.name):
                     favored = True
                 bonus = 0.1 if favored else 0
                 distance = abs(ranks[location] - target) - bonus

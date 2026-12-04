@@ -1,3 +1,4 @@
+from ..catalog.ids import isChestLocation
 from .difficulty import equipmentContext, questDifficulty
 from .shops import swapItems
 from .simulation import allGoalsMet, simulate
@@ -22,7 +23,7 @@ def preferRewards(world):
     for location in ranks:
         if location.player != world.player or location.address is None or location.locked or location.item is None:
             continue
-        if location.name.startswith('Quest - ') or location.name.startswith('Chest '):
+        if location.name.startswith('Quest - ') or isChestLocation(location.name):
             locations.append(location)
     locations.sort(key=lambda location: location.name)
     preference = int(world.options.reward_preference)

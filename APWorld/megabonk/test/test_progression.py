@@ -171,7 +171,7 @@ class TestProgression(unittest.TestCase):
         })
         state = CollectionState(world)
         starter = next(name for name in CHARACTERS if state.has(characterItem(name), 1))
-        loc = world.get_location(f"Chest 1 - {starter}", 1)
+        loc = world.get_location(f"AP Chest 1 - {starter}", 1)
         self.assertFalse(loc.can_reach(state))
         state.collect(world.worlds[1].create_item("Shop - Archipelago Chest"), True)
         self.assertTrue(loc.can_reach(state))

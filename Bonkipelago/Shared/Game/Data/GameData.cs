@@ -275,7 +275,7 @@ namespace Bonkipelago
                 for (var n = 0; n < perCharacter; n++)
                 {
                     var index = c * perCharacter + n;
-                    _locationIds[$"Chest {n + 1} - {characters[c]}"] = BaseId + index;
+                    _locationIds[$"AP Chest {n + 1} - {characters[c]}"] = BaseId + index;
                 }
             }
             SetQuests(questDefs);
