@@ -818,6 +818,104 @@
       #generate-status {
         white-space: pre-line;
       }
+      .slot-summary {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin-top: 1.25rem;
+      }
+      .slot-summary p {
+        margin: 0;
+        line-height: 1.35;
+      }
+      .slot-summary-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+      }
+      .slot-summary-heading,
+      .slot-summary-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+      }
+      .slot-summary-heading {
+        margin-bottom: 0.45rem;
+        color: #3ac3db;
+        -webkit-text-fill-color: #3ac3db;
+        filter: none;
+      }
+      .slot-summary-heading span {
+        color: inherit;
+        -webkit-text-fill-color: inherit;
+        font-size: inherit;
+        filter: none;
+      }
+      .slot-summary-row {
+        align-items: center;
+        box-sizing: border-box;
+        margin-top: 0.35rem;
+        padding: 0.45rem 0.75rem;
+        min-height: calc(0.9rem + 1.25rem + 0.12rem + 0.72rem);
+        background: #202622;
+      }
+      .slot-summary-row.has-hint > span:first-child {
+        display: inline-flex;
+        align-items: center;
+      }
+      .slot-eq,
+      .slot-eq-term,
+      .slot-eq-num,
+      .slot-eq-op,
+      .slot-summary .slot-eq-label {
+        filter: none;
+      }
+      .slot-eq {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        align-items: flex-start;
+        gap: 0.15rem 0.35rem;
+      }
+      .slot-eq-term {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.12rem;
+      }
+      .slot-eq-num,
+      .slot-eq-op {
+        line-height: 1;
+      }
+      .slot-eq-eq {
+        margin-right: 0.3em;
+      }
+      .slot-summary .slot-eq-label {
+        font-size: 0.72rem;
+        line-height: 1;
+        letter-spacing: 0.02em;
+        color: #c5cec6;
+        -webkit-text-fill-color: #c5cec6;
+      }
+      @media (max-width: 720px) {
+        .slot-summary-grid {
+          grid-template-columns: 1fr;
+        }
+        .slot-summary-row {
+          min-height: calc(0.9rem + 1rem + 0.12rem + 0.72rem);
+        }
+        .slot-summary,
+        .slot-summary span:not(.slot-eq-label):not(.slot-eq-num):not(.slot-eq-op) {
+          font-size: 1rem;
+          line-height: 1.3;
+        }
+        .slot-summary .slot-eq-num,
+        .slot-summary .slot-eq-op {
+          font-size: 1rem;
+          line-height: 1;
+        }
+      }
       .bonk-setting-row {
         display: flex;
         align-items: stretch;

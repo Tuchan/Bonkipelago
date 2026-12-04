@@ -736,4 +736,5 @@ export function applySettings(settings) {
   }
   document.querySelector('text-box[option="death_link_message"]').value = next.death_link_message;
   syncGoal();
+  document.dispatchEvent(new CustomEvent("settings-applied"));
 }

@@ -27,3 +27,4 @@ import "./fog-settings.js";
 import "./map-settings.js";
 import "./loadout-slots.js";
 import "./goal-settings.js";
+import "./slot-summary-view.js";
