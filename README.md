@@ -30,7 +30,7 @@ Bonkipelago supports MelonLoader or BepInEx. If you don't have the game modded y
 If you already know what you are doing or have other mods installed (from something like thunderstore) use BepInEx instead. 
 
 <p align="center" style="white-space: nowrap">
-  <a href="https://github.com/Tuchan/Bonkipelago/releases/latest/download/Bonkipelago-MelonLoader-0.7.0.dll"><img src="assets/buttons/melonloader.png" alt="MelonLoader" width="302" height="72"></a>&emsp;&ensp;<a href="https://github.com/Tuchan/Bonkipelago/releases/latest/download/Bonkipelago-BepInEx-0.7.0.dll"><img src="assets/buttons/bepinex.png" alt="BepInEx" width="209" height="72"></a>
+  <a href="https://github.com/Tuchan/Bonkipelago/releases/latest/download/Bonkipelago-MelonLoader-0.7.1.dll"><img src="assets/buttons/melonloader.png" alt="MelonLoader" width="302" height="72"></a>&emsp;&ensp;<a href="https://github.com/Tuchan/Bonkipelago/releases/latest/download/Bonkipelago-BepInEx-0.7.1.dll"><img src="assets/buttons/bepinex.png" alt="BepInEx" width="209" height="72"></a>
 </p>
 
 > [!NOTE]  
