@@ -134,7 +134,7 @@ function drawWeights() {
   for (const group of ['kinds', 'enemies', 'tiers', 'modifiers']) {
     const section = document.createElement('details');
     const summary = make('summary', titles[group]); section.append(summary);
-    const intro = group === 'enemies' ? 'Choose a curve and values for each enemy. You can also edit the two selected enemies above.' : group === 'kinds' ? 'Each quest type has a starting score and score per unit.' : group === 'modifiers' ? 'All-clear values estimate a full stage. Interactable extra run estimates extra effort when counted chests, pots or shrines exceed typical per-run capacity. Desert grave values add a route penalty for the limited Calcium encounter chain; per-kill scales with kills to the power of 1.2. Level acceleration makes XP objectives grow faster at higher levels; the rank multiplier accounts for extra characters. Equipment acceleration increases the estimate for high weapon and tome levels. Above weapon level 40, the Pot value is added for each required Pot copy. Microwave rarity weights are normalized into chances; rarity scale controls their effect.' : 'These values are added to the score when they apply.';
+    const intro = group === 'enemies' ? 'Choose a curve and values for each enemy. You can also edit the two selected enemies above.' : group === 'kinds' ? 'Each quest type has a starting score and score per unit.' : group === 'modifiers' ? 'All-clear values estimate a full stage. Interactable extra run estimates extra effort when counted chests, pots or shrines exceed typical per-run capacity. Desert grave values add a route penalty for the limited Calcium encounter chain; per-kill scales with kills to the power of 1.2. Level acceleration makes XP objectives grow faster at higher levels; the rank multiplier accounts for extra characters. Equipment acceleration increases the estimate for high weapon and tome levels. Above weapon level 40, the Pot value is added for each required Pot copy. Weapon unlock step prices each expected step until a weapon you do not start with is in hand. Tome unlock step prices a named tome in the unlock order. Microwave rarity weights are normalized into chances; rarity scale controls their effect.' : 'These values are added to the score when they apply.';
     section.append(make('p', intro, 'lab-weight-help'));
     const grid = make('div', null, 'lab-grid');
     for (const [key, entry] of Object.entries(weights[group])) {
@@ -308,6 +308,11 @@ function rank() {
     if (runs) li.append(make('div', `Estimated route: ${runs.tier} · ${runs.baseline_per_run} baseline per full run · ${format(runs.estimated_extra_runs)} estimated extra runs · +${format(runs.added_score)} points. Actual counts vary.`, 'lab-rank-meta'));
     const microwave = result.details?.microwave;
     if (microwave) li.append(make('div', `Estimated route: ${microwave.tier} · ${format(microwave.baseline_per_run)} microwaves per full run · ${format(microwave.expected_matching_per_run)} matching the selected rarities on average. Actual counts vary.`, 'lab-rank-meta'));
+    const gear = result.details?.equipment;
+    if (gear) {
+      const band = gear.band === 'character' ? "another character's weapon" : gear.band === 'item' ? 'a weapon unlock' : 'a tome unlock';
+      li.append(make('div', `Expected unlock: ${band} · step ${format(gear.steps)} · +${format(gear.added_score)} points.`, 'lab-rank-meta'));
+    }
   }
 }
 function refresh() { drawChart(); drawOverview(); rank(); }

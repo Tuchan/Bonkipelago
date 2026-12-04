@@ -1,16 +1,17 @@
-from .difficulty import questDifficulty
+from .difficulty import equipmentContext, questDifficulty
 from .shops import swapItems
 from .simulation import allGoalsMet, simulate
 
 def preferRewards(world):
     multiworld = world.multiworld
+    context = equipmentContext(world)
     quests = {}
     for quest in world.quests:
-        score = questDifficulty(quest)['score']
         if quest.get('location_name'):
-            quests[quest['location_name']] = score
+            quests[quest['location_name']] = questDifficulty(quest, equipment=context)['score']
         for entry in quest.get('locations', ()):
-            quests[entry['location_name']] = score
+            quests[entry['location_name']] = questDifficulty(
+                quest, equipment=context, character=entry.get('character'))['score']
     baseline = simulate(multiworld)
     allState = multiworld.get_all_state()
     ranks = {}

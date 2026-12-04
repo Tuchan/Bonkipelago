@@ -154,7 +154,39 @@ class TestDifficulty(unittest.TestCase):
                            score('tome_level', 41) - score('tome_level', 40))
         self.assertGreater(score('weapon_level', 51) - score('weapon_level', 50),
                            score('weapon_level', 50) - score('weapon_level', 49))
-        self.assertAlmostEqual(questDifficulty(dict(kind='weapon_level', weapon='Sword', level=50))['score'], 490.2)
+        self.assertAlmostEqual(questDifficulty(dict(kind='weapon_level', weapon='Sword', level=50))['score'], 550.2)
+
+    def test_equipment_waits_for_weapons_and_tomes_you_do_not_start_with(self):
+        from ..catalog.load import STARTER_WEAPONS
+        sword = dict(kind='weapon_level', weapon='Sword', level=1)
+        starter = questDifficulty(sword)
+        self.assertEqual(starter['details']['equipment']['band'], 'character')
+        self.assertAlmostEqual(starter['details']['equipment']['steps'], 10)
+        self.assertAlmostEqual(starter['details']['equipment']['added_score'], 60)
+        hero = questDifficulty(dict(kind='weapon_level', weapon='HeroSword', level=1))
+        self.assertEqual(hero['details']['equipment']['band'], 'item')
+        self.assertAlmostEqual(hero['details']['equipment']['steps'], 15.5)
+        self.assertGreater(hero['score'], starter['score'])
+        self.assertNotIn('equipment', questDifficulty(dict(kind='weapon_level', weapon='any', level=1))['details'])
+        held = dict(assignments=dict(STARTER_WEAPONS), starting=['SirOofie'], tome_slots=2)
+        self.assertNotIn('equipment', questDifficulty(sword, equipment=held)['details'])
+        self.assertNotIn('equipment', questDifficulty(sword, equipment=held, character='SirOofie')['details'])
+        locked = questDifficulty(sword, equipment=held, character='Fox')
+        self.assertEqual(locked['details']['equipment']['band'], 'item')
+        self.assertAlmostEqual(locked['details']['equipment']['steps'], 15.5)
+        self.assertGreater(locked['score'], questDifficulty(sword, equipment=held, character='SirOofie')['score'])
+        others = dict(assignments=dict(STARTER_WEAPONS), starting=['Fox'], tome_slots=2)
+        waiting = questDifficulty(dict(kind='weapon_kill', weapon='Bone', count=10), equipment=others)
+        self.assertEqual(waiting['details']['equipment']['band'], 'character')
+        self.assertAlmostEqual(waiting['details']['equipment']['steps'], 10.5)
+        named = questDifficulty(dict(kind='tome_level', tome='Damage', level=1))
+        self.assertEqual(named['details']['equipment']['band'], 'tome')
+        self.assertAlmostEqual(named['details']['equipment']['steps'], 12)
+        self.assertAlmostEqual(named['details']['equipment']['added_score'], 72)
+        either = questDifficulty(dict(kind='tome_level', tomes=['Damage', 'Agility'], level=1))
+        self.assertAlmostEqual(either['details']['equipment']['steps'], 8)
+        self.assertGreater(named['score'], either['score'])
+        self.assertNotIn('equipment', questDifficulty(dict(kind='tome_level', tome='any', level=1))['details'])
 
     def test_microwave_rarity_uses_normalized_game_weights(self):
         def score(rarities):

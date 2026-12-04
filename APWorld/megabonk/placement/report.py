@@ -4,7 +4,7 @@ import json
 from ..catalog.items import PROGRESSIVE_TOME_SLOT, PROGRESSIVE_WEAPON_SLOT
 from ..catalog.load import QUEST_TIERS
 from ..generation.rules import effectiveCombatNeed, placedTiers
-from .difficulty import questDifficulty
+from .difficulty import equipmentContext, questDifficulty
 from .simulation import simulate
 from .slots import acquisitionSchedule
 
@@ -66,12 +66,26 @@ def buildReport(world):
                 actual=actual,
                 locked=location.locked,
             ))
+    context = equipmentContext(world)
     quests = []
     for quest in world.quests:
         tiers = placedTiers(quest)
         characters = []
-        for entry in quest.get('locations', ()):
+        locations = quest.get('locations') or ()
+        for entry in locations:
             characters.append(entry['character'])
+        if locations:
+            difficulty = []
+            for entry in locations:
+                scored = questDifficulty(quest, equipment=context, character=entry.get('character'))
+                difficulty.append(dict(
+                    character=entry.get('character'),
+                    location=entry.get('location_name'),
+                    score=scored['score'],
+                    breakdown=scored['breakdown'],
+                ))
+        else:
+            difficulty = questDifficulty(quest, equipment=context)
         quests.append(dict(
             description=quest['description'],
             kind=quest['kind'],
@@ -79,7 +93,7 @@ def buildReport(world):
             equipment=effectiveCombatNeed(world, quest, tiers),
             characters=characters,
             progression=quest.get('progression', 'auto'),
-            difficulty=questDifficulty(quest),
+            difficulty=difficulty,
         ))
     startingItems = []
     for item in multiworld.precollected_items[world.player]:

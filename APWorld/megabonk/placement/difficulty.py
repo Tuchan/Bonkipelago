@@ -2,7 +2,8 @@ import json
 import math
 import pkgutil
 
-from ..catalog.load import MICROWAVE_TIERS
+from ..catalog.load import CHARACTERS, MICROWAVE_TIERS, STARTER_WEAPONS, TOMES, WEAPONS
+from ..catalog.names import characterItem
 
 def loadData(name):
     return json.loads(pkgutil.get_data(__package__.rsplit(".", 1)[0], f"data/{name}"))
@@ -15,7 +16,7 @@ FOREST_REPEAT = {'Bush', 'MinibossGolem', 'MinibossPig'}
 DESERT_REPEAT = {'Bandit', 'MinibossGolemSand', 'MinibossScorpion'}
 GRAVEYARD_REPEAT = {'Ghostham', 'CalciumDad'}
 
-def questDifficulty(quest, weights=WEIGHTS):
+def questDifficulty(quest, weights=WEIGHTS, equipment=None, character=None):
     kind = quest['kind']
     spec = weights['kinds'][kind]
     mods = weights['modifiers']
@@ -226,6 +227,10 @@ def questDifficulty(quest, weights=WEIGHTS):
     if kind == 'character_level' and value > 1:
         amount = quest.get('amount') or 1
         modifier += mods['character_amount'] * max(0, amount - 1)
+    gained = equipmentCost(quest, weights, equipment, character)
+    if gained:
+        modifier += gained['added_score']
+        details['equipment'] = gained
     breakdown = dict(objective=base, enemies=enemyScore, tiers=tierScore, modifiers=modifier)
     return dict(score=sum(breakdown.values()), breakdown=breakdown, available=available, details=details)
 
@@ -248,3 +253,115 @@ def enemyDifficulty(spec, count):
     else:
         multiplier = 1
     return spec['base'] + spec['per_unit'] * count * multiplier
+
+def equipmentContext(world):
+    owned = set(world.precollected)
+    inventory = world.options.start_inventory.value
+    starting = []
+    for name in CHARACTERS:
+        item = characterItem(name)
+        if item in owned or int(inventory.get(item, 0) or 0) >= 1:
+            starting.append(name)
+    return dict(
+        assignments=dict(world.startingWeapons),
+        starting=starting,
+        starting_count=len(starting) or 1,
+        tome_slots=int(world.options.starting_tome_slots),
+    )
+
+def equipmentCost(quest, weights, equipment, character):
+    if equipment is None:
+        equipment = dict(
+            assignments=dict(STARTER_WEAPONS),
+            starting=None,
+            starting_count=1,
+            tome_slots=2,
+        )
+    kind = quest['kind']
+    mods = weights['modifiers']
+    if kind in ('weapon_kill', 'weapon_level'):
+        return weaponCost(quest, equipment, character, mods.get('weapon_unlock_step', 0))
+    if kind == 'tome_level':
+        return tomeCost(quest, mods.get('tome_unlock_step', 0))
+    return None
+
+def namedTargets(quest, plural, singular):
+    names = quest.get(plural)
+    if not names:
+        single = quest.get(singular)
+        names = [single] if single else []
+    chosen = []
+    for name in names:
+        if name and name != 'any' and name not in chosen:
+            chosen.append(name)
+    return chosen
+
+def priced(band, steps, weight):
+    added = steps * weight
+    if added <= 0:
+        return None
+    return dict(band=band, steps=steps, added_score=added)
+
+def cheapest(options, weight):
+    if not options:
+        return None
+    band, steps = min(options, key=lambda item: (item[1], 0 if item[0] == 'character' else 1))
+    return priced(band, steps, weight)
+
+def itemSteps(choices, pool):
+    return (pool + 1) / (choices + 1)
+
+def expectedCharacterSteps(characterCount, holders, startingCount):
+    if holders <= 0 or startingCount >= characterCount:
+        return 0
+    outsiders = characterCount - holders
+    if startingCount > outsiders:
+        return 0
+    miss = 1
+    for index in range(startingCount):
+        miss *= (outsiders - index) / (characterCount - index)
+    if miss == 0:
+        return 0
+    return miss * (characterCount - startingCount + 1) / (holders + 1)
+
+def weaponCost(quest, equipment, character, weight):
+    accepted = namedTargets(quest, 'weapons', 'weapon')
+    if not accepted or weight <= 0:
+        return None
+    acceptedSet = set(accepted)
+    assignments = equipment['assignments']
+    pool = len(WEAPONS)
+    if character is not None:
+        if assignments.get(character) in acceptedSet:
+            return None
+        return priced('item', itemSteps(len(accepted), pool), weight)
+    held = set(assignments.values())
+    itemOnly = [name for name in accepted if name not in held]
+    starting = equipment.get('starting')
+    if starting is None:
+        options = []
+        holders = [who for who, weapon in assignments.items() if weapon in acceptedSet]
+        if holders:
+            options.append(('character', expectedCharacterSteps(
+                len(assignments), len(holders), int(equipment.get('starting_count') or 1))))
+        if itemOnly:
+            options.append(('item', itemSteps(len(itemOnly), pool)))
+        return cheapest(options, weight)
+    starting = set(starting)
+    if any(assignments.get(who) in acceptedSet for who in starting):
+        return None
+    options = []
+    holders = [who for who, weapon in assignments.items() if who not in starting and weapon in acceptedSet]
+    if holders:
+        options.append(('character', (len(assignments) - len(starting) + 1) / (len(holders) + 1)))
+    if itemOnly:
+        options.append(('item', itemSteps(len(itemOnly), pool)))
+    return cheapest(options, weight)
+
+def tomeCost(quest, weight):
+    accepted = namedTargets(quest, 'tomes', 'tome')
+    if not accepted or weight <= 0:
+        return None
+    known = [name for name in accepted if name in TOMES]
+    choices = len(known) or len(accepted)
+    return priced('tome', itemSteps(choices, len(TOMES)), weight)

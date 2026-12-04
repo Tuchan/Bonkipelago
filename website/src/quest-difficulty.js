@@ -1,7 +1,17 @@
 import defaults from '../../APWorld/megabonk/data/difficulty_weights.json' with { type: 'json' };
 import enemyTiers from '../../APWorld/megabonk/data/enemy_tiers.json' with { type: 'json' };
 import interactableBaselines from '../../APWorld/megabonk/data/interactable_baselines.json' with { type: 'json' };
+import gameData from '../../shared/game_data.json' with { type: 'json' };
 export { defaults };
+const weaponPool = gameData.weapons;
+const tomePool = gameData.tomes;
+const tomeNames = new Set(tomePool);
+const defaultEquipment = {
+  assignments: gameData.starting_weapons,
+  starting: null,
+  starting_count: 1,
+  tome_slots: 2,
+};
 const desertGraveEnemies = new Set(['Ghost', 'GreaterGhost', 'GhostPurple', 'GhostRed', 'CalciumDad']);
 
 export function weaponPotCopies(level) {
@@ -17,7 +27,7 @@ export function enemyDifficulty(spec, count) {
   return spec.base + spec.per_unit * count * multiplier;
 }
 
-export function questDifficulty(quest, weights = defaults) {
+export function questDifficulty(quest, weights = defaults, equipment = null, character = null) {
   const kind = quest.kind, spec = weights.kinds[kind], mods = weights.modifiers;
   const all = quest.all || quest.count === 'all';
   let value = quest.seconds ?? quest.level ?? quest.count ?? 1;
@@ -133,6 +143,84 @@ export function questDifficulty(quest, weights = defaults) {
   if (kind === 'blow_microwave' && quest.rarities?.length && quest.rarities.length < 4) modifiers += mods.rarity;
   if (quest.live) modifiers += mods.live;
   if (kind === 'character_level' && value > 1) modifiers += mods.character_amount * Math.max(0, (quest.amount || 1) - 1);
+  const gained = equipmentCost(quest, weights, equipment, character);
+  if (gained) { modifiers += gained.added_score; details.equipment = gained; }
   const breakdown = { objective, enemies, tiers, modifiers };
   return { score: objective + enemies + tiers + modifiers, breakdown, available, details };
+}
+
+function namedTargets(quest, plural, singular) {
+  const source = quest[plural]?.length ? quest[plural] : quest[singular] ? [quest[singular]] : [];
+  const chosen = [];
+  for (const name of source) if (name && name !== 'any' && !chosen.includes(name)) chosen.push(name);
+  return chosen;
+}
+
+function priced(band, steps, weight) {
+  const added = steps * weight;
+  if (added <= 0) return null;
+  return { band, steps, added_score: added };
+}
+
+function cheapest(options, weight) {
+  if (!options.length) return null;
+  options.sort((a, b) => a[1] - b[1] || (a[0] === 'character' ? 0 : 1) - (b[0] === 'character' ? 0 : 1));
+  return priced(options[0][0], options[0][1], weight);
+}
+
+function itemSteps(choices, pool) {
+  return (pool + 1) / (choices + 1);
+}
+
+function expectedCharacterSteps(characterCount, holders, startingCount) {
+  if (holders <= 0 || startingCount >= characterCount) return 0;
+  const outsiders = characterCount - holders;
+  if (startingCount > outsiders) return 0;
+  let miss = 1;
+  for (let index = 0; index < startingCount; index++) miss *= (outsiders - index) / (characterCount - index);
+  if (miss === 0) return 0;
+  return miss * (characterCount - startingCount + 1) / (holders + 1);
+}
+
+function weaponCost(quest, equipment, character, weight) {
+  const accepted = namedTargets(quest, 'weapons', 'weapon');
+  if (!accepted.length || weight <= 0) return null;
+  const acceptedSet = new Set(accepted);
+  const assignments = equipment.assignments;
+  const pool = weaponPool.length;
+  if (character != null) {
+    if (acceptedSet.has(assignments[character])) return null;
+    return priced('item', itemSteps(accepted.length, pool), weight);
+  }
+  const held = new Set(Object.values(assignments));
+  const itemOnly = accepted.filter(name => !held.has(name));
+  if (equipment.starting == null) {
+    const options = [];
+    const holders = Object.entries(assignments).filter(([, weapon]) => acceptedSet.has(weapon));
+    if (holders.length) options.push(['character', expectedCharacterSteps(Object.keys(assignments).length, holders.length, equipment.starting_count || 1)]);
+    if (itemOnly.length) options.push(['item', itemSteps(itemOnly.length, pool)]);
+    return cheapest(options, weight);
+  }
+  const starting = new Set(equipment.starting);
+  if (Object.entries(assignments).some(([who, weapon]) => starting.has(who) && acceptedSet.has(weapon))) return null;
+  const options = [];
+  const holders = Object.entries(assignments).filter(([who, weapon]) => !starting.has(who) && acceptedSet.has(weapon));
+  if (holders.length) options.push(['character', (Object.keys(assignments).length - starting.size + 1) / (holders.length + 1)]);
+  if (itemOnly.length) options.push(['item', itemSteps(itemOnly.length, pool)]);
+  return cheapest(options, weight);
+}
+
+function tomeCost(quest, weight) {
+  const accepted = namedTargets(quest, 'tomes', 'tome');
+  if (!accepted.length || weight <= 0) return null;
+  const known = accepted.filter(name => tomeNames.has(name));
+  return priced('tome', itemSteps(known.length || accepted.length, tomePool.length), weight);
+}
+
+function equipmentCost(quest, weights, equipment, character) {
+  const gear = equipment || defaultEquipment;
+  const mods = weights.modifiers;
+  if (quest.kind === 'weapon_kill' || quest.kind === 'weapon_level') return weaponCost(quest, gear, character, mods.weapon_unlock_step ?? 0);
+  if (quest.kind === 'tome_level') return tomeCost(quest, mods.tome_unlock_step ?? 0);
+  return null;
 }

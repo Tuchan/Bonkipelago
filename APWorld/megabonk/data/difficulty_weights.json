@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "enemies": {
     "any": {
       "base": 3,
@@ -451,6 +451,8 @@
     "microwave_rarity_scale": 1,
     "equipment_level_acceleration": 0.1,
     "weapon_pot_copy": 35,
-    "interactable_extra_run": 20
+    "interactable_extra_run": 20,
+    "weapon_unlock_step": 6,
+    "tome_unlock_step": 6
   }
 }

@@ -80,7 +80,7 @@
       "weapon": "Sword",
       "count": 100
     },
-    "score": 23
+    "score": 83
   },
   {
     "quest": {
@@ -88,7 +88,7 @@
       "weapon": "Sword",
       "level": 5
     },
-    "score": 41.2
+    "score": 101.2
   },
   {
     "quest": {
@@ -96,7 +96,7 @@
       "tome": "Damage",
       "level": 5
     },
-    "score": 39.2
+    "score": 111.2
   },
   {
     "quest": {
@@ -279,7 +279,7 @@
       "weapon": "Sword",
       "level": 40
     },
-    "score": 328.20000000000005
+    "score": 388.2
   },
   {
     "quest": {
@@ -287,7 +287,7 @@
       "weapon": "Sword",
       "level": 50
     },
-    "score": 490.20000000000005
+    "score": 550.2
   },
   {
     "quest": {
@@ -295,7 +295,7 @@
       "weapon": "Sword",
       "level": 51
     },
-    "score": 539
+    "score": 599
   },
   {
     "quest": {
@@ -303,7 +303,7 @@
       "weapon": "Sword",
       "level": 99
     },
-    "score": 1786.6
+    "score": 1846.6
   },
   {
     "quest": {
@@ -311,7 +311,7 @@
       "tome": "Damage",
       "level": 50
     },
-    "score": 453.20000000000005
+    "score": 525.2
   },
   {
     "quest": {
