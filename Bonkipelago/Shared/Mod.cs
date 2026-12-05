@@ -10,6 +10,7 @@ namespace Bonkipelago
         public static void Initialize()
         {
             GameSaves.InitializeStorage();
+            DebugLogHistory.StartSession(PlayDump.Folder());
             OfflineQueue.Load();
 
             BonkipelagoSettings.Load();

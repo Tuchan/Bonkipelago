@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <BonkipelagoVersion>0.7.2-rc.1</BonkipelagoVersion>
+    <BonkipelagoVersion>0.7.2-rc.2</BonkipelagoVersion>
     <TargetFramework>net6.0</TargetFramework>
     <Version>$(BonkipelagoVersion)</Version>
     <ImplicitUsings>enable</ImplicitUsings>

@@ -6,7 +6,6 @@ using Assets.Scripts.Actors.Player;
 #endif
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Reflection;
 using Bonkipelago.UI;
 using HarmonyLib;
@@ -238,13 +237,12 @@ namespace Bonkipelago
         {
             try
             {
-                var folder = PlayDump.Folder();
-                Directory.CreateDirectory(folder);
-                var path = Path.Combine(folder, $"run-start-{attempt.Created:yyyyMMdd-HHmmssfff}-{attempt.Id}.txt");
+                var name = $"run-start-{attempt.Created:yyyyMMdd-HHmmssfff}-{attempt.Id}.txt";
                 var header = $"Run startup {attempt.Id} at {attempt.Created:O}\n"
                     + $"Bonkipelago {ModVersion.Value}, Megabonk {Application.version}\n"
                     + $"{attempt.Selection}\n{reason}\n";
-                File.WriteAllText(path, header + string.Join(Environment.NewLine, attempt.Events) + Environment.NewLine);
+                var path = DebugLogHistory.Write(PlayDump.Folder(), name,
+                    header + string.Join(Environment.NewLine, attempt.Events) + Environment.NewLine);
                 Log.Warning($"[RunStartup {attempt.Id}] {reason}. Report: {path}");
             }
             catch (Exception error)
