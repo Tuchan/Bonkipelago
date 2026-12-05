@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from Options import Choice, DefaultOnToggle, FreeText, OptionDict, OptionError, OptionList, PerGameCommonOptions, Range, Toggle, Visibility
 
-from .catalog.items import item_table
+from .catalog.items import LEGACY_STARTING_SLOT_NAMES, item_table
 from .catalog.ids import CHESTS_PER_CHARACTER_LIMIT, SHOP_LOCATION_LIMIT
 from .catalog.load import (
     CHARACTERS,
@@ -748,6 +748,7 @@ class ForcedItems(OptionDict):
         cleaned = {}
         for name, count in self.value.items():
             item_name = str(name).strip()
+            item_name = LEGACY_STARTING_SLOT_NAMES.get(item_name, item_name)
             if item_name not in item_table:
                 raise OptionError(f"Unknown forced item {item_name!r}")
             try:

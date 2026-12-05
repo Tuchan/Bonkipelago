@@ -27,7 +27,7 @@ from .names import (
     progressiveTierItem,
     shopItem,
     skinItem,
-    startingSlotItem,
+    startingItem,
     tomeItem,
     trapItem,
     weaponItem,
@@ -50,6 +50,9 @@ for hat in HATS:
 
 item_table: dict[str, dict] = {}
 for offset, name in enumerate(UNIQUE_ITEM_NAMES):
+    # Keep retired shop entries in the ID sequence for older worlds.
+    if PROGRESSIVE_COUNTS.get(name) == 0:
+        continue
     if name in _progression:
         classification = ItemClassification.progression
     elif name in _useful:
@@ -71,43 +74,51 @@ for offset, spec in enumerate(TRAP_SPECS.values()):
         "classification": ItemClassification.trap,
     }
 
-STARTING_SLOT_RARITIES = ("Common", "Rare", "Epic", "Legendary")
+STARTING_ITEM_RARITIES = ("Common", "Rare", "Epic", "Legendary")
 
 slotBase = trapBase + len(TRAP_SPECS)
-for offset, rarity in enumerate(STARTING_SLOT_RARITIES):
-    item_table[startingSlotItem(rarity)] = {
+for offset, rarity in enumerate(STARTING_ITEM_RARITIES):
+    item_table[startingItem(rarity)] = {
         "id": slotBase + offset,
         "classification": ItemClassification.useful,
     }
 
 UNLOCK_FOG = "Unlock - Fog"
 item_table[UNLOCK_FOG] = {
-    "id": slotBase + len(STARTING_SLOT_RARITIES),
+    "id": slotBase + len(STARTING_ITEM_RARITIES),
     "classification": ItemClassification.progression,
 }
 
 PROGRESSIVE_FOG = "Progressive - Fog"
 item_table[PROGRESSIVE_FOG] = {
-    "id": slotBase + len(STARTING_SLOT_RARITIES) + 1,
+    "id": slotBase + len(STARTING_ITEM_RARITIES) + 1,
     "classification": ItemClassification.progression,
 }
 
-PROGRESSIVE_WEAPON_SLOT = "Starting Slot - Weapon"
+PROGRESSIVE_WEAPON_SLOT = "Shop - Weapon Slot"
 item_table[PROGRESSIVE_WEAPON_SLOT] = {
-    "id": slotBase + len(STARTING_SLOT_RARITIES) + 2,
+    "id": slotBase + len(STARTING_ITEM_RARITIES) + 2,
     "classification": ItemClassification.progression,
 }
 
-PROGRESSIVE_TOME_SLOT = "Starting Slot - Tome"
+PROGRESSIVE_TOME_SLOT = "Shop - Tome Slot"
 item_table[PROGRESSIVE_TOME_SLOT] = {
-    "id": slotBase + len(STARTING_SLOT_RARITIES) + 3,
+    "id": slotBase + len(STARTING_ITEM_RARITIES) + 3,
     "classification": ItemClassification.progression,
+}
+
+SLOT_ITEMS = (PROGRESSIVE_WEAPON_SLOT, PROGRESSIVE_TOME_SLOT)
+
+LEGACY_STARTING_SLOT_NAMES = {
+    **{f"Starting Slot - {rarity}": startingItem(rarity) for rarity in STARTING_ITEM_RARITIES},
+    "Starting Slot - Weapon": PROGRESSIVE_WEAPON_SLOT,
+    "Starting Slot - Tome": PROGRESSIVE_TOME_SLOT,
 }
 
 POWERUP_ITEM_NAMES: dict[str, str] = {
     key: f"Powerup - {label}" for key, label in POWERUP_LABELS.items()
 }
-powerupBase = slotBase + len(STARTING_SLOT_RARITIES) + 4
+powerupBase = slotBase + len(STARTING_ITEM_RARITIES) + 4
 for offset, name in enumerate(POWERUP_ITEM_NAMES.values()):
     item_table[name] = {
         "id": powerupBase + offset,

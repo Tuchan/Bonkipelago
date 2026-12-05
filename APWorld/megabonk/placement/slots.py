@@ -1,9 +1,7 @@
 from ..catalog.ids import isChestLocation
-from ..catalog.items import PROGRESSIVE_TOME_SLOT, PROGRESSIVE_WEAPON_SLOT
+from ..catalog.items import PROGRESSIVE_TOME_SLOT, PROGRESSIVE_WEAPON_SLOT, SLOT_ITEMS
 from .shops import swapItems
 from .simulation import allGoalsMet, checkRanks, simulate
-
-SLOT_ITEMS = (PROGRESSIVE_WEAPON_SLOT, PROGRESSIVE_TOME_SLOT)
 
 def preferSlotPacing(world):
     multiworld = world.multiworld

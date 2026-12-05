@@ -5,6 +5,7 @@ import { deathLinkDeaths } from "./death-link.js";
 import { characterWeaponMode } from "./weapon-settings.js";
 import { syncGoal } from "./goal-settings.js";
 import { sanitizePowerups } from "./components/powerup-settings.js";
+import { canonicalItemName } from "./item-names.js";
 import gameData from "../../shared/game_data.json";
 
 const CHARACTER_IDS = new Set(gameData.characters);
@@ -639,7 +640,7 @@ function forcedItems(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const next = {};
   for (const [name, count] of Object.entries(raw)) {
-    const item = String(name).trim();
+    const item = canonicalItemName(String(name).trim());
     const copies = Math.round(Number(count));
     if (!item || !Number.isFinite(copies) || copies < 1) continue;
     next[item] = Math.min(999, (next[item] || 0) + copies);

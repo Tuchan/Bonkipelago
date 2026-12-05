@@ -32,7 +32,7 @@ from ..catalog.items import (
     item_table,
 )
 from ..catalog.load import MAP_UNLOCKS, PROGRESSIVE_TIERS, STARTING_MAP, TRAP_SPECS
-from ..catalog.names import mapItem, progressiveTierItem, startingSlotItem, trapItem
+from ..catalog.names import mapItem, progressiveTierItem, startingItem, trapItem
 from ..options import (
     Chests,
     DifficultyShrines,
@@ -102,7 +102,7 @@ def createItems(world) -> None:
     while len(items) < locations:
         items.append(world.create_item(world.get_filler_item_name()))
 
-    extraNames = withoutForced(world, configuredTraps(world) + configuredRewards(world) + configuredStartingSlots(world) + configuredMapFog(world))
+    extraNames = withoutForced(world, configuredTraps(world) + configuredRewards(world) + configuredStartingItems(world) + configuredMapFog(world))
     if extraNames:
         fillerIndexes = []
         for index, item in enumerate(items):
@@ -110,7 +110,7 @@ def createItems(world) -> None:
                 fillerIndexes.append(index)
         if len(extraNames) > len(fillerIndexes):
             raise OptionError(
-                f"Traps, rewards, run start slots, and map fog need {len(extraNames)} filler slots, "
+                f"Traps, rewards, run start items, and map fog need {len(extraNames)} filler slots, "
                 f"but only {len(fillerIndexes)} are available"
             )
         for index, name in zip(fillerIndexes, extraNames):
@@ -137,7 +137,7 @@ def configuredMapFog(world) -> list[str]:
         return [PROGRESSIVE_FOG] * int(world.options.fog_steps.value)
     return []
 
-def configuredStartingSlots(world) -> list[str]:
+def configuredStartingItems(world) -> list[str]:
     if not world.options.run_start_items:
         return []
     counts = (
@@ -148,7 +148,7 @@ def configuredStartingSlots(world) -> list[str]:
     )
     names = []
     for rarity, count in counts:
-        names.extend([startingSlotItem(rarity)] * count)
+        names.extend([startingItem(rarity)] * count)
     return names
 
 def configuredPowerups(world) -> list[str]:

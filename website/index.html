@@ -98,9 +98,9 @@
         <div class="bonk-setting-stack">
           <text-header text="Weapon and Tome Slots"></text-header>
           <p>
-            A run starts with the starting amount. Each Progressive Weapon Slot
-            or Progressive Tome Slot opens one more, up to the maximum. Both
-            can be set from 1 to 7.
+            A run starts with the configured slot counts. Each Shop - Weapon Slot
+            or Shop - Tome Slot adds one slot of that type, up to the configured maximum.
+            Counts range from 1 to 7.
           </p>
           <div class="run-start-settings">
             <div class="run-start-grid">
@@ -230,17 +230,17 @@
           ></setting-enum>
         </div>
         <div class="bonk-setting-stack">
-          <text-header text="Run Start Item Slots"></text-header>
+          <text-header text="Run Start Items"></text-header>
           <setting-enum
             id="run-start-items"
-            label="Run Start Item Slots"
+            label="Run Start Items"
             option="run_start_items"
             values="false|true"
             options="Off|On"
-            hints='These counts are how many Common, Rare, Epic, and Legendary slots go in the pool. "On" puts those slots in the item pool. Each slot you find gives a random item of that rarity at the start of every run, picked from the items you have unlocked (making you stronger each run). Finding a slot during a run gives an item of that rarity right away. "Off" puts none in the pool.'
+            hints="Choose how many starting items of each rarity to add to the pool. Each one you find gives you a random unlocked item of that rarity at the start of every run. When you find one during a run, you also get an item right away."
             initial-index="0"
-            prev-label="Previous run start item slots"
-            next-label="Next run start item slots"
+            prev-label="Previous run start items setting"
+            next-label="Next run start items setting"
           ></setting-enum>
           <div id="run-start-item-settings" class="run-start-settings">
             <div class="run-start-grid">

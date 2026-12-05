@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import gameData from "../../shared/game_data.json" with { type: "json" };
+import { canonicalItemName, isItemName } from "./item-names.js";
 import { countQuestChecks, questCheckParts, summarizeSlot } from "./slot-summary.js";
 
 function state(overrides = {}) {
@@ -122,4 +123,25 @@ test("tomes move from useful to progression when the goal needs them", () => {
   assert.equal(promoted.items.useful, base.items.useful - gameData.tomes.length);
   const wins = summarizeSlot(state({ goal: { stageMode: "overall", stageWins: 1 } }));
   assert.equal(wins.items.useful, base.items.useful - gameData.tomes.length);
+});
+
+test("the renamed slots and starting items are available for forced-item selection and counted once", () => {
+  for (const [legacy, current] of [
+    ["Starting Slot - Weapon", "Shop - Weapon Slot"],
+    ["Starting Slot - Tome", "Shop - Tome Slot"],
+    ...["Common", "Rare", "Epic", "Legendary"].map((rarity) => [`Starting Slot - ${rarity}`, `Starting Item - ${rarity}`]),
+  ]) {
+    assert.equal(canonicalItemName(legacy), current);
+    assert.equal(isItemName(legacy), false);
+    assert.equal(isItemName(current), true);
+  }
+  assert.equal(isItemName("Shop - Weapon Slots"), false);
+  assert.equal(isItemName("Shop - Tome Slots"), false);
+  const withItems = summarizeSlot(state({ runStart: { Common: 2 } }));
+  const forced = summarizeSlot(state({
+    runStart: { Common: 2 },
+    forced: { "Shop - Weapon Slot": 1, "Shop - Tome Slot": 1, "Starting Item - Common": 1 },
+  }));
+  assert.equal(forced.items.progression, withItems.items.progression - 2);
+  assert.equal(forced.items.useful, withItems.items.useful - 1);
 });

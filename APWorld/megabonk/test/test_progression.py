@@ -57,7 +57,7 @@ class TestProgression(unittest.TestCase):
         self.world.startingWeapons.update(Fox="Sword", Calcium="Axe", Ogre="Bow")
         rule = self.rule(enemy="Ent2", tiers=["Forest 2"])
         self.collect("Character - Fox", "Character - Calcium", "Character - Ogre",
-                     "Progressive Tier - Forest", "Progressive Tier - Forest", "Starting Slot - Weapon",
+                     "Progressive Tier - Forest", "Progressive Tier - Forest", "Shop - Weapon Slot",
                      "Tome - Damage", "Tome - Cooldown")
         self.assertFalse(rule(self.state))
         self.collect("Weapon - Sword", "Weapon - Axe")
@@ -68,7 +68,7 @@ class TestProgression(unittest.TestCase):
         rule = self.rule("weapon_kill", weapon="Sword", count=1, character="Fox")
         self.collect("Character - Fox", "Weapon - Sword", "Progressive Tier - Forest")
         self.assertFalse(rule(self.state))
-        self.collect("Starting Slot - Weapon")
+        self.collect("Shop - Weapon Slot")
         self.assertTrue(rule(self.state))
 
     def test_all_starting_sources_count_once(self):

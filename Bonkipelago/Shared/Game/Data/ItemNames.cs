@@ -6,6 +6,11 @@ namespace Bonkipelago
 {
     internal static class ItemNames
     {
+        internal const string WeaponSlot = "Shop - Weapon Slot";
+        internal const string TomeSlot = "Shop - Tome Slot";
+        internal const string LegacyWeaponSlot = "Starting Slot - Weapon";
+        internal const string LegacyTomeSlot = "Starting Slot - Tome";
+
         static readonly Dictionary<string, Dictionary<string, string>> Labels = new();
         static readonly Dictionary<string, Dictionary<string, string>> Ids = new();
 

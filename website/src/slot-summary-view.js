@@ -259,7 +259,7 @@ hintRow(
 );
 hintRow(
   "#slot-useful",
-  "Passive items, tomes, powerups, shrine stat upgrades, shady guys, and rarity starting slots. They help a run, and nothing is locked behind them.",
+  "Passive items, tomes, powerups, shrine stat upgrades, shady guys, and starting items. They help a run, and nothing is locked behind them.",
 );
 hintRow(
   "#slot-rest",

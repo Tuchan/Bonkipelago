@@ -1,5 +1,6 @@
 import logging
 
+from ..catalog.items import SLOT_ITEMS
 from .simulation import allGoalsMet, simulate
 
 def preferMiddleShopRewards(world):
@@ -34,13 +35,12 @@ def preferMiddleShopRewards(world):
             continue
         if location.item.player != world.player or not location.item.advancement:
             continue
-        if location.item.name in ("Starting Slot - Weapon", "Starting Slot - Tome"):
+        if location.item.name in SLOT_ITEMS:
             continue
         if 0.4 <= ranks[location] <= 0.6:
             candidates.append(location)
     candidates.sort(key=lambda location: (location.player, location.name))
     world.random.shuffle(candidates)
-    from .slots import SLOT_ITEMS
     changed = 0
     attempts = 0
     allState = multiworld.get_all_state()

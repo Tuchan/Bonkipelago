@@ -1,4 +1,5 @@
 from ..catalog.ids import isChestLocation
+from ..catalog.items import SLOT_ITEMS
 from .difficulty import equipmentContext, questDifficulty
 from .shops import swapItems
 from .simulation import allGoalsMet, simulate
@@ -82,6 +83,6 @@ def itemImportance(item, player):
         if item.useful:
             return 0.25
         return 0.0
-    if item.player == player and (item.name.startswith('Character - ') or item.name in ('Starting Slot - Weapon', 'Starting Slot - Tome')):
+    if item.player == player and (item.name.startswith('Character - ') or item.name in SLOT_ITEMS):
         return 3.0
     return 1.0

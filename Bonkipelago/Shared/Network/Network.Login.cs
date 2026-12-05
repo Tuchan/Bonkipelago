@@ -12,7 +12,9 @@ namespace Bonkipelago
 {
     internal partial class Network
     {
+        const long LegacyItemNamesLogicVersion = 2;
         static readonly long LogicVersion = LoadLogicVersion();
+        internal static bool UsesLegacyItemNames => MatchesLogicVersion(currentLogin?.SlotData, LegacyItemNamesLogicVersion);
 
         public static void connectToServer(string ipAddress, int port, string username, string password)
         {
@@ -179,16 +181,18 @@ namespace Bonkipelago
                 return;
             }
 
-            if (!IsSupportedLogic(((LoginSuccessful)result).SlotData))
+            var login = (LoginSuccessful)result;
+            var slotData = login.SlotData;
+            if (!IsSupportedLogic(slotData))
             {
                 Log.Error("Rejected seed logic version");
                 ArchipelagoWindow.SetConnectionStatus("This seed uses unsupported logic", Color.red);
-                ReportConnectFailure("Unsupported seed logic version", "Regenerate this seed with the matching APWorld and mod.");
+                ReportConnectFailure("Unsupported seed logic version", "Use a mod version that supports this seed's APWorld.");
                 return;
             }
             ResetRunProgress();
             _linkState = LinkState.Connected;
-            currentLogin = (LoginSuccessful)result;
+            currentLogin = login;
             _serverBannerIndex = session.Items.Index;
             LogWindow.ClearLogs();
             Log.Msg("Connection successful");
@@ -206,7 +210,6 @@ namespace Bonkipelago
             deathLinkForcedDeath = false;
             ResetDeathLinkRuntime();
 
-            var slotData = currentLogin.SlotData;
             if (slotData.TryGetValue("death_link_deaths", out var deathsObj) && deathsObj is long deathsVal)
                 deathLinkThreshold = (int)deathsVal;
             if (slotData.TryGetValue("death_link_message", out var msgObj) && msgObj is string msgVal)
@@ -373,16 +376,21 @@ namespace Bonkipelago
 
         static bool IsSupportedLogic(object slotData)
         {
+            return MatchesLogicVersion(slotData, LogicVersion) || MatchesLogicVersion(slotData, LegacyItemNamesLogicVersion);
+        }
+
+        static bool MatchesLogicVersion(object slotData, long version)
+        {
             if (slotData is not IDictionary<string, object> data || !data.TryGetValue("logic_version", out var raw) || raw == null)
                 return false;
             if (raw is long whole)
-                return whole == LogicVersion;
+                return whole == version;
             if (raw is int number)
-                return number == LogicVersion;
+                return number == version;
             if (raw is double precise)
-                return precise == LogicVersion;
+                return precise == version;
             if (raw is JValue token && token.Type == JTokenType.Integer)
-                return token.Value<long>() == LogicVersion;
+                return token.Value<long>() == version;
             return false;
         }
 

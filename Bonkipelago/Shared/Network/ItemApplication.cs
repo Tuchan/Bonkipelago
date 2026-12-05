@@ -39,13 +39,13 @@ namespace Bonkipelago
                 return RunInteractables.UnlockDifficultyKind("Challenge");
             if (apItemName == "Progressive - Fog")
                 return Save.AddFogProgress();
-            if (apItemName == "Starting Slot - Weapon")
+            if (apItemName is ItemNames.WeaponSlot or ItemNames.LegacyWeaponSlot)
             {
                 Save.AddWeaponSlot();
                 SlotUnlocks.RefreshHud();
                 return true;
             }
-            if (apItemName == "Starting Slot - Tome")
+            if (apItemName is ItemNames.TomeSlot or ItemNames.LegacyTomeSlot)
             {
                 Save.AddTomeSlot();
                 SlotUnlocks.RefreshHud();
@@ -77,7 +77,7 @@ namespace Bonkipelago
                 "Character" => Save.UnlockCharacter(ItemNames.Resolve("characters", gameId)),
                 "Skin" => Save.UnlockSkin(ItemNames.Resolve("skins", gameId)),
                 "Progressive Tier" => Save.AddProgressiveTier(gameId),
-                "Starting Slot" => ApplyStartingSlot(gameId),
+                "Starting Item" or "Starting Slot" => ApplyStartingItem(gameId),
                 "Map" => Save.UnlockMap(gameId),
                 "Unlock" => UnlockVisibility(gameId),
                 "Weapon" => Save.UnlockWeapon(ItemNames.Resolve("weapons", gameId)),
@@ -97,7 +97,7 @@ namespace Bonkipelago
             };
         }
 
-        private static bool ApplyStartingSlot(string rarity)
+        private static bool ApplyStartingItem(string rarity)
         {
             if (!Save.AddStartingSlot(rarity))
                 return false;
