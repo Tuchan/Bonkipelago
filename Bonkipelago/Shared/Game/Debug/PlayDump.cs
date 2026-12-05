@@ -481,7 +481,7 @@ namespace Bonkipelago
             return "length " + result.Length + " \"" + text + "\"";
         }
 
-        static string Folder()
+        internal static string Folder()
         {
             return Path.Combine(Application.persistentDataPath, "Bonkipelago", "Debug");
         }
@@ -508,9 +508,10 @@ namespace Bonkipelago
     [HarmonyPatch(typeof(MapSelectionUi), "StartMap")]
     internal static class PlayDumpStartMapPatch
     {
-        public static void Prefix()
+        public static void Prefix(MapSelectionUi __instance)
         {
             PlayDump.Snapshot("map confirm");
+            RunStartupDiagnostics.Begin(__instance);
         }
     }
 

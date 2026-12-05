@@ -22,6 +22,7 @@ namespace Bonkipelago
 
         public static void Update()
         {
+            RunStartupDiagnostics.Tick();
             DeathDiagnostics.Tick();
             PauseMenuWindows.Tick();
             MenuVisibility.Tick();
@@ -46,6 +47,7 @@ namespace Bonkipelago
 
         public static void SceneLoaded(int buildIndex, string sceneName)
         {
+            RunStartupDiagnostics.SceneLoaded(sceneName);
             DeathDiagnostics.Scene("scene loaded", sceneName);
             Rewards.SuspendDelivery();
             Traps.ClearWarp();
