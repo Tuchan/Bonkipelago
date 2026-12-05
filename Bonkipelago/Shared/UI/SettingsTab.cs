@@ -271,6 +271,8 @@ namespace Bonkipelago.UI
                     options: new string[] { "Block", "Allow" },
                     initialIndex: BonkipelagoSettings.AllowSteamAchievements ? 1 : 0,
                     onValueChanged: v => BonkipelagoSettings.SetAllowSteamAchievements(v == 1, true));
+
+                CreateButton(w_settings, targetContent, name: "ExportLogs", label: "Export Logs", onClick: LogExport.Start);
             });
         }
 
