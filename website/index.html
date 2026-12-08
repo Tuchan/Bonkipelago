@@ -839,24 +839,26 @@
             option="goal_stage_mode"
             values="off|overall|per_tier"
             options="Off|Overall|Per tier"
-            hints="Off leaves stage wins out. Overall uses one win count on every tier. Per tier sets Forest 1, 2, and 3, Desert 1, 2, and 3, and Graveyard. 0 means that count is not required."
+            hints="Off leaves stage wins out. Overall uses one win count on each tier. Per tier sets Forest 1, 2, and 3, Desert 1, 2, and 3, and Graveyard. 0 means that count is not required."
             initial-index="0"
             prev-label="Previous stage wins"
             next-label="Next stage wins"
           ></setting-enum>
           <div id="goal-stage-overall" class="run-start-settings goal-single" hidden>
-            <div class="run-start-grid">
+            <div class="goal-sentence">
+              <span>Win each tier at least</span>
               <run-start-count
-                label="Every tier"
+                label="Each tier"
                 color="230, 140, 70"
                 option="goal_stage_wins"
                 value="0"
                 min="0"
                 max="999"
-                dec-label="Remove one win from every tier"
-                inc-label="Add one win to every tier"
-                value-label="Wins on every tier"
+                dec-label="Remove one win from each tier"
+                inc-label="Add one win to each tier"
+                value-label="Wins required on each tier"
               ></run-start-count>
+              <span>times</span>
             </div>
           </div>
           <div id="goal-stage-tiers" class="run-start-settings" hidden>
@@ -953,14 +955,15 @@
             label="Character Wins"
             option="goal_win_mode"
             values="off|every_character|per_character"
-            options="Off|Every character|Per character"
-            hints="Off leaves character wins out. Every character uses one win count for every character. Per character shows a number under each portrait. 0 means that character is not required."
+            options="Off|Each character|Per character"
+            hints="Off leaves character wins out. Each character must reach the same number of wins. Per character shows a number under each portrait. 0 means that character is not required."
             initial-index="0"
             prev-label="Previous character win goal"
             next-label="Next character win goal"
           ></setting-enum>
           <div id="goal-win-global" class="run-start-settings goal-single" hidden>
-            <div class="run-start-grid">
+            <div class="goal-sentence">
+              <span>Each character must win at least</span>
               <run-start-count
                 label="Wins"
                 color="74, 186, 122"
@@ -970,8 +973,9 @@
                 max="999"
                 dec-label="Remove one character win"
                 inc-label="Add one character win"
-                value-label="Wins on every character"
+                value-label="Wins required for each character"
               ></run-start-count>
+              <span>times</span>
             </div>
           </div>
           <goal-character-counts id="goal-win-characters" hidden></goal-character-counts>
@@ -982,14 +986,15 @@
             label="Character Ranks"
             option="goal_level_mode"
             values="off|every_character|per_character"
-            options="Off|Every character|Per character"
-            hints="Off leaves character ranks out. Every character uses one rank for every character. Per character shows a number under each portrait. 0 means that character is not required."
+            options="Off|Each character|Per character"
+            hints="Off leaves character ranks out. Each character must reach the same rank. Per character shows a number under each portrait. 0 means that character is not required."
             initial-index="0"
             prev-label="Previous character rank goal"
             next-label="Next character rank goal"
           ></setting-enum>
           <div id="goal-level-global" class="run-start-settings goal-single" hidden>
-            <div class="run-start-grid">
+            <div class="goal-sentence">
+              <span>Each character must reach rank</span>
               <run-start-count
                 label="Rank"
                 color="140, 110, 220"
@@ -999,7 +1004,7 @@
                 max="999"
                 dec-label="Remove one rank"
                 inc-label="Add one rank"
-                value-label="Rank on every character"
+                value-label="Rank required for each character"
               ></run-start-count>
             </div>
           </div>

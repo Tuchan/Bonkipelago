@@ -100,7 +100,7 @@ Prefer at most **four counters per row**. Reuse `.run-start-settings` and `.run-
 
 On phones, chest spawn/check descriptions use `0.9rem` and their counter titles `0.95rem`. Keep the pair in two columns when the chest container reaches `19rem`, falling back to one column below that. All shared counter groups, including Upgrades, Rewards, rarity counts, slots and Shop, use `0.4rem` row gaps, compact `0.45rem` vertical card padding, and natural-flow `1rem` titles instead of reserved absolute-label space. Centered counter groups use a two-column threshold of `20rem` of container width. Keep this behavior in shared selectors, without per-window opt-in classes. Preserve the minus/value/plus controls and stack when they cannot fit.
 
-Use counters for exact quantities, prices, number of shop checks, slot counts and similar amounts. Do not replace these with sliders just because they have a maximum.
+Use counters for exact quantities, prices, number of shop checks, slot counts and similar amounts. Do not replace these with sliders just because they have a maximum. The single overall Goal counters keep their labels above the stepper within a short sentence; the sentence explains what the number applies to and wraps on narrow screens.
 
 ## 7. Enums, toggles and sliders
 

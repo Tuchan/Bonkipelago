@@ -2466,9 +2466,21 @@
       .goal-block > p {
         margin: 0;
       }
-      .goal-single .run-start-grid {
-        grid-template-columns: minmax(0, 16rem);
+      .goal-sentence {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
         justify-content: center;
+        gap: 0.4rem;
+        padding-block: 0.8rem;
+        text-align: center;
+      }
+      .goal-sentence > run-start-count {
+        flex: 0 0 11rem;
+        padding: 0;
+      }
+      .goal-sentence .run-start-count-label {
+        display: none;
       }
       .goal-tier-grid {
         display: grid;

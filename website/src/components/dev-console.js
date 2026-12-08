@@ -205,17 +205,17 @@ function goalLine(data) {
     ].filter(([, count]) => Number(count) > 0);
     if (tiers.length) parts.push(tiers.map(([name, count]) => `${name} ${count}`).join(", "));
   } else if (!stageOff && Number(data.goal_stage_wins) > 0) {
-    parts.push(`${data.goal_stage_wins} wins on every tier`);
+    parts.push(`${data.goal_stage_wins} wins on each tier`);
   }
   const winsOff = data.goal_win_mode === 2 || data.goal_win_mode === "off";
   const perWins = data.goal_win_mode === 1 || data.goal_win_mode === "per_character";
   if (!winsOff && perWins && anyCount(data.goal_wins)) parts.push("Wins per character");
-  else if (!winsOff && !perWins && Number(data.goal_character_wins) > 0) parts.push(`${data.goal_character_wins} wins on every character`);
+  else if (!winsOff && !perWins && Number(data.goal_character_wins) > 0) parts.push(`${data.goal_character_wins} wins on each character`);
   const levelsOff = data.goal_level_mode === 2 || data.goal_level_mode === "off";
   const perLevels = data.goal_level_mode === 1 || data.goal_level_mode === "per_character";
   if (!levelsOff && perLevels && anyCount(data.goal_levels)) parts.push("Ranks per character");
   else if (!levelsOff && !perLevels && Number(data.goal_character_levels) > 0)
-    parts.push(`Rank ${data.goal_character_levels} on every character`);
+    parts.push(`Rank ${data.goal_character_levels} on each character`);
   return parts.length ? parts.join(". ") + "." : "No goal";
 }
 
