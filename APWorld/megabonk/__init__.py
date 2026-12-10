@@ -1,6 +1,6 @@
 from collections import Counter
 
-from BaseClasses import Item, ItemClassification, Location, Tutorial
+from BaseClasses import Item, ItemClassification, Location, MultiWorld, Tutorial
 from worlds.AutoWorld import WebWorld, World
 
 from .catalog.items import filler_item_names, item_name_to_id, item_table
@@ -9,6 +9,7 @@ from .generation.early import prepareEarly
 from .generation.pool import createItems
 from .generation.regions import createRegions
 from .generation.rules import LOGIC_VERSION, ORDINARY_CHEST_PRICE, applyQuestProgress, setRules
+from .generation.updates import warnAboutApworldUpdate
 from .options import GoalLevelMode, GoalStageMode, GoalTrack, GoalWinMode, MegabonkOptions
 from .placement.report import buildReport, writeReport
 from .placement.rewards import preferRewards
@@ -51,6 +52,10 @@ class MegabonkWorld(World):
 
     def generate_early(self) -> None:
         prepareEarly(self)
+
+    @classmethod
+    def stage_generate_early(cls, multiworld: MultiWorld) -> None:
+        warnAboutApworldUpdate(cls.world_version)
 
     def create_regions(self) -> None:
         createRegions(self, MegabonkLocation)
