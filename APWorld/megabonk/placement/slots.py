@@ -7,7 +7,7 @@ def preferSlotPacing(world):
     multiworld = world.multiworld
     baseline = simulate(multiworld)
     preserve = baseline.reachable
-    allState = multiworld.get_all_state()
+    placementState = baseline.state
     attempts = 0
     accepted = 0
     for itemName, start, cap in (
@@ -50,7 +50,7 @@ def preferSlotPacing(world):
             for candidate in ordered[:32]:
                 if attempts >= 128:
                     break
-                if not candidate.can_fill(allState, source.item, False) or not source.can_fill(allState, candidate.item, False):
+                if not candidate.can_fill(placementState, source.item, False) or not source.can_fill(placementState, candidate.item, False):
                     continue
                 attempts += 1
                 swapItems(source, candidate)

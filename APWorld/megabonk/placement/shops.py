@@ -43,16 +43,16 @@ def preferMiddleShopRewards(world):
     world.random.shuffle(candidates)
     changed = 0
     attempts = 0
-    allState = multiworld.get_all_state()
+    placementState = simulate(multiworld).state
     for shop in shops:
         if shop.locked or shop.item is None or not shop.item.advancement or shop.item.name in SLOT_ITEMS:
             continue
         for candidate in candidates[:32]:
             if attempts >= 128:
                 break
-            if not shop.can_fill(allState, candidate.item, False):
+            if not shop.can_fill(placementState, candidate.item, False):
                 continue
-            if not candidate.can_fill(allState, shop.item, False):
+            if not candidate.can_fill(placementState, shop.item, False):
                 continue
             attempts += 1
             swapItems(shop, candidate)

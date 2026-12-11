@@ -15,7 +15,7 @@ def preferRewards(world):
             quests[entry['location_name']] = questDifficulty(
                 quest, equipment=context, character=entry.get('character'))['score']
     baseline = simulate(multiworld)
-    allState = multiworld.get_all_state()
+    placementState = baseline.state
     ranks = {}
     for wave, sphere in enumerate(baseline.spheres):
         for location in sphere:
@@ -59,7 +59,7 @@ def preferRewards(world):
             rightImportance = itemImportance(right.item, world.player)
             if (rightImportance - leftImportance) * (locationValue(left) - locationValue(right)) <= 0.01:
                 continue
-            if not left.can_fill(allState, right.item, False) or not right.can_fill(allState, left.item, False):
+            if not left.can_fill(placementState, right.item, False) or not right.can_fill(placementState, left.item, False):
                 continue
             attempts += 1
             swapItems(left, right)
