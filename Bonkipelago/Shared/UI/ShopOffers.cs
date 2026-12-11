@@ -1,8 +1,10 @@
 #if MELONLOADER
 using Il2Cpp;
 using Il2CppAssets.Scripts._Data.ShopItems;
+using Il2CppTMPro;
 #else
 using Assets.Scripts._Data.ShopItems;
+using TMPro;
 #endif
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
@@ -35,6 +37,8 @@ namespace Bonkipelago.UI
         static readonly List<Offer> Offers = new();
         static readonly HashSet<long> Bought = new();
         static readonly Color BuyColor = new(0f, 0.74f, 1f, 1f);
+        static readonly Color BoughtNameColor = new Color32(0, 195, 255, 255);
+        const string FooterNamePath = "Footer/Content/NameAndDesc/T_Name";
         static int Baseline;
         static ShopNameMode Names;
 
@@ -110,7 +114,7 @@ namespace Bonkipelago.UI
                     row.gameObject.SetActive(true);
                     changed = true;
                 }
-                Paint(row, offer);
+                Paint(window, row, offer);
             }
 
             for (int i = content.childCount - 1; i >= 0; i--)
@@ -138,14 +142,14 @@ namespace Bonkipelago.UI
 
             window.currentContainer = row;
             var footer = window.shopFooter;
-            var name = Cache.FindChild(footer.transform, "Footer/Content/NameAndDesc/T_Name");
+            var name = Cache.FindChild(footer.transform, FooterNamePath);
             if (name != null)
                 Utils.SetTextAndDisableLocalization(name, Label(offer));
             Utils.SetTextAndDisableLocalization(footer.t_description.transform, Description(offer));
             CopyIcon(row, footer.shopContainer);
             if (footer.shopContainer != null && footer.shopContainer.levelsParent != null)
                 footer.shopContainer.levelsParent.gameObject.SetActive(false);
-            Paint(row, offer);
+            Paint(window, row, offer);
 
             if (IsBought(offer.Id))
             {
@@ -184,7 +188,7 @@ namespace Bonkipelago.UI
             SaveManager.Instance.SaveProgression();
             Bought.Add(offer.Id);
             Network.CompleteLocationId(offer.Id);
-            Paint(row, offer);
+            Paint(window, row, offer);
             if (window.currentContainer == row)
             {
                 window.btnBuy.StopHover();
@@ -211,6 +215,11 @@ namespace Bonkipelago.UI
             SetNamed(row.transform, "BackgroundLocked", false);
             SetNamed(row.transform, "I_Hint", false);
             SetNamed(row.transform, "BackgroundUnlocked", true);
+
+            var levels = row.levelsParent;
+            if (levels != null)
+                for (int i = 1; i < levels.childCount; i++)
+                    levels.GetChild(i).gameObject.SetActive(false);
 
             var button = row.GetComponent<Button>();
             button.onClick = new Button.ButtonClickedEvent();
@@ -282,13 +291,20 @@ namespace Bonkipelago.UI
 
         static string Label(Offer offer)
         {
-            if (RoomRules.IsCheckConfirmed(offer.Id) && !string.IsNullOrEmpty(offer.Item))
-                return offer.Item;
+            var item = VisibleItemName(offer);
+            if (item != null)
+                return item;
             if (RoomRules.Casual && Names == ShopNameMode.Slot && !IsBought(offer.Id))
                 return "???";
-            if (RoomRules.Casual && Names == ShopNameMode.Both && !string.IsNullOrEmpty(offer.Item))
-                return offer.Item;
             return offer.Name;
+        }
+
+        static string VisibleItemName(Offer offer)
+        {
+            if (!string.IsNullOrEmpty(offer.Item)
+                && (RoomRules.IsCheckConfirmed(offer.Id) || (RoomRules.Casual && Names == ShopNameMode.Both)))
+                return offer.Item;
+            return null;
         }
 
         static string Description(Offer offer)
@@ -340,21 +356,80 @@ namespace Bonkipelago.UI
             return SessionCache.Characters;
         }
 
-        static void Paint(ShopContainer row, Offer offer)
+        static void Paint(ShopWindow window, ShopContainer row, Offer offer)
         {
-            if (row.levelsParent == null || row.levelsParent.childCount == 0)
+            var levels = row.levelsParent;
+            if (levels == null || levels.childCount == 0)
                 return;
-            var parent = row.levelsParent;
+
+            var itemName = BonkipelagoSettings.ShowShopItemNames ? VisibleItemName(offer) : null;
             var filled = IsBought(offer.Id);
-            parent.gameObject.SetActive(true);
-            for (int i = 0; i < parent.childCount; i++)
+            levels.gameObject.SetActive(true);
+            var square = levels.GetChild(0);
+            square.gameObject.SetActive(itemName == null);
+            if (itemName == null && square.childCount > 0)
+                square.GetChild(0).gameObject.SetActive(filled);
+            PaintItemName(window, row, itemName, filled);
+        }
+
+        static void PaintItemName(ShopWindow window, ShopContainer row, string itemName, bool filled)
+        {
+            const string labelName = "T_ShopItemName";
+            const float extraBarHeight = 20f;
+            var levels = row.levelsParent;
+            var label = levels.Find(labelName)?.GetComponent<TextMeshProUGUI>();
+            var show = itemName != null;
+            if (label == null)
             {
-                var square = parent.GetChild(i);
-                var show = i == 0;
-                square.gameObject.SetActive(show);
-                if (show && square.childCount > 0)
-                    square.GetChild(0).gameObject.SetActive(filled);
+                if (!show)
+                    return;
+
+                var go = new GameObject(labelName);
+                go.SetActive(false);
+                go.transform.SetParent(levels, false);
+                var rect = go.AddComponent<RectTransform>();
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = new Vector2(8f, 4f);
+                rect.offsetMax = new Vector2(-8f, -4f);
+                go.AddComponent<LayoutElement>().ignoreLayout = true;
+
+                label = go.AddComponent<TextMeshProUGUI>();
+                var title = Cache.FindChild(window.shopFooter.transform, FooterNamePath)?.GetComponent<TextMeshProUGUI>();
+                if (title != null)
+                {
+                    label.font = title.font;
+                    label.fontSharedMaterial = title.fontSharedMaterial;
+                }
+                label.alignment = TextAlignmentOptions.Center;
+                label.enableAutoSizing = true;
+                label.fontSizeMin = 16f;
+                label.fontSizeMax = 30f;
+                label.enableWordWrapping = true;
+                label.overflowMode = TextOverflowModes.Ellipsis;
+                label.raycastTarget = false;
+                label.richText = false;
             }
+
+            var text = itemName ?? "";
+            if (label.text != text)
+                label.text = text;
+            var color = filled ? BoughtNameColor : Color.white;
+            if (label.color != color)
+                label.color = color;
+            if (label.gameObject.activeSelf == show)
+                return;
+
+            var direction = show ? 1f : -1f;
+            var bar = levels.GetComponent<RectTransform>();
+            bar.sizeDelta += new Vector2(0f, extraBarHeight * direction);
+            var icon = row.transform.Find("Icon")?.GetComponent<RectTransform>();
+            if (icon != null)
+            {
+                icon.offsetMin += new Vector2(extraBarHeight / 2f, extraBarHeight) * direction;
+                icon.offsetMax -= new Vector2(extraBarHeight / 2f, 0f) * direction;
+            }
+            label.gameObject.SetActive(show);
         }
 
         static ShopNameMode NamesMode(JToken token)

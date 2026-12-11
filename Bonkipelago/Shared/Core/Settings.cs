@@ -27,6 +27,7 @@ namespace Bonkipelago
         public float LogOpacity { get; set; } = 0.66f;
         public bool StreamerModeEnabled { get; set; } = false;
         public bool ShowItemDescriptions { get; set; } = false;
+        public bool ShowShopItemNames { get; set; } = true;
         public bool ItemPopupSoundEnabled { get; set; } = true;
         public PopupCorner ItemPopupCorner { get; set; } = PopupCorner.BottomRight;
         public float ItemPopupFade { get; set; } = 0.5f;
@@ -96,6 +97,14 @@ namespace Bonkipelago
                 Save();
             else
                 ScheduleSave();
+        }
+
+        public static bool ShowShopItemNames => _data.ShowShopItemNames;
+
+        public static void SetShowShopItemNames(bool value)
+        {
+            _data.ShowShopItemNames = value;
+            Save();
         }
 
         public static bool ItemPopupSoundEnabled
