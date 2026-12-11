@@ -165,6 +165,14 @@ class MegabonkWorld(World):
             "succ_shrine",
             "traps_enabled",
             "traps",
+            "reward_gold_amount",
+            "reward_gold_variance",
+            "reward_silver_amount",
+            "reward_silver_variance",
+            "reward_gold_mode",
+            "reward_gold_percent",
+            "reward_silver_mode",
+            "reward_silver_percent",
             "death_link_deaths",
             "death_link_message",
             "death_link_reset_on_receive",
@@ -235,7 +243,7 @@ class MegabonkWorld(World):
         ):
             return True
         win_mode = self.options.goal_win_mode.value
-        if win_mode == GoalWinMode.option_every_character:
+        if win_mode == GoalWinMode.option_each_character:
             if int(self.options.goal_character_wins.value) > 0:
                 return True
         elif win_mode == GoalWinMode.option_per_character and any(
@@ -243,7 +251,7 @@ class MegabonkWorld(World):
         ):
             return True
         level_mode = self.options.goal_level_mode.value
-        if level_mode == GoalLevelMode.option_every_character:
+        if level_mode == GoalLevelMode.option_each_character:
             if int(self.options.goal_character_levels.value) > 0:
                 return True
         elif level_mode == GoalLevelMode.option_per_character and any(

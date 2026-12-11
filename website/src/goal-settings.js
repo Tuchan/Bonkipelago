@@ -49,11 +49,11 @@ function hasGoal() {
   if (stage === "per_tier" && TIER_COUNTS.some(positive)) return true;
 
   const wins = selected(document.querySelector("#goal-win-mode"));
-  if (wins === "every_character" && positive("goal_character_wins")) return true;
+  if (wins === "each_character" && positive("goal_character_wins")) return true;
   if (wins === "per_character" && anyCharacterCount("goal-win-characters")) return true;
 
   const levels = selected(document.querySelector("#goal-level-mode"));
-  if (levels === "every_character" && positive("goal_character_levels")) return true;
+  if (levels === "each_character" && positive("goal_character_levels")) return true;
   if (levels === "per_character" && anyCharacterCount("goal-level-characters")) return true;
 
   return false;
@@ -70,11 +70,11 @@ export function syncGoal() {
   show("goal-stage-tiers", stage === "per_tier");
 
   const wins = selected(document.querySelector("#goal-win-mode"));
-  show("goal-win-global", wins === "every_character");
+  show("goal-win-global", wins === "each_character");
   show("goal-win-characters", wins === "per_character");
 
   const levels = selected(document.querySelector("#goal-level-mode"));
-  show("goal-level-global", levels === "every_character");
+  show("goal-level-global", levels === "each_character");
   show("goal-level-characters", levels === "per_character");
 
   const characters = selected(document.querySelector("#goal-characters"));

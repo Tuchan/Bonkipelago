@@ -27,9 +27,9 @@ class TestCatalog(unittest.TestCase):
         counts = multiworld.worlds[1].fill_slot_data()["unlock_item_counts"]
         self.assertEqual(counts["Progressive Tier - Forest"], 3)
         self.assertEqual(counts["Starting Item - Rare"], 3)
-        self.assertEqual(counts["Filler - Chest"], 3)
-        self.assertEqual(counts["Filler - Moai"], 4)
-        self.assertEqual(counts["Filler - Shrine"], 2)
+        self.assertEqual(counts["Filler - Chest"], 2)
+        self.assertEqual(counts["Filler - Moai"], 3)
+        self.assertEqual(counts["Filler - Shrine"], 1)
         self.assertEqual(counts["Powerup - Health"], 1)
         self.assertEqual(counts["Shrine Upgrade - Max HP"], 1)
         self.assertEqual(counts["Microwave - Common"], 1)
@@ -40,9 +40,9 @@ class TestCatalog(unittest.TestCase):
     def test_renamed_starting_items_keep_their_ids_and_classification(self):
         for offset, rarity in enumerate(("Common", "Rare", "Epic", "Legendary")):
             self.assertEqual(item_table[f"Starting Item - {rarity}"], {
-                "id": 73648392 + offset, "classification": ItemClassification.useful,
+                "id": 73648390 + offset, "classification": ItemClassification.useful,
             })
-        for name, item_id in (("Shop - Weapon Slot", 73648398), ("Shop - Tome Slot", 73648399)):
+        for name, item_id in (("Shop - Weapon Slot", 73648396), ("Shop - Tome Slot", 73648397)):
             self.assertEqual(item_table[name], {"id": item_id, "classification": ItemClassification.progression})
         self.assertNotIn("Shop - Weapon Slots", item_table)
         self.assertNotIn("Shop - Tome Slots", item_table)

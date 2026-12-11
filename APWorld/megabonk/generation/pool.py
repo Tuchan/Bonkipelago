@@ -19,8 +19,10 @@ from ..catalog.items import (
     PROGRESSIVE_TOME_SLOT,
     PROGRESSIVE_WEAPON_SLOT,
     REWARD_CHEST,
+    REWARD_GOLD,
     REWARD_MOAI,
     REWARD_SHRINE,
+    REWARD_SILVER,
     SHADY_COLOR_NAMES,
     SHADY_UNLOCK,
     SHOP_ARCHIPELAGO_CHEST,
@@ -30,6 +32,7 @@ from ..catalog.items import (
     UNLOCK_FOG,
     filler_item_names,
     item_table,
+    rewardNames,
 )
 from ..catalog.load import MAP_UNLOCKS, PROGRESSIVE_TIERS, STARTING_MAP, TRAP_SPECS
 from ..catalog.names import mapItem, progressiveTierItem, startingItem, trapItem
@@ -211,6 +214,8 @@ def configuredRewards(world) -> list[str]:
         (world.options.reward_chest, REWARD_CHEST),
         (world.options.reward_moai, REWARD_MOAI),
         (world.options.reward_shrine, REWARD_SHRINE),
+        (world.options.reward_gold, REWARD_GOLD),
+        (world.options.reward_silver, REWARD_SILVER),
     ):
         names.extend([name] * int(option.value))
     return names
@@ -243,6 +248,7 @@ def deferredItemNames() -> set[str]:
         CRYPT_UNLOCK,
         POT_UNLOCK,
         DIFFICULTY_UNLOCK,
+        *rewardNames,
     ))
     names.update(POWERUP_ITEM_NAMES.values())
     names.update(SHRINE_STAT_NAMES)

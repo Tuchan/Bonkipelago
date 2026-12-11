@@ -272,49 +272,6 @@
           </div>
         </div>
         <div class="bonk-setting-stack">
-          <text-header text="Rewards"></text-header>
-          <p>
-            Filler items that instantly open a free Chest, Moai, or Shrine reward window during a run. Set the maximum number of each that can be used as filler. 0 excludes that reward.
-          </p>
-          <div class="run-start-settings">
-            <div class="run-start-grid centered-counter-grid">
-              <run-start-count
-                label="Free Chest"
-                color="230, 170, 74"
-                option="reward_chest"
-                value="0"
-                min="0"
-                max="500"
-                dec-label="Remove one free chest"
-                inc-label="Add one free chest"
-                value-label="How many free chests"
-              ></run-start-count>
-              <run-start-count
-                label="Free Moai"
-                color="196, 168, 120"
-                option="reward_moai"
-                value="0"
-                min="0"
-                max="500"
-                dec-label="Remove one Moai reward"
-                inc-label="Add one Moai reward"
-                value-label="How many Moai rewards"
-              ></run-start-count>
-              <run-start-count
-                label="Free Shrine"
-                color="90, 196, 186"
-                option="reward_shrine"
-                value="0"
-                min="0"
-                max="500"
-                dec-label="Remove one shrine reward"
-                inc-label="Add one shrine reward"
-                value-label="How many shrine rewards"
-              ></run-start-count>
-            </div>
-          </div>
-        </div>
-        <div class="bonk-setting-stack">
           <text-header text="Powerups"></text-header>
           <p>
             Selected powerups become Archipelago items. If you don't want to turn a specific powerup into an item and want to make them drop normally, leave it unselected.
@@ -672,6 +629,10 @@
         </p>
         <trap-settings></trap-settings>
       </bonk-window>
+      <bonk-window heading="FILLER">
+        <p>Choose rewards to add to the item pool. Select a reward to set its count. For gold and silver, choose a fixed amount with variance, or a percentage of the current chest price. Gold uses the normal chest price; silver uses the Archipelago chest price. Fixed silver is given immediately; chest-price rewards wait for a run.</p>
+        <filler-settings></filler-settings>
+      </bonk-window>
       <bonk-window heading="DEATH LINK">
         <p>
           Die together. Amnesty is how many deaths you get before one is sent
@@ -954,7 +915,7 @@
             id="goal-win-mode"
             label="Character Wins"
             option="goal_win_mode"
-            values="off|every_character|per_character"
+            values="off|each_character|per_character"
             options="Off|Each character|Per character"
             hints="Off leaves character wins out. Each character must reach the same number of wins. Per character shows a number under each portrait. 0 means that character is not required."
             initial-index="0"
@@ -985,7 +946,7 @@
             id="goal-level-mode"
             label="Character Ranks"
             option="goal_level_mode"
-            values="off|every_character|per_character"
+            values="off|each_character|per_character"
             options="Off|Each character|Per character"
             hints="Off leaves character ranks out. Each character must reach the same rank. Per character shows a number under each portrait. 0 means that character is not required."
             initial-index="0"

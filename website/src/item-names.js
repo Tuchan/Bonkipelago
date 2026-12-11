@@ -78,7 +78,7 @@ function collect() {
     "Unlock - Greed Shrine",
     "Unlock - Boss Curse Shrine",
     "Unlock - Challenge Shrine",
-    ...named("Filler", ["Chest", "Moai", "Shrine"]),
+    ...named("Filler", ["Chest", "Moai", "Shrine", "Gold", "Silver"]),
     ...named("Trap", TRAPS),
   ];
   return [...new Set(names)].sort((a, b) => a.localeCompare(b));

@@ -50,9 +50,6 @@ for hat in HATS:
 
 item_table: dict[str, dict] = {}
 for offset, name in enumerate(UNIQUE_ITEM_NAMES):
-    # Keep retired shop entries in the ID sequence for older worlds.
-    if PROGRESSIVE_COUNTS.get(name) == 0:
-        continue
     if name in _progression:
         classification = ItemClassification.progression
     elif name in _useful:
@@ -230,7 +227,9 @@ for offset, name in enumerate(DIFFICULTY_TYPE_NAMES):
 REWARD_CHEST = "Filler - Chest"
 REWARD_MOAI = "Filler - Moai"
 REWARD_SHRINE = "Filler - Shrine"
-rewardNames = (REWARD_CHEST, REWARD_MOAI, REWARD_SHRINE)
+REWARD_GOLD = "Filler - Gold"
+REWARD_SILVER = "Filler - Silver"
+rewardNames = (REWARD_CHEST, REWARD_MOAI, REWARD_SHRINE, REWARD_GOLD, REWARD_SILVER)
 rewardBase = difficultyBase + len(DIFFICULTY_TYPE_NAMES)
 for offset, name in enumerate(rewardNames):
     item_table[name] = {

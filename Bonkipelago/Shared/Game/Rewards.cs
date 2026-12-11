@@ -2,6 +2,7 @@
 using Il2Cpp;
 using Il2CppAssets.Scripts.Actors.Player;
 using Il2CppAssets.Scripts.Inventory__Items__Pickups;
+using Il2CppAssets.Scripts.Inventory__Items__Pickups.GoldAndMoney;
 using Il2CppAssets.Scripts.Inventory__Items__Pickups.Interactables;
 using Il2CppAssets.Scripts.Inventory__Items__Pickups.Items;
 using Il2CppAssets.Scripts.UI.InGame.Levelup;
@@ -10,6 +11,7 @@ using Il2CppAssets.Scripts.Utility;
 #else
 using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups;
+using Assets.Scripts.Inventory__Items__Pickups.GoldAndMoney;
 using Assets.Scripts.Inventory__Items__Pickups.Interactables;
 using Assets.Scripts.Inventory__Items__Pickups.Items;
 using Assets.Scripts.UI.InGame.Levelup;
@@ -32,10 +34,36 @@ namespace Bonkipelago
         static bool _openingFillerChest;
         static bool _activeFillerChest;
         static string _activeFiller;
+        static int _goldAmount = 200;
+        static int _goldVariance;
+        static int _silverAmount = 20;
+        static int _silverVariance;
+        static int _goldMode;
+        static int _goldPercent = 100;
+        static int _silverMode;
+        static int _silverPercent = 100;
 
         static ChargeShrine _rewardShrine;
         static PauseUi _pause;
         internal static bool MapReady { get; set; }
+
+        internal static void Configure(JToken slot)
+        {
+            _goldAmount = Number(slot, "reward_gold_amount", 200);
+            _goldVariance = Number(slot, "reward_gold_variance", 0);
+            _silverAmount = Number(slot, "reward_silver_amount", 20);
+            _silverVariance = Number(slot, "reward_silver_variance", 0);
+            _goldMode = Number(slot, "reward_gold_mode", 0);
+            _goldPercent = Number(slot, "reward_gold_percent", 100);
+            _silverMode = Number(slot, "reward_silver_mode", 0);
+            _silverPercent = Number(slot, "reward_silver_percent", 100);
+        }
+
+        static int Number(JToken slot, string key, int fallback)
+        {
+            return int.TryParse(slot?[key]?.ToString(), out var value)
+                ? Mathf.Clamp(value, 0, 99999) : fallback;
+        }
 
         internal static void SuspendDelivery()
         {
@@ -72,8 +100,31 @@ namespace Bonkipelago
                 _laterNoticeShown = false;
                 return;
             }
+            if (Waiting.Contains("Silver") && (_silverMode == 0 || InRun())
+                && SaveManager.Instance != null && SaveManager.Instance.progression != null)
+            {
+                var amount = _silverMode == 0 ? Roll(_silverAmount, _silverVariance)
+                    : PercentOf(ArchipelagoChests.NextPrice(), _silverPercent);
+                SaveManager.Instance.progression.AddSilver(amount);
+                SaveManager.Instance.SaveProgression();
+                Utils.ShowScore("<b><color=#c0c9d2>+" + amount + "</color></b>", "Silver");
+                Waiting.Remove("Silver");
+                Traps.StoreIndex();
+                return;
+            }
             if (!InRun() || IsBlockingUiOpen() || _activeFiller != null)
                 return;
+
+            if (Waiting.Contains("Gold"))
+            {
+                var amount = _goldMode == 0 ? Roll(_goldAmount, _goldVariance)
+                    : PercentOf(MoneyUtility.GetChestPrice(), _goldPercent);
+                MyPlayer.Instance.inventory.ChangeGold(amount);
+                Utils.ShowScore("<b><color=#e6c14a>+" + amount + "</color></b>", "Gold");
+                Waiting.Remove("Gold");
+                Traps.StoreIndex();
+                return;
+            }
 
             var hasItems = ArchipelagoChests.HasRollableItem();
             if (hasItems)
@@ -98,7 +149,17 @@ namespace Bonkipelago
 
         static bool Known(string kind)
         {
-            return NeedsItems(kind) || kind == "Shrine";
+            return NeedsItems(kind) || kind == "Shrine" || kind == "Gold" || kind == "Silver";
+        }
+
+        static int Roll(int amount, int variance)
+        {
+            return Mathf.Max(0, amount + UnityEngine.Random.Range(-variance, variance + 1));
+        }
+
+        static int PercentOf(int price, int percent)
+        {
+            return (int)System.Math.Min(int.MaxValue, System.Math.Floor((double)price * percent / 100 + 0.5));
         }
 
         static bool NeedsItems(string kind)
@@ -110,7 +171,7 @@ namespace Bonkipelago
         {
             if (NeedsItems(kind))
                 return hasItems;
-            return !Shrines.IsFilteringOffers() || Shrines.HasStat();
+            return kind == "Shrine" && (!Shrines.IsFilteringOffers() || Shrines.HasStat());
         }
 
         static void Open(string kind)

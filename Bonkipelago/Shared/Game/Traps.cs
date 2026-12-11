@@ -120,6 +120,7 @@ namespace Bonkipelago
             JToken token = slotData as JToken;
             if (token == null && slotData != null)
                 token = JToken.FromObject(slotData);
+            Rewards.Configure(token);
             if (token is JObject slot && slot["traps"] is JObject traps)
             {
                 foreach (var pair in traps.Properties())

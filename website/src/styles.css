@@ -2027,6 +2027,16 @@
         align-items: center;
         gap: 0.45rem;
       }
+      filler-settings .starting-count {
+        width: 5rem;
+      }
+      .trap-field select {
+        padding: 0.4rem 0.65rem;
+        border: 2px solid #73877a;
+        background: #24302a;
+        color: #e8e8e0;
+        font: inherit;
+      }
       .trap-slider {
         display: inline-flex;
         align-items: center;
@@ -2423,6 +2433,10 @@
         object-fit: contain;
         pointer-events: none;
         image-rendering: pixelated;
+      }
+      filler-settings .starting-pick:is([data-trap="gold"], [data-trap="silver"]) img {
+        width: 60%;
+        height: 60%;
       }
       .starting-pick-frame {
         position: absolute;
@@ -3306,7 +3320,6 @@ button.bonk-toggle-control:active {
   margin-left: auto;
 }
 
-/* Shared mobile sheet for Filters and icon pickers. */
 @media (max-width: 720px) {
   body:has(.mobile-fullscreen:not([hidden])) { overflow: hidden; }
   .quest-row .dropdown.is-open:has(> .mobile-fullscreen),
@@ -3396,7 +3409,6 @@ button:focus-visible, [role="button"]:focus-visible, [role="option"]:focus-visib
   .quest-row .quest-filter-scroll { min-height: 0; }
 }
 
-/* Phone typography: compact reading text without shrinking touch controls. */
 @media (max-width: 720px) {
   bonk-window p:not(.blue-header),
   .starting-note, .starting-warning,
@@ -3485,7 +3497,6 @@ button:focus-visible, [role="button"]:focus-visible, [role="option"]:focus-visib
   }
 }
 
-/* Compact phone counter groups retain full controls and natural label height. */
 @media (max-width: 720px) {
   .chest-count-columns { gap: 0.6rem; }
   .chest-count-column { gap: 0.35rem; }
@@ -3520,7 +3531,6 @@ button:focus-visible, [role="button"]:focus-visible, [role="option"]:focus-visib
   }
 }
 
-/* Help is discoverable without turning the badge into a separate control. */
 .has-hint { cursor: help; }
 .has-hint > .hint-badge {
   display: inline-flex;

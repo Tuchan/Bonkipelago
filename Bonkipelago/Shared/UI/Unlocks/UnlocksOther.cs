@@ -62,8 +62,7 @@ namespace Bonkipelago.UI
             {
                 Name = name;
                 Total = total;
-                _lockedUntilReceived = name is not ("Progressive - Fog" or ItemNames.WeaponSlot or ItemNames.TomeSlot
-                        or ItemNames.LegacyWeaponSlot or ItemNames.LegacyTomeSlot)
+                _lockedUntilReceived = name is not ("Progressive - Fog" or ItemNames.WeaponSlot or ItemNames.TomeSlot)
                     && !name.StartsWith("Filler - ", StringComparison.Ordinal)
                     && !name.StartsWith("Trap - ", StringComparison.Ordinal);
             }
@@ -351,7 +350,7 @@ namespace Bonkipelago.UI
             if (_loadCatalog)
             {
                 _loadCatalog = false;
-                foreach (var section in UnlockItemCatalog.Read(_login.SlotData, Network.UsesLegacyItemNames, _showSkins))
+                foreach (var section in UnlockItemCatalog.Read(_login.SlotData, _showSkins))
                 {
                     _sections.Add((CreateHeader(section.Title), section.Items.Count));
                     foreach (var item in section.Items)
