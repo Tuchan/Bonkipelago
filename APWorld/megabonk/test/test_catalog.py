@@ -40,9 +40,9 @@ class TestCatalog(unittest.TestCase):
     def test_renamed_starting_items_keep_their_ids_and_classification(self):
         for offset, rarity in enumerate(("Common", "Rare", "Epic", "Legendary")):
             self.assertEqual(item_table[f"Starting Item - {rarity}"], {
-                "id": 73648390 + offset, "classification": ItemClassification.useful,
+                "id": 73648391 + offset, "classification": ItemClassification.useful,
             })
-        for name, item_id in (("Shop - Weapon Slot", 73648396), ("Shop - Tome Slot", 73648397)):
+        for name, item_id in (("Shop - Weapon Slot", 73648397), ("Shop - Tome Slot", 73648398)):
             self.assertEqual(item_table[name], {"id": item_id, "classification": ItemClassification.progression})
         self.assertNotIn("Shop - Weapon Slots", item_table)
         self.assertNotIn("Shop - Tome Slots", item_table)

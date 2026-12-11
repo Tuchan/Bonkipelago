@@ -17,6 +17,7 @@ const TRAP_LABELS = {
   remove_item: "Remove Item",
   map_fog: "Map Fog",
   boss_curse: "Boss Curse",
+  chest_price_increase: "Chest Price Increase",
 };
 
 function counter(option, fallback, min, max) {

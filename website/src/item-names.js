@@ -15,6 +15,7 @@ const TRAPS = [
   "Remove Item",
   "Map Fog",
   "Boss Curse",
+  "Chest Price Increase",
 ];
 
 export const STARTING_ITEM_RARITIES = ["Common", "Rare", "Epic", "Legendary"];

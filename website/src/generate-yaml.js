@@ -220,16 +220,17 @@ function trapYaml() {
   const el = document.querySelector("trap-settings");
   const pick = el ? el.selection() : { enabled: false, traps: [] };
   const lines = [`  traps_enabled: ${pick.enabled ? "true" : "false"}`, "  traps:"];
-  if (!pick.traps.length) {
-    lines[1] = "  traps: {}";
-    return `${lines.join("\n")}\n`;
-  }
   for (const trap of pick.traps) {
-    lines.push(`    ${trap.id}:`, `      enabled: ${trap.on ? "true" : "false"}`, `      count: ${trap.count}`);
-    for (const [key, value] of Object.entries(trap.fields)) {
+    const fields = Object.entries(trap.fields);
+    if (!trap.on && !fields.length) continue;
+    lines.push(`    ${trap.id}:`);
+    if (fields.length) lines.push(`      enabled: ${trap.on ? "true" : "false"}`);
+    lines.push(`      count: ${trap.count}`);
+    for (const [key, value] of fields) {
       lines.push(`      ${key}: ${value}`);
     }
   }
+  if (lines.length === 2) lines[1] = "  traps: {}";
   return `${lines.join("\n")}\n`;
 }
 

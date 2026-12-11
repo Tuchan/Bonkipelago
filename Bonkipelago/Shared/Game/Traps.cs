@@ -6,6 +6,7 @@ using Il2CppAssets.Scripts.Actors.Player;
 using Il2CppAssets.Scripts.Game.Spawning;
 using Il2CppAssets.Scripts.Game.Spawning.New;
 using Il2CppAssets.Scripts.Game.Spawning.New.Timelines;
+using Il2CppAssets.Scripts.Inventory__Items__Pickups.GoldAndMoney;
 using Il2CppAssets.Scripts.Inventory__Items__Pickups.Items;
 using Il2CppAssets.Scripts.Inventory__Items__Pickups.Stats;
 using Il2CppAssets.Scripts.Managers;
@@ -20,6 +21,7 @@ using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Game.Spawning;
 using Assets.Scripts.Game.Spawning.New;
 using Assets.Scripts.Game.Spawning.New.Timelines;
+using Assets.Scripts.Inventory__Items__Pickups.GoldAndMoney;
 using Assets.Scripts.Inventory__Items__Pickups.Items;
 using Assets.Scripts.Inventory__Items__Pickups.Stats;
 using Assets.Scripts.Managers;
@@ -77,6 +79,7 @@ namespace Bonkipelago
             ["Remove Item"] = "remove_item",
             ["Map Fog"] = "map_fog",
             ["Boss Curse"] = "boss_curse",
+            ["Chest Price Increase"] = "chest_price_increase",
         };
 
         static readonly Dictionary<string, Setting> _settings = new();
@@ -322,7 +325,7 @@ namespace Bonkipelago
         static void Apply(string id, Setting setting)
         {
             var inventory = GameManager.Instance != null ? GameManager.Instance.GetPlayerInventory() : null;
-            if (inventory == null)
+            if (inventory == null || (id == "chest_price_increase" && Rewards.IsBlockingUiOpen()))
             {
                 _queued.Add(id);
                 return;
@@ -393,6 +396,13 @@ namespace Bonkipelago
                     AddBossCurses(setting.Curses);
                     ShowTrapScore("+" + setting.Curses, "Boss Curse");
                     break;
+                case "chest_price_increase":
+                {
+                    var price = MoneyUtility.GetChestPrice();
+                    MoneyUtility.IncreaseChestPrice();
+                    ShowTrapScore("+" + (MoneyUtility.GetChestPrice() - price), "Chest Price");
+                    break;
+                }
             }
         }
 
@@ -993,6 +1003,8 @@ namespace Bonkipelago
                     return "See " + setting.Vision + " for " + setting.Duration + "s";
                 case "boss_curse":
                     return setting.Curses == 1 ? "Boss Curse" : setting.Curses + " boss curses";
+                case "chest_price_increase":
+                    return "Gold chest price rises one step";
                 default:
                     return "Trap";
             }

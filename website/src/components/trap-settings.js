@@ -80,6 +80,12 @@ const TRAPS = [
     label: "Boss Curse",
     fields: [{ key: "curses", label: "Curses", mild: 1, min: 1, max: 10 }],
   },
+  {
+    id: "chest_price_increase",
+    label: "Chest Price Increase",
+    icon: "assets/fillers/chest.png",
+    fields: [],
+  },
 ];
 
 function trapIcon(trap) {

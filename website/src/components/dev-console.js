@@ -67,6 +67,7 @@ const TRAPS = [
     ],
   },
   { id: "boss_curse", label: "Boss Curse", fields: [{ key: "curses", label: "Curses" }] },
+  { id: "chest_price_increase", label: "Chest Price Increase", icon: "assets/fillers/chest.png", fields: [] },
 ];
 
 function loadForm() {
@@ -116,7 +117,7 @@ function trapSpec(name) {
 
 function trapNote(name, traps) {
   const spec = trapSpec(name);
-  if (!spec) return "";
+  if (!spec?.fields.length) return "";
   const setting = traps?.[spec.id];
   if (!setting || typeof setting !== "object") return "No settings in this seed";
   return spec.fields
