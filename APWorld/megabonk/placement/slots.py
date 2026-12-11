@@ -5,16 +5,15 @@ from .simulation import allGoalsMet, checkRanks, simulate
 
 def preferSlotPacing(world):
     multiworld = world.multiworld
-    baseline = simulate(multiworld)
-    preserve = baseline.reachable
-    placementState = baseline.state
+    result = simulate(multiworld)
+    preserve = result.reachable
+    placementState = result.state
     attempts = 0
     accepted = 0
     for itemName, start, cap in (
         (PROGRESSIVE_WEAPON_SLOT, world.weaponSlotStart, world.weaponSlotMax),
         (PROGRESSIVE_TOME_SLOT, world.tomeSlotStart, world.tomeSlotMax),
     ):
-        result = simulate(multiworld)
         schedule = acquisitionSchedule(world, result, itemName, start, cap)
         score = 0
         for entry in schedule:

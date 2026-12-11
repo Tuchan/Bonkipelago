@@ -4,6 +4,9 @@ from .difficulty import equipmentContext, questDifficulty
 from .shops import swapItems
 from .simulation import allGoalsMet, simulate
 
+MAX_REWARD_SWAP_ATTEMPTS = 32
+
+
 def preferRewards(world):
     multiworld = world.multiworld
     context = equipmentContext(world)
@@ -53,7 +56,7 @@ def preferRewards(world):
     accepted = 0
     for index, left in enumerate(locations):
         for right in locations[index + 1:index + 33]:
-            if attempts >= 128:
+            if attempts >= MAX_REWARD_SWAP_ATTEMPTS:
                 break
             leftImportance = itemImportance(left.item, world.player)
             rightImportance = itemImportance(right.item, world.player)
@@ -74,7 +77,7 @@ def preferRewards(world):
                 baseline = proposal
             else:
                 swapItems(left, right)
-        if attempts >= 128:
+        if attempts >= MAX_REWARD_SWAP_ATTEMPTS:
             break
     world.rewardPacingStats = dict(attempts=attempts, accepted=accepted, preference=world.options.reward_preference.current_key)
 

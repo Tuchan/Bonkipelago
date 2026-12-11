@@ -11,10 +11,8 @@ def preferMiddleShopRewards(world):
     if not shops:
         return
     shopSet = set(shops)
-    spheres = reachableSpheres(multiworld)
-    originallyReachable = set()
-    for sphere in spheres:
-        originallyReachable.update(sphere)
+    baseline = simulate(multiworld)
+    originallyReachable = baseline.reachable
     localChecks = set()
     for location in originallyReachable:
         if location.player == world.player and location not in shopSet:
@@ -23,7 +21,7 @@ def preferMiddleShopRewards(world):
         return
     ranks = {}
     count = 0
-    for sphere in spheres:
+    for sphere in baseline.spheres:
         checks = sphere & localChecks
         midpoint = (count + len(checks) / 2) / len(localChecks)
         for location in checks:
@@ -43,7 +41,7 @@ def preferMiddleShopRewards(world):
     world.random.shuffle(candidates)
     changed = 0
     attempts = 0
-    placementState = simulate(multiworld).state
+    placementState = baseline.state
     for shop in shops:
         if shop.locked or shop.item is None or not shop.item.advancement or shop.item.name in SLOT_ITEMS:
             continue
@@ -57,10 +55,8 @@ def preferMiddleShopRewards(world):
             attempts += 1
             swapItems(shop, candidate)
             try:
-                reachable = set()
-                for sphere in reachableSpheres(multiworld):
-                    reachable.update(sphere)
-                valid = originallyReachable <= reachable and allGoalsMet(multiworld, simulate(multiworld))
+                proposal = simulate(multiworld)
+                valid = originallyReachable <= proposal.reachable and allGoalsMet(multiworld, proposal)
             except Exception:
                 swapItems(shop, candidate)
                 raise
