@@ -27,6 +27,7 @@ namespace Bonkipelago
         private static float _nextCheckAt;
         private const float CheckCooldown = 10f;
         private const string ReleasesUrl = "https://api.github.com/repos/Tuchan/Bonkipelago/releases";
+        private const string ThunderstorePackageUrl = "https://thunderstore.io/api/experimental/package/Tuchan/Bonkipelago/";
         private const string VersionsUrl = "https://bonkipelago.tuchan.fun/versions.json";
 
         private sealed class RequestHandle : IDisposable
@@ -115,6 +116,16 @@ namespace Bonkipelago
                     }
                 }
 
+                if (Loader.UpdatesViaModManager)
+                {
+                    using var packageHandle = new RequestHandle(ThunderstorePackageUrl);
+                    var package = packageHandle.Request;
+                    package.SendWebRequest();
+                    while (!package.isDone) yield return null;
+                    ShowThunderstoreUpdateStatus(package, manual);
+                    yield break;
+                }
+
                 var releases = new System.Collections.Generic.List<JObject>();
                 for (var page = 1; ; page++)
                 {
@@ -155,6 +166,34 @@ namespace Bonkipelago
                     "Yes", Color.green, () => StartDownloadAndInstall(release), "No", Color.red, () => { });
             }
             finally { checking = false; }
+        }
+
+        private static void ShowThunderstoreUpdateStatus(UnityWebRequest request, bool manual)
+        {
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                Log.Warning($"Thunderstore update check failed: {request.error}");
+                if (manual) Utils.ShowDynamicWindow("Update check failed", "Could not check Thunderstore for updates. Please try again later.");
+                return;
+            }
+
+            string latestVersion = null;
+            try { latestVersion = JObject.Parse(request.downloadHandler.text).SelectToken("latest.version_number")?.ToString(); }
+            catch (Newtonsoft.Json.JsonException error) { Log.Warning("Invalid Thunderstore package response: " + error.Message); }
+
+            var installedVersion = Utils.GetModVersion();
+            if (!ReleaseVersion.TryParse(latestVersion, out var latest) || !ReleaseVersion.TryParse(installedVersion, out var installed))
+            {
+                Log.Warning("Could not compare the installed Bonkipelago version with Thunderstore.");
+                if (manual) Utils.ShowDynamicWindow("Update check failed", "Could not compare your version with the latest version on Thunderstore.");
+                return;
+            }
+
+            if (latest.CompareTo(installed) > 0)
+                Utils.ShowDynamicWindow("New version available", $"Bonkipelago {latestVersion} is available. You have {installedVersion}.\n\n" +
+                    "Close Megabonk and install the update through your mod manager.");
+            else if (manual)
+                Utils.ShowDynamicWindow("No updates available", "No newer version of Bonkipelago is available on Thunderstore.");
         }
 
         private static void StartDownloadAndInstall(UpdateRelease release)
