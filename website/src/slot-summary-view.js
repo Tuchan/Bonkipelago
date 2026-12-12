@@ -106,6 +106,7 @@ function readState() {
       shady: enumValue("shady_guys", "off"),
       microwave: enumValue("microwave", "off"),
       pots: enumValue("pots", "off"),
+      tumbleweeds: on("tumbleweed_unlock"),
       chests: enumValue("chests", "off"),
       crypt: on("crypt_unlock"),
       difficulty: enumValue("difficulty_shrines", "off"),

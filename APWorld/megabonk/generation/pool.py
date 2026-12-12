@@ -29,6 +29,7 @@ from ..catalog.items import (
     SHRINE_CHARGE,
     SHRINE_STAT_NAMES,
     SUCC_UNLOCK,
+    TUMBLEWEED_UNLOCK,
     UNLOCK_FOG,
     filler_item_names,
     item_table,
@@ -192,6 +193,8 @@ def configuredInteractables(world) -> list[str]:
         names.append(POT_UNLOCK)
     elif pots == Pots.option_types:
         names.extend(POT_TYPES)
+    if world.options.tumbleweed_unlock:
+        names.append(TUMBLEWEED_UNLOCK)
     chests = world.options.chests.value
     if chests == Chests.option_unlock:
         names.append(CHEST_UNLOCK)
@@ -247,6 +250,7 @@ def deferredItemNames() -> set[str]:
         CHEST_UNLOCK,
         CRYPT_UNLOCK,
         POT_UNLOCK,
+        TUMBLEWEED_UNLOCK,
         DIFFICULTY_UNLOCK,
         *rewardNames,
     ))

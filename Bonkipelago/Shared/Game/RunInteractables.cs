@@ -33,10 +33,12 @@ namespace Bonkipelago
         public static bool BalanceOn { get; private set; }
         public static bool SuccOn { get; private set; }
         public static bool CryptOn { get; private set; }
+        static bool _tumbleweedsOn;
 
         public static void Reset()
         {
             DifficultyMode = InteractableMode.Off;
+            _tumbleweedsOn = false;
         }
 
         public static void Configure(object slotData)
@@ -45,6 +47,7 @@ namespace Bonkipelago
             BalanceOn = false;
             SuccOn = false;
             CryptOn = false;
+            _tumbleweedsOn = false;
             ShadyMode = InteractableMode.Off;
             MicrowaveMode = InteractableMode.Off;
             PotMode = InteractableMode.Off;
@@ -61,6 +64,7 @@ namespace Bonkipelago
                 ShadyMode = ReadChoice(slot["shady_guys"], "unlock", "rarities");
                 MicrowaveMode = ReadChoice(slot["microwave"], "unlock", "tiers");
                 PotMode = ReadChoice(slot["pots"], "unlock", "types");
+                _tumbleweedsOn = Utils.IsOn(slot["tumbleweed_unlock"]);
                 ChestMode = ReadChoice(slot["chests"], "unlock", "types");
                 DifficultyMode = ReadChoice(slot["difficulty_shrines"], "unlock", "types");
                 CryptOn = Utils.IsOn(slot["crypt_unlock"]);
@@ -100,6 +104,11 @@ namespace Bonkipelago
         public static bool AllowsPot(bool silver)
         {
             return Permitted(PotMode, Save.HasPots(), Save.HasPotType(silver ? "Silver" : "Pot"));
+        }
+
+        public static bool AllowsTumbleweeds()
+        {
+            return !_tumbleweedsOn || Save.HasTumbleweeds();
         }
 
         public static bool AllowsChest(InteractableChest chest)
@@ -390,6 +399,15 @@ namespace Bonkipelago
             Utils.ShowPopup("Succ locked");
             Log.Msg("Succ locked on " + __instance.name);
             return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(EffectManager), nameof(EffectManager.SpawnTumbleWeeds))]
+    internal static class TumbleweedSpawnPatch
+    {
+        public static bool Prefix()
+        {
+            return RunInteractables.AllowsTumbleweeds();
         }
     }
 

@@ -42,7 +42,7 @@ namespace Bonkipelago.UI
                 {
                     "Unlock - Shady Guy", "Shady Guy - Black", "Shady Guy - Blue", "Shady Guy - Pink", "Shady Guy - Gold",
                     "Unlock - Crypt", "Unlock - Chests", "Chest - Normal", "Chest - Free", "Chest - Crypt", "Chest - Ghost",
-                    "Unlock - Pots", "Pot - Normal", "Pot - Silver"
+                    "Unlock - Pots", "Pot - Normal", "Pot - Silver", "Unlock - Tumbleweeds"
                 }));
             AddSection("Shrines", new[]
             {

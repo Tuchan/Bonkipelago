@@ -5,11 +5,26 @@ from Fill import distribute_items_restrictive
 from test.general import setup_multiworld
 from .. import MegabonkWorld
 from ..catalog.load import TOMES, PASSIVE_ITEMS, ENEMIES
-from ..catalog.items import item_table
+from ..catalog.items import TUMBLEWEED_UNLOCK, item_table
 from ..options import ForcedItems
 
 
 class TestCatalog(unittest.TestCase):
+    def test_tumbleweed_unlock_defaults_on_and_can_be_disabled(self):
+        tumbleweed_id = item_table[TUMBLEWEED_UNLOCK]["id"]
+        self.assertEqual(sum(item["id"] == tumbleweed_id for item in item_table.values()), 1)
+        for enabled in (True, False):
+            with self.subTest(enabled=enabled):
+                options = {"quests": [], "chest_locations": 16}
+                if not enabled:
+                    options["tumbleweed_unlock"] = "false"
+                multiworld = setup_multiworld(MegabonkWorld, seed=305, options=options)
+                distribute_items_restrictive(multiworld)
+                slot = multiworld.worlds[1].fill_slot_data()
+                self.assertEqual(slot["tumbleweed_unlock"], int(enabled))
+                self.assertEqual(slot["unlock_item_counts"].get(TUMBLEWEED_UNLOCK, 0), int(enabled))
+                self.assertEqual(TUMBLEWEED_UNLOCK in slot["map_progress_items"], enabled)
+
     def test_unlock_item_counts_include_starting_and_placed_copies(self):
         multiworld = setup_multiworld(MegabonkWorld, seed=305, options={
             "quests": [],

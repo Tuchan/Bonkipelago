@@ -48,7 +48,7 @@ namespace Bonkipelago.UI
             {
                 var name = material.name;
                 if (name is not ("m_chest" or "m_chestFree" or "m_chestFreeCrypt" or "m_chest_ghost" or "m_key_crypt"
-                    or "m_potSmall" or "m_potBig_Silver" or "m_energyAltar" or "m_greedShrine"
+                    or "m_potSmall" or "m_potBig_Silver" or "m_tumbleweed 1" or "m_energyAltar" or "m_greedShrine"
                     or "m_maoi" or "m_balance" or "m_magnetShrine" or "m_cursedShrine" or "m_challengeShrine 1"
                     or "m_microwave1" or "m_microwave2" or "m_microwave3" or "m_microwave4"
                     or "ShadyGuyCommon" or "ShadyGuyRare" or "ShadyGuyEpic" or "ShadyGuyLegendary"))
@@ -112,6 +112,7 @@ namespace Bonkipelago.UI
                 "Unlock - Crypt" => Model("m_key_crypt") ?? Icon("ItemCryptKey"),
                 "Unlock - Pots" or "Pot - Normal" => Model("m_potSmall") ?? Icon("ItemPot"),
                 "Pot - Silver" => Model("m_potBig_Silver") ?? Icon("Silver2"),
+                "Unlock - Tumbleweeds" => Model("m_tumbleweed 1") ?? Icon("Map - Desert"),
                 "Unlock - Shrines" or "Filler - Shrine" => Model("m_energyAltar") ?? Icon("ZapIcon"),
                 "Unlock - Moai" or "Filler - Moai" => Model("m_maoi"),
                 "Unlock - Balance Shrine" => Model("m_balance") ?? Icon("Balance Tome"),

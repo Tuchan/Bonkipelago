@@ -249,6 +249,12 @@ item_table[CRYPT_UNLOCK] = {
     "classification": ItemClassification.progression,
 }
 
+TUMBLEWEED_UNLOCK = "Unlock - Tumbleweeds"
+item_table[TUMBLEWEED_UNLOCK] = {
+    "id": item_table[CRYPT_UNLOCK]["id"] + 1,
+    "classification": ItemClassification.progression,
+}
+
 progressive_counts: dict[str, int] = PROGRESSIVE_COUNTS
 
 item_name_to_id: dict[str, int] = {name: data["id"] for name, data in item_table.items()}

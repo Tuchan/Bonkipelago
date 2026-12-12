@@ -526,6 +526,7 @@ export class DevConsole extends LitElement {
         <p>Shady guys: ${splitMode(data.shady_guys, "rarities", "Rarities")}</p>
         <p>Microwave: ${splitMode(data.microwave, "tiers", "Tiers")}</p>
         <p>Pots: ${splitMode(data.pots, "types", "Types")}</p>
+        <p>Tumbleweeds: ${onOff(data.tumbleweed_unlock) || "Off"}</p>
         <p>Chests: ${splitMode(data.chests, "types", "Types")}</p>
         <p>Crypt: ${onOff(data.crypt_unlock) || "Off"}</p>
         <p>Chest silver: ${chestSilverLine(data)}</p>

@@ -87,6 +87,7 @@ const KEYS = [
   "shady_guys",
   "microwave",
   "pots",
+  "tumbleweed_unlock",
   "chests",
   "crypt_unlock",
   "chest_silver_prices",
@@ -266,8 +267,9 @@ function shopNamesMode(value) {
 }
 
 function flag(value, fallback) {
-  if (value === false || value === "false" || value === 0 || value === "0") return "false";
-  if (value === true || value === "true" || value === 1 || value === "1") return "true";
+  const text = value == null ? "" : String(value).trim().toLowerCase();
+  if (["off", "0", "false", "none", "null", "no", "disabled"].includes(text)) return "false";
+  if (["on", "1", "true", "yes", "enabled"].includes(text)) return "true";
   return fallback ? "true" : "false";
 }
 
@@ -389,6 +391,7 @@ export function sanitizeSettings(raw) {
     shady_guys: choiceMode(raw.shady_guys, "rarities"),
     microwave: choiceMode(raw.microwave, "tiers"),
     pots: choiceMode(raw.pots, "types"),
+    tumbleweed_unlock: flag(raw.tumbleweed_unlock, true),
     chests: choiceMode(raw.chests, "types"),
     crypt_unlock: flag(raw.crypt_unlock, false),
     chest_silver_prices: silverPrices(raw.chest_silver_prices),
@@ -545,6 +548,7 @@ export function currentSettings() {
     shady_guys: choiceMode(enumValue("shady_guys"), "rarities"),
     microwave: choiceMode(enumValue("microwave"), "tiers"),
     pots: choiceMode(enumValue("pots"), "types"),
+    tumbleweed_unlock: flag(enumValue("tumbleweed_unlock"), true),
     chests: choiceMode(enumValue("chests"), "types"),
     crypt_unlock: flag(enumValue("crypt_unlock"), false),
     chest_silver_prices: silver.prices,

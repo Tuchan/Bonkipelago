@@ -170,6 +170,7 @@ function interactableGear(spec) {
   }
   if (spec.pots === "unlock") names.push("Unlock - Pots");
   else if (spec.pots === "types") names.push("Pot - Normal", "Pot - Silver");
+  if (spec.tumbleweeds) names.push("Unlock - Tumbleweeds");
   if (spec.chests === "unlock") names.push("Unlock - Chests");
   else if (spec.chests === "types") {
     for (const kind of gameData.interactables.chest_kinds) names.push(named("Chest", kind));

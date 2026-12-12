@@ -149,6 +149,7 @@ class MegabonkWorld(World):
             "shady_guys",
             "microwave",
             "pots",
+            "tumbleweed_unlock",
             "chests",
             "crypt_unlock",
             "chest_silver_prices",

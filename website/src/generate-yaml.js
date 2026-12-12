@@ -152,6 +152,7 @@ function interactableYaml(options) {
   const shady = options.shady_guys === "unlock" || options.shady_guys === "rarities" ? options.shady_guys : "off";
   const microwave = options.microwave === "unlock" || options.microwave === "tiers" ? options.microwave : "off";
   const pots = options.pots === "unlock" || options.pots === "types" ? options.pots : "off";
+  const tumbleweeds = options.tumbleweed_unlock === true || options.tumbleweed_unlock === "true" ? "true" : "false";
   const chests = options.chests === "unlock" || options.chests === "types" ? options.chests : "off";
   const crypt = options.crypt_unlock === true || options.crypt_unlock === "true" ? "true" : "false";
   const difficulty = options.difficulty_shrines === "unlock" || options.difficulty_shrines === "types" ? options.difficulty_shrines : "off";
@@ -161,6 +162,7 @@ function interactableYaml(options) {
   shady_guys: ${shady}
   microwave: ${microwave}
   pots: ${pots}
+  tumbleweed_unlock: ${tumbleweeds}
   chests: ${chests}
   crypt_unlock: ${crypt}
   difficulty_shrines: ${difficulty}

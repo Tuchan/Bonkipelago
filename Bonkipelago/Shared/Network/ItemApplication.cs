@@ -21,6 +21,8 @@ namespace Bonkipelago
                 return RunInteractables.UnlockSucc();
             if (apItemName == "Unlock - Pots")
                 return RunInteractables.UnlockPots();
+            if (apItemName == "Unlock - Tumbleweeds")
+                return Save.UnlockTumbleweeds();
             if (apItemName == "Pot" || apItemName == "Unlock - Normal Pot" || apItemName == "Pot - Normal")
                 return RunInteractables.UnlockPotType("Pot");
             if (apItemName == "Silver Pot" || apItemName == "Unlock - Silver Pot" || apItemName == "Pot - Silver")

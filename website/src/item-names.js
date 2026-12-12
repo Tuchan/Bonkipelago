@@ -73,6 +73,7 @@ function collect() {
     "Unlock - Pots",
     "Pot - Normal",
     "Pot - Silver",
+    "Unlock - Tumbleweeds",
     "Unlock - Chests",
     "Shop - Archipelago Chest",
     ...named("Chest", gameData.interactables.chest_kinds),

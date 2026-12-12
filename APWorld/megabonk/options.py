@@ -564,6 +564,10 @@ class Pots(Choice):
     default = 0
 
 
+class TumbleweedUnlock(DefaultOnToggle):
+    display_name = "Tumbleweed Unlock"
+
+
 class Chests(Choice):
     display_name = "Chests"
     option_off = 0
@@ -899,6 +903,7 @@ class MegabonkOptions(PerGameCommonOptions):
     shady_guys: ShadyGuys
     microwave: Microwave
     pots: Pots
+    tumbleweed_unlock: TumbleweedUnlock
     chests: Chests
     crypt_unlock: CryptUnlock
     chest_silver_prices: ChestSilverPrices
