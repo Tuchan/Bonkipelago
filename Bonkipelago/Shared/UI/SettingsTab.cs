@@ -265,6 +265,21 @@ namespace Bonkipelago.UI
                         ShopTab.RefreshOpen();
                     });
 
+                CreateSectionHeader(sourceContent, targetContent, "Unlocks");
+
+                CreateEnum(
+                    w_settings,
+                    targetContent,
+                    label: "Show Skins in Unlocks",
+                    tooltip: "Show skin status and request skin hints in the Unlocks menu. Off by default to save space.",
+                    options: new string[] { "Off", "On" },
+                    initialIndex: BonkipelagoSettings.ShowSkinsInUnlocks ? 1 : 0,
+                    onValueChanged: v =>
+                    {
+                        BonkipelagoSettings.SetShowSkinsInUnlocks(v == 1);
+                        UnlocksTab.RefreshItems();
+                    });
+
                 CreateSectionHeader(sourceContent, targetContent, "Other");
 
                 CreateEnum(

@@ -1,6 +1,8 @@
 import unittest
 
 from BaseClasses import ItemClassification, PlandoOptions
+from Fill import distribute_items_restrictive
+from test.general import setup_multiworld
 from .. import MegabonkWorld
 from ..catalog.load import TOMES, PASSIVE_ITEMS, ENEMIES
 from ..catalog.items import item_table
@@ -8,6 +10,33 @@ from ..options import ForcedItems
 
 
 class TestCatalog(unittest.TestCase):
+    def test_unlock_item_counts_include_starting_and_placed_copies(self):
+        multiworld = setup_multiworld(MegabonkWorld, seed=305, options={
+            "quests": [],
+            "chest_locations": 16,
+            "shrine_randomization": "charge_and_stats",
+            "microwave": "tiers",
+            "powerups": {"health": True, "magnet": False},
+            "run_start_items": True,
+            "run_start_rare": 2,
+            "reward_chest": 2,
+            "reward_moai": 3,
+            "reward_shrine": 1,
+        })
+        distribute_items_restrictive(multiworld)
+        counts = multiworld.worlds[1].fill_slot_data()["unlock_item_counts"]
+        self.assertEqual(counts["Progressive Tier - Forest"], 3)
+        self.assertEqual(counts["Starting Item - Rare"], 3)
+        self.assertEqual(counts["Filler - Chest"], 3)
+        self.assertEqual(counts["Filler - Moai"], 4)
+        self.assertEqual(counts["Filler - Shrine"], 2)
+        self.assertEqual(counts["Powerup - Health"], 1)
+        self.assertEqual(counts["Shrine Upgrade - Max HP"], 1)
+        self.assertEqual(counts["Microwave - Common"], 1)
+        self.assertNotIn("Unlock - Microwaves", counts)
+        self.assertEqual(counts["Starting Item - Epic"], 1)
+        self.assertNotIn("Powerup - Magnet", counts)
+
     def test_renamed_starting_items_keep_their_ids_and_classification(self):
         for offset, rarity in enumerate(("Common", "Rare", "Epic", "Legendary")):
             self.assertEqual(item_table[f"Starting Item - {rarity}"], {

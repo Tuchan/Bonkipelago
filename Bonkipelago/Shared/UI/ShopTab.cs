@@ -189,11 +189,8 @@ namespace Bonkipelago.UI
             }
 
             SlotCounts(data, out var filled, out var upgrades);
+            parent.gameObject.SetActive(true);
             if (parent.childCount == 0)
-                return;
-
-            parent.gameObject.SetActive(upgrades > 0);
-            if (upgrades < 1)
                 return;
 
             while (parent.childCount < upgrades)

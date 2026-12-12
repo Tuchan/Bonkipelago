@@ -99,6 +99,12 @@ namespace Bonkipelago
             return Labels.TryGetValue(group, out var labels) && labels.ContainsKey(id);
         }
 
+        public static IEnumerable<string> SkinNames()
+        {
+            foreach (var label in Labels["skins"].Values)
+                yield return "Skin - " + label;
+        }
+
         public static string Resolve(string group, string label)
         {
             if (Ids[group].TryGetValue(label, out var id))

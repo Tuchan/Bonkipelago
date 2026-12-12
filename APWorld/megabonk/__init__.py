@@ -1,3 +1,5 @@
+from collections import Counter
+
 from BaseClasses import Item, ItemClassification, Location, Tutorial
 from worlds.AutoWorld import WebWorld, World
 
@@ -173,6 +175,13 @@ class MegabonkWorld(World):
         data["goal_check_total"] = self.goalCheckTotal
         data["quests"] = self.quests
         data["shop_offers"] = shopOfferData(self)
+        recipients = self.multiworld.get_player_groups(self.player) | {self.player}
+        counts = Counter(
+            location.item.name for location in self.multiworld.get_filled_locations()
+            if isinstance(location.address, int) and location.item.player in recipients
+        )
+        counts.update(item.name for item in self.multiworld.precollected_items[self.player] if item.code is not None)
+        data["unlock_item_counts"] = dict(sorted(counts.items()))
         return data
 
     def get_filler_item_name(self) -> str:

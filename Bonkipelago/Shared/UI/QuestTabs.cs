@@ -558,12 +558,24 @@ namespace Bonkipelago.UI
             bar.GetComponent<RawImage>().color = new Color(1f, 0f, 0f, 1f);
         }
 
+        internal static void Tick()
+        {
+            foreach (var state in _windows.Values)
+                state.Previews.Tick(state.Window != null && state.Window.isActiveAndEnabled);
+        }
+
+        internal static void Release(QuestsWindowNew window)
+        {
+            if (_windows.Remove(window.GetInstanceID(), out var state))
+                Reset(state);
+        }
+
         private static WindowQuests State(QuestsWindowNew window)
         {
             int id = window.GetInstanceID();
             if (_windows.TryGetValue(id, out var state))
                 return state;
-            state = new WindowQuests();
+            state = new WindowQuests { Window = window };
             _windows[id] = state;
             return state;
         }
@@ -666,7 +678,7 @@ namespace Bonkipelago.UI
                 var def = state.CharacterDefs[i];
                 BindQuestClick(state.CharacterRows[i], def);
                 var (shown, goal, completed) = Quests.GetProgress(def, SelectedCharacter);
-                FillQuestRow(state.CharacterRows[i], def, shown, goal, completed);
+                FillQuestRow(state, state.CharacterRows[i], def, shown, goal, completed);
                 SetHintMarker(state.CharacterRows[i], def, completed, SelectedCharacter, hints);
             }
 
@@ -712,7 +724,7 @@ namespace Bonkipelago.UI
                 var def = state.GlobalDefs[i];
                 BindQuestClick(row, def);
                 var (shown, goal, completed) = Quests.GetProgress(def, null);
-                FillQuestRow(row, def, shown, goal, completed);
+                FillQuestRow(state, row, def, shown, goal, completed);
                 SetHintMarker(row, def, completed, null, hints);
                 row.gameObject.SetActive(!_perCharacter);
                 state.GlobalRows.Add(row);
@@ -790,6 +802,7 @@ namespace Bonkipelago.UI
         private static void Reset(WindowQuests state)
         {
             state.Generation++;
+            state.Previews.Dispose();
             state.GlobalBuildQueued = false;
             DestroyRows(state.GlobalRows);
             DestroyRows(state.CharacterRows);
@@ -945,7 +958,7 @@ namespace Bonkipelago.UI
             SetFooterText(Cache.FindChild(footer, "Content/T_Description"), name, new Color(0.877f, 0.877f, 0.877f, 1f));
             SetFooterText(Cache.FindChild(footer, "Content/T_Reward"), detail, new Color(0.42f, 0.42f, 0.42f, 1f));
             SetFooterProgress(footer, done, total);
-            SetFooterIcon(footer, portrait.texture);
+            SetFooterIcon(window, footer, null, portrait.texture);
             Cache.FindChild(footer, "Checkmark (1)/RawImage").gameObject.SetActive(done >= total && total > 0);
         }
 
@@ -968,7 +981,7 @@ namespace Bonkipelago.UI
             SetFooterText(Cache.FindChild(footer, "Content/T_Description"), "", new Color(0.877f, 0.877f, 0.877f, 1f));
             SetFooterText(Cache.FindChild(footer, "Content/T_Reward"), "", new Color(0.42f, 0.42f, 0.42f, 1f));
             SetFooterProgress(footer, 0, 0);
-            SetFooterIcon(footer, null);
+            SetFooterIcon(window, footer, null);
             Cache.FindChild(footer, "Checkmark (1)/RawImage").gameObject.SetActive(false);
         }
 
@@ -1025,11 +1038,11 @@ namespace Bonkipelago.UI
             questId.color = new Color(0.42f, 0.42f, 0.42f, 1f);
 
             SetFooterProgress(footer, done, total);
-            SetFooterIcon(footer, QuestIcons.QuestIcon(def));
+            SetFooterIcon(window, footer, def);
             Cache.FindChild(footer, "Checkmark (1)/RawImage").gameObject.SetActive(completed);
         }
 
-        private static void SetFooterIcon(Transform footer, Texture texture)
+        private static void SetFooterIcon(QuestsWindowNew window, Transform footer, QuestDef def, Texture portrait = null)
         {
             var slot = Cache.FindChild(footer, "UnlockContainer (2)");
             Cache.FindChild(slot, "BackgroundLocked").gameObject.SetActive(true);
@@ -1038,7 +1051,7 @@ namespace Bonkipelago.UI
             icon.GetComponent<Mask>().enabled = false;
             icon.material = null;
             icon.color = Color.white;
-            icon.texture = texture;
+            State(window).Previews.Bind(icon, def, portrait, selected: true);
         }
 
         private static void SetHintMarker(Transform row, QuestDef def, bool completed, string character, Dictionary<long, string> hints)
@@ -1111,11 +1124,11 @@ namespace Bonkipelago.UI
             _questCheckColor = icon.color;
         }
 
-        private static void FillQuestRow(Transform row, QuestDef def, int done, int total, bool completed)
+        private static void FillQuestRow(WindowQuests state, Transform row, QuestDef def, int done, int total, bool completed)
         {
             Utils.SetTextAndDisableLocalization(FindNamed(row, "Text (TMP)"), def.Description);
             var icon = Cache.FindChild(row, "Content/Icon").GetComponent<RawImage>();
-            icon.texture = QuestIcons.QuestIcon(def);
+            state.Previews.Bind(icon, def);
             icon.color = Color.white;
             var bar = FindNamed(row, "ProgressBar");
             var barRect = bar.GetComponent<RectTransform>();
@@ -1186,6 +1199,8 @@ namespace Bonkipelago.UI
 
         private sealed class WindowQuests
         {
+            public QuestsWindowNew Window;
+            public readonly QuestPreviews Previews = new();
             public readonly List<Transform> GlobalRows = new();
             public readonly List<QuestDef> GlobalDefs = new();
             public readonly List<Transform> CharacterRows = new();
@@ -1276,6 +1291,15 @@ namespace Bonkipelago.UI
         public static void Postfix(QuestsWindowNew __instance)
         {
             QuestTabs.Setup(__instance);
+        }
+    }
+
+    [HarmonyPatch(typeof(QuestsWindowNew), "OnDestroy")]
+    internal static class QuestsWindowDestroyPatch
+    {
+        public static void Prefix(QuestsWindowNew __instance)
+        {
+            QuestTabs.Release(__instance);
         }
     }
 

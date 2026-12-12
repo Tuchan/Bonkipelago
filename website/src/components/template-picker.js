@@ -1,5 +1,6 @@
 import { LitElement, html } from "lit";
 import premades from "../templates.json";
+import { everyQuest } from "../every-quest.js";
 import { refreshButtons } from "../site-shell.js";
 import {
   applySettings,
@@ -50,7 +51,7 @@ export class TemplatePicker extends LitElement {
 
   constructor() {
     super();
-    this._templates = premades.map((template) => ({
+    this._templates = [...premades, everyQuest].map((template) => ({
       title: template.title,
       credit: template.credit,
       description: template.description || "",

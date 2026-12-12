@@ -320,7 +320,7 @@ namespace Bonkipelago
                 {
                     RunAfterLogin(generation, () =>
                     {
-                        if (currentLogin == null || hintPacket.ReceivingPlayer != currentLogin.Slot)
+                        if (currentLogin == null || !HintCache.IsReceivingSlot(source, currentLogin.Slot, hintPacket.ReceivingPlayer))
                             return;
                         var itemName = source.Items.GetItemName(hintPacket.Item.Item);
                         if (!string.IsNullOrEmpty(itemName))

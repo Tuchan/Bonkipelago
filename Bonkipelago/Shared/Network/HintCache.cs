@@ -8,6 +8,7 @@ namespace Bonkipelago
 {
     internal static class HintCache
     {
+        internal const string NotHintedText = $"<color={Utils.TextColors.TextColor}>Not hinted yet!</color>";
         private static readonly Dictionary<string, string> Hints = new(StringComparer.Ordinal);
         private static readonly Dictionary<string, List<string>> PendingHints = new(StringComparer.Ordinal);
         private static readonly List<string> NoPendingHints = new();
@@ -69,19 +70,17 @@ namespace Bonkipelago
 
         public static string GetHintText(string apItemName)
         {
-            var notHinted = $"<color={Utils.TextColors.TextColor}>Not hinted yet!</color>";
-
             if (Hints.TryGetValue(apItemName, out var cached) && !string.IsNullOrEmpty(cached))
                 return cached;
 
             if (HintsBulkFetched)
-                return notHinted;
+                return NotHintedText;
 
             FetchAllHints();
             if (Hints.TryGetValue(apItemName, out var result) && !string.IsNullOrEmpty(result))
                 return result;
 
-            return notHinted;
+            return NotHintedText;
         }
 
         public static string GetUnlockDescriptionText(string apItemName, bool isUnlocked)
@@ -106,6 +105,13 @@ namespace Bonkipelago
         {
             Hints[apItemName] = hintText;
             HintsBulkFetched = false;
+        }
+
+        internal static bool IsReceivingSlot(ArchipelagoSession session, int slot, int receivingSlot)
+        {
+            if (receivingSlot == slot) return true;
+            var members = session.Players.GetPlayerInfo(receivingSlot)?.GetGroupMembers(session.Players);
+            return members != null && members.Any(member => member.Slot == slot);
         }
 
         public static void ClearHints()
@@ -198,7 +204,7 @@ namespace Bonkipelago
             PendingHints.Clear();
             foreach (var h in hints)
             {
-                if (h.ReceivingPlayer != slot)
+                if (!IsReceivingSlot(session, slot, h.ReceivingPlayer))
                     continue;
 
                 var hintedItemName = session.Items.GetItemName(h.ItemId);

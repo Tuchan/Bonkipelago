@@ -30,6 +30,8 @@ namespace Bonkipelago
             Utils.DrainMainThreadQueue();
             Network.TickConnection();
             UnlocksRelease.Tick();
+            UnlocksOther.Tick();
+            QuestTabs.Tick();
             Objectives.SampleTomeLevels();
             Funfacts.Tick();
             Traps.Tick();
