@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using Newtonsoft.Json;
 using UnityEngine;
@@ -40,6 +41,7 @@ namespace Bonkipelago
         public string ServerPort { get; set; } = "";
         public string SlotName { get; set; } = "";
         public string ServerPassword { get; set; } = "";
+        public Dictionary<string, string> EquippedModHats { get; set; } = new();
         public LogWindowRect GameLogRect { get; set; }
         public LogWindowRect MenuLogRect { get; set; }
     }
@@ -51,6 +53,25 @@ namespace Bonkipelago
 
         private static BonkipelagoSettingsData _data = new BonkipelagoSettingsData();
         private static object _saveCoroutine;
+
+        internal static string GetEquippedModHat(string character) =>
+            _data.EquippedModHats?.GetValueOrDefault(character);
+
+        internal static void SetEquippedModHat(string character, string saveKey)
+        {
+            var hats = _data.EquippedModHats ??= new();
+            if (saveKey == null)
+            {
+                if (hats.Remove(character))
+                    Save();
+                return;
+            }
+
+            if (hats.GetValueOrDefault(character) == saveKey)
+                return;
+            hats[character] = saveKey;
+            Save();
+        }
 
         public static float LogOpacity
         {

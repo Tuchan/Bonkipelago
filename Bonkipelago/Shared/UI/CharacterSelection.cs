@@ -239,7 +239,7 @@ namespace Bonkipelago.UI
                     continue;
 
                 var hatId = hatButtonScript.hatData.eHat.ToString();
-                var isUnlocked = Save.IsHatUnlocked(hatId);
+                var isUnlocked = ModHats.IsAlwaysUnlocked(hatButtonScript.hatData) || Save.IsHatUnlocked(hatId);
 
                 var uiButton = Cache.GetComponent<Button>(hatButton);
                 if (uiButton != null)
@@ -409,11 +409,16 @@ namespace Bonkipelago.UI
     }
 
     [HarmonyPatch(typeof(UnlockableBase), nameof(UnlockableBase.GetName))]
-    internal static class HeadpotNamePatch
+    internal static class HatDisplayNamePatch
     {
         public static bool Prefix(UnlockableBase __instance, ref string __result)
         {
             var hat = __instance?.TryCast<HatData>();
+            if (ModHats.TryGetDisplayName(hat, out var name))
+            {
+                __result = name;
+                return false;
+            }
             if (hat == null || hat.eHat.ToString() != "Pot")
                 return true;
             __result = "Head Pot";

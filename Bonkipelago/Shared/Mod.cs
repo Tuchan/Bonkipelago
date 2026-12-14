@@ -70,6 +70,7 @@ namespace Bonkipelago
                 MapFog.Clear();
                 Data.Initialize();
                 Items.RegisterCustomItems();
+                ModHats.Preload();
                 Quests.Register();
                 Log.Msg("Menu steps starting");
                 RunMenuStep("Main menu", MainMenuOther.Initialize);
