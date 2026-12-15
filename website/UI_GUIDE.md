@@ -215,3 +215,6 @@ Short click effects use the shared decoded-buffer player in `sounds.js`/`click-a
 Call `refreshButtons(this)` after a component renders. Refreshes coalesce into one animation frame, read only the requested component's buttons, and update attributes/styles only when changed. Reserve document-wide refresh for initial setup. Do not rebuild the complete button stylesheet twice on every input.
 
 When comparing a local development server with public hosting, test the same production build (`npm run build`, then `npm run preview -- --host 0.0.0.0`) on the same phone. Development-module loading, network conditions and cached versions differ; a fast desktop alone does not establish mobile performance. Check repeated input updates and stale sound buildup separately, and run the sound/refresh regression tests with `node --test src/*.test.js`.
+## Website versions
+
+The published site adds a version selector to the header of each archived release and the current page. Keep the selector usable at phone widths. Release configuration and publishing instructions are in [VERSIONS.md](VERSIONS.md).
