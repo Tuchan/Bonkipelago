@@ -168,6 +168,11 @@ namespace Bonkipelago
             return Refresh(Save.UnlockMicrowave());
         }
 
+        public static bool UnlockTumbleweeds()
+        {
+            return Refresh(Save.UnlockTumbleweeds());
+        }
+
         public static bool UnlockPots()
         {
             return Refresh(Save.UnlockPots());
@@ -250,6 +255,8 @@ namespace Bonkipelago
             var microwave = current.GetComponent<InteractableMicrowave>();
             if (microwave != null)
                 return MicrowaveMessage(microwave.rarity);
+            if (current.GetComponent<InteractableTumbleWeed>() != null)
+                return TumbleweedMessage();
             var pot = current.GetComponent<InteractablePot>();
             if (pot != null)
                 return PotMessage(pot.isSilver);
@@ -265,6 +272,11 @@ namespace Bonkipelago
             if (current.GetComponent<InteractableShrineChallenge>() != null)
                 return DifficultyMessage("Challenge");
             return null;
+        }
+
+        public static string TumbleweedMessage()
+        {
+            return AllowsTumbleweeds() ? null : "Tumbleweeds locked";
         }
 
         public static string PotMessage(bool silver)
@@ -402,12 +414,17 @@ namespace Bonkipelago
         }
     }
 
-    [HarmonyPatch(typeof(EffectManager), nameof(EffectManager.SpawnTumbleWeeds))]
-    internal static class TumbleweedSpawnPatch
+    [HarmonyPatch(typeof(InteractableTumbleWeed), "Interact")]
+    internal static class TumbleweedInteractPatch
     {
-        public static bool Prefix()
+        public static bool Prefix(ref bool __result)
         {
-            return RunInteractables.AllowsTumbleweeds();
+            var message = RunInteractables.TumbleweedMessage();
+            if (message == null)
+                return true;
+            __result = false;
+            Utils.ShowPopup(message);
+            return false;
         }
     }
 
