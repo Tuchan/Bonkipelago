@@ -135,9 +135,9 @@ const PLURAL_WORDS = new Set([
 ]);
 
 const OBJECTIVE_LOCATIONS = {
-  open_chest: ["Open Chests", "Open All Chests on Any Tier"],
-  break_pot: ["Break Pots", "Break All Pots on Any Tier"],
-  charge_shrine: ["Charge Shrines", "Charge All Shrines on Any Tier"],
+  open_chest: ["Open", "Chest", "Chests"],
+  break_pot: ["Break", "Pot", "Pots"],
+  charge_shrine: ["Charge", "Shrine", "Shrines"],
 };
 
 const CHARACTERS = gameData.characters.map((id) => ({
@@ -295,6 +295,7 @@ function targetQuestAction(quest) {
 }
 
 export function questLocationNames(quest) {
+  if (quest.enemy === "none") return [];
   if (["kill", "weapon_kill", "weapon_level"].includes(quest.kind) && ((quest.kind === "kill" && quest.enemy === "any") || quest.weapon === "any" || quest.enemies?.length > 1 || quest.weapons?.length > 1 || (quest.kind === "weapon_kill" && quest.enemy && quest.enemy !== "any"))) {
     const action = targetQuestAction(quest);
     return (quest.scope === "character" ? quest.characters || gameData.characters : ["Global"]).map((who) => `Quest - ${action} - ${who}`);
@@ -349,25 +350,18 @@ export function questLocationNames(quest) {
     action = runLevelAction(Number.isFinite(level) ? level : 1, tiers);
   } else if (quest.kind === "kill") {
     const count = parseInt(quest.count, 10);
-    action =
-      (quest.enemy === "any"
-        ? count === 1 ? "Defeat Any Enemy" : "Kill Any One Enemy Type"
-        : count === 1
-        ? `Defeat ${enemyLabel(quest.enemy, false)}`
-        : `Kill ${enemyLabel(quest.enemy, true)}`) + tierSuffix(quest.tiers);
+    action = (count === 1
+      ? `Defeat ${enemyLabel(quest.enemy, false)}`
+      : `Kill ${count} ${enemyLabel(quest.enemy, true)}`) + tierSuffix(quest.tiers);
   } else {
-    const pair = OBJECTIVE_LOCATIONS[quest.kind];
-    if (!pair) return [];
-    const suffix = tierSuffix(quest.tiers);
-    if (quest.count === "all" && suffix) {
-      const titles = {
-        open_chest: "Open All Chests",
-        break_pot: "Break All Pots",
-        charge_shrine: "Charge All Shrines",
-      };
-      action = `${titles[quest.kind]} on ${tierWhere(orderedTiers(quest.tiers))[0]}`;
+    const words = OBJECTIVE_LOCATIONS[quest.kind];
+    if (!words) return [];
+    const [verb, one, many] = words;
+    if (quest.count === "all") {
+      const where = tierSuffix(quest.tiers) || " on Any Tier";
+      action = `${verb} All ${many}${where}`;
     } else {
-      action = (quest.count === "all" ? pair[1] : pair[0]) + (quest.count === "all" ? "" : suffix);
+      action = `${verb} ${quest.count} ${Number(quest.count) === 1 ? one : many}${tierSuffix(quest.tiers)}`;
     }
   }
   const whos =
@@ -866,43 +860,6 @@ export class QuestObjectives extends LitElement {
 
   _remaining() {
     return Math.max(0, QUEST_LIMIT - this._questTotal());
-  }
-
-  _killMode(item) {
-    return this._shownCount(item) === 1 ? "one" : "many";
-  }
-
-  _takenEnemies(count, tiers) {
-    const mode = count === 1 ? "one" : "many";
-    const key = orderedTiers(tiers).join(",");
-    return this._items
-      .filter(
-        (item) =>
-          item.kind === "kill" && this._killMode(item) === mode && orderedTiers(item.tiers).join(",") === key,
-      )
-      .map((item) => item.enemy);
-  }
-
-  _addKills(ids, count, tiers) {
-    const have = new Set(this._takenEnemies(count, tiers));
-    let room = this._remaining();
-    const added = [];
-    for (const enemy of ids) {
-      if (room <= 0) break;
-      if (have.has(enemy)) continue;
-      have.add(enemy);
-      added.push(
-        this._blank({
-          kind: "kill",
-          enemy,
-          count,
-          all: false,
-          tiers: new Set(tiers || QUEST_TIERS),
-        }),
-      );
-      room -= 1;
-    }
-    if (added.length) this._items = [...this._items, ...added];
   }
 
   objectives() {
@@ -1931,7 +1888,7 @@ export class QuestObjectives extends LitElement {
     `;
   }
 
-  _card(item) {
+  _card(item, duplicates) {
     const open = this._openFilters === item.id;
     const warnings = [];
     const missingEnemy = ["kill", "weapon_kill"].includes(item.kind) && item.enemy === "none";
@@ -1958,7 +1915,7 @@ export class QuestObjectives extends LitElement {
       item.tiers.size === 0
     )
       warnings.push("This quest needs a tier.");
-    if (this._duplicateKeys().has(this._objectiveKey(item)))
+    if (duplicates.has(this._objectiveKey(item)))
       warnings.push("Two quests here are the same objective.");
     if (this.scope === "character" && !open) {
       const character = this._characterWarning(item);
@@ -1974,49 +1931,8 @@ export class QuestObjectives extends LitElement {
   }
 
   _objectiveKey(item) {
-    if (["kill", "weapon_kill", "weapon_level"].includes(item.kind) && (item.enemies?.length || item.weapons?.length || item.enemy === "any" || item.weapon === "any" || item.kind === "weapon_kill")) {
-      return questLocationNames(this._serialize(item)).join("|");
-    }
-    if (item.kind === "kill") {
-      const mode = this._shownCount(item) === 1 ? "one" : "many";
-      return `kill|${item.enemy}|${mode}|${orderedTiers(item.tiers).join(",")}`;
-    }
-    if (item.kind === "complete_tier") {
-      return `complete_tier|${completeAction(orderedTiers(item.tiers), item.rule === "every" ? "every" : "any")}`;
-    }
-    if (item.kind === "survive_swarm") {
-      const tiers = orderedTiers(item.tiers).join(",");
-      return `survive_swarm|${this._shownSeconds(item)}|${tiers}`;
-    }
-    if (item.kind === "greed_shrines") {
-      const tiers = orderedTiers(item.tiers).join(",");
-      return `greed_shrines|${item.live ? "live" : "off"}|${tiers}`;
-    }
-    if (item.kind === "weapon_kill") {
-      const tiers = orderedTiers(item.tiers).join(",");
-      return `weapon_kill|${item.weapon}|${this._shownWeaponCount(item)}|${tiers}`;
-    }
-    if (item.kind === "tome_level") return questLocationNames(this._serialize(item)).join("|");
-    if (item.kind === "weapon_level") {
-      const tiers = orderedTiers(item.tiers).join(",");
-      return `weapon_level|${item.weapon}|${this._shownWeaponLevel(item)}|${tiers}`;
-    }
-    if (item.kind === "character_level") {
-      const amount = this.scope === "global" ? this._shownCharacterAmount(item) : 0;
-      return `character_level|${this._shownCharacterLevel(item)}|${amount}`;
-    }
-    if (item.kind === "run_level") {
-      const tiers = orderedTiers(item.tiers).join(",");
-      return `run_level|${this._shownCharacterLevel(item, RUN_LEVEL_MAX)}|${tiers}`;
-    }
-    if (item.kind === "blow_microwave") {
-      const rarities = orderedRarities(item.rarities);
-      const shown = !rarities.length || rarities.length === MICROWAVE_RARITIES.length ? "*" : rarities.join(",");
-      return `blow_microwave|${this._shownMicrowaveCount(item)}|${shown}|${orderedTiers(item.tiers).join(",")}`;
-    }
-    const tiers = orderedTiers(item.tiers).join(",");
-    if (item.all) return `${item.kind}||all|${tiers}`;
-    return `${item.kind}||count|${tiers}`;
+    const quest = this._serialize(item);
+    return questLocationNames({ ...quest, scope: "global" })[0] ?? item.id;
   }
 
   _duplicateKeys() {
@@ -2038,10 +1954,11 @@ export class QuestObjectives extends LitElement {
 
   render() {
     const warnings = this._warnings();
+    const duplicates = this._duplicateKeys();
     return html`
       <div class="quest-objectives">
         ${warnings.map((text) => html`<p class="starting-warning">${text}</p>`)}
-        ${this._items.map((item) => this._card(item))}
+        ${this._items.map((item) => this._card(item, duplicates))}
         <div class="quest-add ${this._addOpen ? "is-open" : ""}">
           <button
             type="button"

@@ -56,3 +56,36 @@ class TestLocationNames(unittest.TestCase):
         self.assertEqual(names[levels.name], levels.address)
         self.assertEqual(package["checksum"], checksum_of(package))
         self.assertNotEqual(package["checksum"], original["checksum"])
+
+    def test_numeric_milestones_have_separate_checks_and_hint_names(self):
+        for kind, title in (("open_chest", "Open 10 Chests"), ("break_pot", "Break 10 Pots"),
+                            ("charge_shrine", "Charge 10 Shrines"), ("kill", "Kill 10 Skeletons")):
+            for scope in ("global", "character"):
+                with self.subTest(kind=kind, scope=scope):
+                    base = dict(kind=kind, scope=scope, characters=["Fox"], tiers=["Forest 1"])
+                    if kind == "kill":
+                        base["enemy"] = "Skeleton"
+                    rows = [dict(base, count=n) for n in (100, 1, 10)]
+                    if kind != "kill":
+                        rows.append(dict(base, count="all"))
+                    quests = normalizeQuests(rows)
+                    with self.assertRaisesRegex(ValueError, "same objective"):
+                        normalizeQuests(rows + [dict(base, count="10")])
+                    mw = setup_multiworld(MegabonkWorld, seed=15, options={"quests": quests})
+                    slot = mw.worlds[1].fill_slot_data()["quests"]
+                    checks = [q["locations"][0] if scope == "character" else q for q in slot]
+                    who = "Fox" if scope == "character" else "Global"
+                    self.assertEqual(checks[2]["location_name"], f"Quest - {title} on Forest 1 - {who}")
+                    self.assertEqual(len({q["location_id"] for q in checks}), len(rows))
+                    self.assertEqual(len({q["location_name"] for q in checks}), len(rows))
+                    _, package = package_for(mw)
+                    for check in checks:
+                        self.assertEqual(package["location_name_to_id"][check["location_name"]], check["location_id"])
+
+    def test_all_tier_milestones_keep_ids_when_reordered(self):
+        rows = [dict(scope="global", kind=kind, count=count, enemy="Skeleton")
+                for kind in ("open_chest", "break_pot", "charge_shrine", "kill") for count in (10, 100, 1000)]
+        quests = normalizeQuests(rows)
+        self.assertEqual(len({q["location_id"] for q in quests}), len(rows))
+        self.assertEqual([q["location_id"] for q in quests],
+                         [q["location_id"] for q in reversed(normalizeQuests(rows[::-1]))])
