@@ -17,7 +17,7 @@ function fileName(title) {
   return `${slug || "bonkipelago-preset"}.bonk`;
 }
 
-const PAGE_EDIT_EVENTS = ["click", "input", "change", "focusout", "keydown", "bonk-change"];
+const PAGE_EDIT_EVENTS = ["click", "input", "change", "focusout", "keydown", "bonk-change", "range-change"];
 
 function download(name, text) {
   const blob = new Blob([text], { type: "application/x-bonk" });

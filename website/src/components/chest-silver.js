@@ -1,3 +1,4 @@
+import { bounds, ranges } from "../random-ranges.js";
 import { LitElement, html } from "lit";
 import helpIcon from "../icons/help.svg";
 import gameData from "../../../shared/game_data.json";
@@ -24,6 +25,9 @@ export class ChestSilver extends LitElement {
     this._mode = "simple";
     this._count = 12;
     this._helpNodes = new WeakSet();
+    this._onRange = event => {
+      if (event.detail === "chest_locations") this.setCount(event.target.value);
+    };
     this._onChestCount = (event) => {
       if (event.target.getAttribute?.("option") === "chest_locations") this.setCount(event.detail);
     };
@@ -31,18 +35,20 @@ export class ChestSilver extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    document.addEventListener("range-change", this._onRange);
     document.addEventListener("count-change", this._onChestCount);
     const counter = document.querySelector('run-start-count[option="chest_locations"]');
     this.setCount(counter?.value ?? counter?.getAttribute("value") ?? this._count);
   }
 
   disconnectedCallback() {
+    document.removeEventListener("range-change", this._onRange);
     document.removeEventListener("count-change", this._onChestCount);
     super.disconnectedCallback();
   }
 
   setCount(value) {
-    this._count = Math.min(MAX_PRICES, Math.max(0, Math.round(Number(value) || 0)));
+    this._count = bounds("chest_locations", Math.round(Number(value) || 0), 0, MAX_PRICES)[1];
     const shown = preview(this._prices.slice(0, this._count), this.formula(), this._count);
     this._prices = shown.prices;
     // An invalid advanced formula must still leave one editable slot per check.
@@ -200,7 +206,7 @@ export class ChestSilver extends LitElement {
     const simple = this._mode === "simple";
     return html`
       <div class="chest-silver">
-        <p aria-live="polite">${this._count} checks × ${gameData.characters.length} characters = <strong>${this._count * gameData.characters.length} chest locations</strong> added to the game.</p>
+        <p aria-live="polite">${ranges.chest_locations ? "Up to " : ""}${this._count} checks × ${gameData.characters.length} characters = <strong>${this._count * gameData.characters.length} chest locations</strong> added to the game.</p>
 
         <text-header text="Pricing"></text-header>
         <span class="starting-mode chest-silver-mode">

@@ -79,7 +79,7 @@
     <bonk-window heading="PRESETS">
       <p>
         Pick a preset to fill the settings on this page. You can export a .bonk preset, or import a .bonk preset or a
-        Megabonk yaml.
+        Megabonk YAML.
       </p>
       <template-picker></template-picker>
     </bonk-window>
@@ -454,8 +454,8 @@
       </div>
       <div class="goal-block">
         <setting-enum id="goal-win-mode" label="Character Wins" option="goal_win_mode"
-          values="off|each_character|per_character" options="Off|Each character|Per character"
-          hints="Off leaves character wins out. Each character must reach the same number of wins. Per character shows a number under each portrait. 0 means that character is not required."
+          values="off|each_character|per_character|random_group" options="Off|Each character|Per character|Random group"
+          hints="Off leaves character wins out. Each character must reach the same number of wins. Per character shows a number under each portrait. 0 means that character is not required. Random group picks distinct characters when you generate the YAML."
           initial-index="0" prev-label="Previous character win goal"
           next-label="Next character win goal"></setting-enum>
         <div id="goal-win-global" class="run-start-settings goal-single" hidden>
@@ -467,12 +467,23 @@
             <span>times</span>
           </div>
         </div>
+        <div id="goal-win-group" class="run-start-settings" hidden>
+          <div class="run-start-grid centered-counter-grid">
+            <run-start-count label="Characters" option="goal_win_size" min="1" max="21" value="5"
+              dec-label="One fewer character" inc-label="One more character"
+              value-label="Random group size"></run-start-count>
+            <run-start-count label="Wins" option="goal_win_target" min="1" max="999" value="1" color="140, 110, 220"
+              dec-label="Decrease Wins" inc-label="Increase Wins"
+              value-label="Wins per selected character"></run-start-count>
+          </div>
+          <p>Each YAML picks a new group. Every character in it must meet the same target.</p>
+        </div>
         <goal-character-counts id="goal-win-characters" hidden></goal-character-counts>
       </div>
       <div class="goal-block">
         <setting-enum id="goal-level-mode" label="Character Ranks" option="goal_level_mode"
-          values="off|each_character|per_character" options="Off|Each character|Per character"
-          hints="Off leaves character ranks out. Each character must reach the same rank. Per character shows a number under each portrait. 0 means that character is not required."
+          values="off|each_character|per_character|random_group" options="Off|Each character|Per character|Random group"
+          hints="Off leaves character ranks out. Each character must reach the same rank. Per character shows a number under each portrait. 0 means that character is not required. Random group picks distinct characters when you generate the YAML."
           initial-index="0" prev-label="Previous character rank goal"
           next-label="Next character rank goal"></setting-enum>
         <div id="goal-level-global" class="run-start-settings goal-single" hidden>
@@ -483,10 +494,21 @@
               value-label="Rank required for each character"></run-start-count>
           </div>
         </div>
+        <div id="goal-level-group" class="run-start-settings" hidden>
+          <div class="run-start-grid centered-counter-grid">
+            <run-start-count label="Characters" option="goal_level_size" min="1" max="21" value="5"
+              dec-label="One fewer character" inc-label="One more character"
+              value-label="Random group size"></run-start-count>
+            <run-start-count label="Rank" option="goal_level_target" min="1" max="999" value="20" color="140, 110, 220"
+              dec-label="Decrease Rank" inc-label="Increase Rank"
+              value-label="Rank per selected character"></run-start-count>
+          </div>
+          <p>Each YAML picks a new group. Every character in it must meet the same target.</p>
+        </div>
         <goal-character-counts id="goal-level-characters" hidden></goal-character-counts>
       </div>
       <p id="goal-missing" class="starting-warning" hidden>
-        Set at least one goal. The game needs one to finish.
+        Set at least one goal that stays active even at its minimum roll.
       </p>
     </bonk-window>
     <bonk-window heading="MAPS">

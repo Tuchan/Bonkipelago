@@ -1,3 +1,5 @@
+import { rangeButton } from "../range-picker.js";
+import { ranges } from "../random-ranges.js";
 import { LitElement, html } from "lit";
 import { buttonText } from "../button-text.js";
 import { isItemName, itemSuggestions } from "../item-names.js";
@@ -251,6 +253,7 @@ export class ForcedItems extends LitElement {
   }
 
   _remove(index) {
+    delete ranges[`forced.${this._rows[index].name}`];
     this._rows = this._rows.filter((_, i) => i !== index);
   }
 
@@ -307,6 +310,7 @@ export class ForcedItems extends LitElement {
           >
             ${buttonText("+")}
           </button>
+          ${rangeButton(this, `forced.${row.name}`, 1, MAX_COUNT, row.count, row.name)}
         </span>
         <button
           type="button"

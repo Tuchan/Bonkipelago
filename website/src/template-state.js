@@ -1,3 +1,4 @@
+import { loadRanges, ranges, validRanges } from "./random-ranges.js";
 import { mapGateValue, setMapGate } from "./map-settings.js";
 import { DEFAULT_FORMULA, MAX_PRICE } from "./chest-price.js";
 import { loadChestSilver, readChestSilver } from "./components/chest-silver.js";
@@ -161,7 +162,7 @@ function fogSteps(value) {
 
 const TRACKS = ["off", "separate", "progress"];
 const STAGE_MODES = ["off", "overall", "per_tier"];
-const COUNT_MODES = ["off", "each_character", "per_character"];
+const COUNT_MODES = ["off", "each_character", "per_character", "random_group"];
 
 function stageMode(value) {
   return STAGE_MODES.includes(value) ? value : "overall";
@@ -312,6 +313,7 @@ export function sanitizeSettings(raw) {
     4,
   );
   return {
+    ranges: validRanges(raw.ranges),
     progression_balancing: balancing(raw.progression_balancing),
     accessibility: accessibilityMode(raw.accessibility),
     map_progression:
@@ -378,9 +380,13 @@ export function sanitizeSettings(raw) {
     goal_desert_tier_2: countBetween(raw.goal_desert_tier_2, 0, 0, 999),
     goal_desert_tier_3: countBetween(raw.goal_desert_tier_3, 0, 0, 999),
     goal_graveyard_wins: countBetween(raw.goal_graveyard_wins, 0, 0, 999),
+    goal_win_size: countBetween(raw.goal_win_size, 5, 1, gameData.characters.length),
+    goal_win_target: countBetween(raw.goal_win_target, 1, 1, 999),
     goal_win_mode: countMode(raw.goal_win_mode),
     goal_character_wins: countBetween(raw.goal_character_wins, 0, 0, 999),
     goal_wins: characterCounts(raw.goal_wins),
+    goal_level_size: countBetween(raw.goal_level_size, 5, 1, gameData.characters.length),
+    goal_level_target: countBetween(raw.goal_level_target, 20, 1, 999),
     goal_level_mode: countMode(raw.goal_level_mode),
     goal_character_levels: countBetween(raw.goal_character_levels, 0, 0, 999),
     goal_levels: characterCounts(raw.goal_levels),
@@ -478,6 +484,7 @@ export function currentSettings() {
       const entry = {
         scope: quest.scope,
         kind: quest.kind,
+        ...(quest.ranges ? { ranges: quest.ranges } : {}),
         ...(quest.weapons?.length ? { weapons: quest.weapons } : {}),
         ...(quest.enemies?.length ? { enemies: quest.enemies } : {}),
         ...(quest.count_mode ? { count_mode: quest.count_mode } : {}),
@@ -531,6 +538,7 @@ export function currentSettings() {
   }
   const silver = readChestSilver();
   return {
+    ...(Object.keys(ranges).length ? { ranges: { ...ranges } } : {}),
     progression_balancing: balancing(
       document.querySelector('setting-slider[option="progression_balancing"]')._sliderValue,
     ),
@@ -621,9 +629,13 @@ export function currentSettings() {
     goal_desert_tier_2: countBetween(countValue("goal_desert_tier_2"), 0, 0, 999),
     goal_desert_tier_3: countBetween(countValue("goal_desert_tier_3"), 0, 0, 999),
     goal_graveyard_wins: countBetween(countValue("goal_graveyard_wins"), 0, 0, 999),
+    goal_win_size: countValue("goal_win_size"),
+    goal_win_target: countValue("goal_win_target"),
     goal_win_mode: enumValue("goal_win_mode"),
     goal_character_wins: countBetween(countValue("goal_character_wins"), 0, 0, 999),
     goal_wins: document.getElementById("goal-win-characters").selection(),
+    goal_level_size: countValue("goal_level_size"),
+    goal_level_target: countValue("goal_level_target"),
     goal_level_mode: enumValue("goal_level_mode"),
     goal_character_levels: countBetween(countValue("goal_character_levels"), 0, 0, 999),
     goal_levels: document.getElementById("goal-level-characters").selection(),
@@ -698,6 +710,8 @@ function enumValue(option) {
 
 export function applySettings(settings) {
   const next = sanitizeSettings(settings);
+  loadRanges(next.ranges);
+  for (const host of document.querySelectorAll("run-start-count, setting-slider")) host.requestUpdate();
   document.querySelector("starting-loadout").load(next);
   document.getElementById("goal-win-characters").load(next.goal_wins);
   document.getElementById("goal-level-characters").load(next.goal_levels);
@@ -738,6 +752,10 @@ export function applySettings(settings) {
     "max_weapon_slots",
     "starting_tome_slots",
     "max_tome_slots",
+    "goal_win_size",
+    "goal_win_target",
+    "goal_level_size",
+    "goal_level_target",
     "goal_stage_wins",
     "goal_forest_tier_1",
     "goal_forest_tier_2",

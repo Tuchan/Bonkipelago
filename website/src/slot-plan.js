@@ -1,0 +1,212 @@
+import gameData from "../../shared/game_data.json" with { type: "json" };
+import { STARTING_ITEM_RARITIES, TOME_SLOT_ITEM, WEAPON_SLOT_ITEM } from "./item-names.js";
+import { bounds, roll, slotPair } from "./random-ranges.js";
+import { questCheckParts, summarizeSlot } from "./slot-summary.js";
+
+const TRAP_LABELS = {
+  lose_money: "Lose Money",
+  slow_player: "Slow Player",
+  swarm_spawn: "Swarm Spawn",
+  enemy_speedup: "Enemy Speedup",
+  random_warp: "Random Warp",
+  disable_jump: "Disable Jump",
+  tornado_spawn: "Tornado Spawn",
+  greed_shrine: "Greed Shrine",
+  miniboss_spawn: "Miniboss Spawn",
+  remove_item: "Remove Item",
+  map_fog: "Map Fog",
+  boss_curse: "Boss Curse",
+  chest_price_increase: "Chest Price Increase",
+};
+
+const RARITIES = STARTING_ITEM_RARITIES.map(name => name.toLowerCase());
+const REWARDS = ["chest", "moai", "shrine", "gold", "silver"];
+
+function questPool(quest) {
+  return quest.scope === "character" ? quest.characters ?? gameData.characters : ["Global"];
+}
+
+function summarize(slot, parts) {
+  return summarizeSlot({
+    chestLocations: slot.chest_locations,
+    shopLocations: slot.shop_locations,
+    quests: parts.total,
+    excludedQuests: parts.excluded,
+    questList: slot.quests,
+    goal: {
+      stageMode: slot.goal_stage_mode,
+      stageWins: slot.goal_stage_wins,
+      tiers: Object.fromEntries(Object.entries(slot).filter(([key]) => /^goal_(forest_|desert_|graveyard_)/.test(key))),
+      winMode: slot.goal_win_mode,
+      characterWins: slot.goal_character_wins,
+      wins: slot.goal_wins,
+    },
+    mapProgression: slot.map_progression,
+    mapGate: slot.map_gate,
+    shop: { refresh: slot.shop_refresh_max, skip: slot.shop_skip_max, banish: slot.shop_banish_max },
+    weaponSlots: slot.max_weapon_slots - slot.starting_weapon_slots,
+    tomeSlots: slot.max_tome_slots - slot.starting_tome_slots,
+    chestUpgradeSteps: slot.chest_upgrade_steps,
+    powerups: Object.keys(slot.powerups).filter(id => slot.powerups[id]),
+    shrine: slot.shrine_randomization,
+    interactables: {
+      moai: slot.moai_unlock === "true",
+      balance: slot.balance_shrine === "true",
+      shady: slot.shady_guys,
+      microwave: slot.microwave,
+      pots: slot.pots,
+      tumbleweeds: slot.tumbleweed_unlock === "true",
+      chests: slot.chests,
+      crypt: slot.crypt_unlock === "true",
+      difficulty: slot.difficulty_shrines,
+      succ: slot.succ_shrine === "true",
+    },
+    traps: slot.traps.map(trap => ({ name: TRAP_LABELS[trap.id], count: trap.count })),
+    rewards: Object.fromEntries(REWARDS.map(id => [id, slot[`reward_${id}`]])),
+    runStart: slot.run_start_items === "true"
+      ? Object.fromEntries(STARTING_ITEM_RARITIES.map(name => [name, slot[`run_start_${name.toLowerCase()}`]]))
+      : {},
+    fog: { mode: slot.fogged_map, steps: slot.fog_steps },
+    startingCharacters: slot.starting_character_count,
+    startingCharacterNames: slot.starting_characters.map(id => `Character - ${gameData.names.characters[id]}`),
+    startingItems: slot.starting_item_count,
+    startingItemIds: slot.starting_items,
+    startingRarities: slot.starting_item_mode === "rarity"
+      ? Object.fromEntries(RARITIES.map(id => [id, slot[`starting_item_${id}`]]))
+      : null,
+    forced: slot.forced_items,
+  });
+}
+
+function shuffled(list) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = roll([0, i]);
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+
+export function planSlot(settings, randomize = false) {
+  const ranges = settings.ranges ?? {};
+  const slot = {
+    ...settings,
+    forced_items: { ...settings.forced_items },
+    traps: settings.traps.map(trap => ({ ...trap })),
+    quests: settings.quests.map(q => ({ ...q, characterCount: q.character_count })),
+  };
+  const sources = [];
+  const costs = [];
+  const checks = [];
+  const slots = [];
+  const range = (key, min, max) => bounds(key, slot[key], min, max, ranges);
+
+  function choose(list, target, key, [low, high]) {
+    target[key] = list === costs ? low : high;
+    if (low !== high) list.push({ target, key, low, high });
+  }
+
+  const chests = range("chest_locations", 0, 100);
+  const shops = range("shop_locations", 0, 100);
+  const spawns = range("archipelago_chests", 0, 10);
+  const upgrades = range("chest_upgrade_steps", 0, 20);
+  const perUpgrade = range("chest_upgrade_chests", 0, 20);
+  const forcedUpgrade = slot.forced_items["Shop - Archipelago Chest"] > 0;
+  const openQuest = slot.quests.some(q => q.progression !== "exclude");
+  const errors = [];
+  if (chests[1] && !spawns[1]) {
+    const canUpgrade = perUpgrade[1] && (forcedUpgrade || (upgrades[1] && (shops[1] || openQuest)));
+    if (!canUpgrade) {
+      if (chests[0]) errors.push("Chest checks need a way to spawn chests. Enable starting chests or a reachable spawn upgrade.");
+      else chests[1] = 0;
+    } else if (!forcedUpgrade) {
+      upgrades[0] = Math.max(1, upgrades[0]);
+      if (!openQuest) shops[0] = Math.max(1, shops[0]);
+    }
+  }
+  choose(checks, slot, "chest_locations", chests);
+  choose(checks, slot, "shop_locations", shops);
+  for (const q of slot.quests) {
+    if (q.scope === "character" && q.ranges?.characterCount) {
+      choose(checks, q, "characterCount", bounds("characterCount", q.characterCount, 1, gameData.characters.length, q.ranges));
+    }
+  }
+  choose(sources, slot, "starting_character_count", range("starting_character_count", 1, gameData.characters.length));
+  choose(sources, slot, "starting_item_count", range("starting_item_count", 1, Object.keys(gameData.items).length));
+  for (const id of RARITIES) {
+    const max = Object.values(gameData.items).filter(rarity => rarity === id).length;
+    choose(sources, slot, `starting_item_${id}`, range(`starting_item_${id}`, 0, max));
+    choose(costs, slot, `run_start_${id}`, range(`run_start_${id}`, 0, 99));
+  }
+  for (const [name, count] of Object.entries(slot.forced_items)) {
+    choose(sources, slot.forced_items, name, bounds(`forced.${name}`, count, 1, 999, ranges));
+  }
+  for (const key of ["shop_refresh_max", "shop_skip_max", "shop_banish_max"]) {
+    choose(costs, slot, key, range(key, 1, 20));
+  }
+  choose(costs, slot, "chest_upgrade_steps", upgrades);
+  choose(costs, slot, "fog_steps", range("fog_steps", 2, 5));
+  for (const id of REWARDS) {
+    const key = `reward_${id}`;
+    if (slot[key] > 0) choose(costs, slot, key, range(key, 1, 500));
+  }
+  for (const trap of slot.traps) {
+    choose(costs, trap, "count", bounds(`trap.${trap.id}.count`, trap.count, 1, 999, ranges));
+  }
+  for (const [kind, name] of [["weapon", WEAPON_SLOT_ITEM], ["tome", TOME_SLOT_ITEM]]) {
+    const startKey = `starting_${kind}_slots`;
+    const capKey = `max_${kind}_slots`;
+    const start = range(startKey, 1, 7);
+    const cap = range(capKey, 1, 7);
+    if (start[0] > cap[1]) errors.push(`Starting ${kind} slots exceed the maximum.`);
+    slot[startKey] = Math.min(start[1], cap[1]);
+    slot[capKey] = Math.max(slot[startKey], cap[0]);
+    if (ranges[startKey] || ranges[capKey]) slots.push({ startKey, capKey, start, cap, name });
+  }
+
+  let questParts = questCheckParts(slot.quests, questPool);
+  let summary = summarize(slot, questParts);
+  summary.warnings.push(...errors);
+  const hasRanges = Object.keys(ranges).length > 0 || slot.quests.some(q => q.ranges);
+  if (!randomize || summary.warnings.length) return { settings: slot, summary, questParts, hasRanges };
+
+  let { free, open } = summary;
+  for (const { target, key, low, high } of shuffled(checks)) {
+    const excluded = target.progression === "exclude";
+    const unit = key === "chest_locations" ? gameData.characters.length : 1;
+    const available = excluded ? free : Math.min(free, open);
+    target[key] = roll([Math.max(low, high - Math.floor(available / unit)), high]);
+    const used = (high - target[key]) * unit;
+    free -= used;
+    if (!excluded) open -= used;
+  }
+  questParts = questCheckParts(slot.quests, questPool);
+
+  for (const { target, key, low, high } of shuffled(sources)) {
+    target[key] = low;
+    let first = low;
+    let last = summarize(slot, questParts).warnings.length ? high : low;
+    while (first < last) {
+      target[key] = Math.floor((first + last) / 2);
+      if (summarize(slot, questParts).warnings.length) first = target[key] + 1;
+      else last = target[key];
+    }
+    target[key] = roll([first, high]);
+  }
+  for (const { startKey, capKey, start, cap, name } of shuffled(slots)) {
+    const room = summarize(slot, questParts);
+    const gap = Math.max(slot[capKey] - slot[startKey], slot.forced_items[name] ?? 0) + Math.min(room.free, room.open);
+    [slot[startKey], slot[capKey]] = slotPair(start, cap, gap);
+  }
+  for (const { target, key, low, high } of shuffled(costs)) {
+    target[key] = high;
+    const room = summarize(slot, questParts);
+    target[key] = roll([low, high - Math.max(0, -room.free, -room.open)]);
+  }
+  const canStartWithUpgrade = forcedUpgrade || (slot.chest_upgrade_steps && (slot.shop_locations || openQuest));
+  if (slot.chest_locations && !(canStartWithUpgrade && perUpgrade[1])) spawns[0] = Math.max(1, spawns[0]);
+  slot.archipelago_chests = roll(spawns);
+  if (slot.chest_locations && !slot.archipelago_chests) perUpgrade[0] = Math.max(1, perUpgrade[0]);
+  slot.chest_upgrade_chests = roll(perUpgrade);
+  summary = summarize(slot, questParts);
+  return { settings: slot, summary, questParts, hasRanges };
+}

@@ -102,6 +102,8 @@ On phones, chest spawn/check descriptions use `0.9rem` and their counter titles 
 
 Use counters for exact quantities, prices, number of shop checks, slot counts and similar amounts. Do not replace these with sliders just because they have a maximum. The single overall Goal counters keep their labels above the stepper within a short sentence; the sentence explains what the number applies to and wraps on narrow screens.
 
+For editable game quantities, place the shared `rangeButton` beside the counter or slider. Center the minus, value and plus controls within counter cards, with the die extending to their right. Pass the same bounds as the fixed input. A die opens a modal with inclusive integer limits in a compact `bonk-window`. Use `run-start-count` for each limit without an option or die. Apply saves the pair, or sets a fixed value when both limits match. Use fixed restores the previous number, and Escape or Close discards the draft. Display a question mark in place of randomized values. Store ranges in presets and resolve them only when generating YAML. Keep quest ranges on their own row so copying and removing rows preserves independent settings.
+
 ## 7. Enums, toggles and sliders
 
 **Enums:** `setting-enum` places the setting label on the left and the previous arrow, current option, next arrow and position dots on the right. Use for a finite list of named choices. Label hints belong on the left, not on the arrows. Keep arrows in the same place while cycling. At a setting container width of `36rem` or less, the current implementation stacks the label above a full-width control area; preserve the same choices and keyboard behavior.

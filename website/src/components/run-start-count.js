@@ -1,3 +1,4 @@
+import { rangeButton } from "../range-picker.js";
 import { LitElement, html } from "lit";
 import { buttonText } from "../button-text.js";
 import { refreshButtons } from "../site-shell.js";
@@ -132,6 +133,7 @@ export class RunStartCount extends LitElement {
         >
           ${buttonText("+")}
         </button>
+        ${rangeButton(this, this.option, this.min, this.max, this.value, valueLabel)}
       </span>
     `;
   }

@@ -1,3 +1,5 @@
+import { rangeButton } from "../range-picker.js";
+import { bounds } from "../random-ranges.js";
 import { LitElement, html } from "lit";
 import { buttonText } from "../button-text.js";
 import gameData from "../../../shared/game_data.json";
@@ -261,6 +263,7 @@ export class StartingLoadout extends LitElement {
         >
           ${buttonText("+")}
         </button>
+        ${rangeButton(this, `starting_${noun}_count`, 1, max, count, `Starting ${noun}s`)}
       </span>
     `;
   }
@@ -276,7 +279,8 @@ export class StartingLoadout extends LitElement {
   }
 
   _shortage(kind) {
-    const count = this._countValue(kind);
+    const key = kind === "items" ? "starting_item_count" : "starting_character_count";
+    const count = bounds(key, this._countValue(kind), 1, this._maxCount(kind))[1];
     const selected = this._selectedSize(kind);
     if (selected >= count) return "";
     const noun = kind === "items" ? "items" : "characters";
@@ -293,8 +297,8 @@ export class StartingLoadout extends LitElement {
     const warnings = [];
     let total = 0;
     for (const rarity of RARITIES) {
-      const count = this._rarityCounts[rarity.id];
-      total += count;
+      const [low, count] = bounds(`starting_item_${rarity.id}`, this._rarityCounts[rarity.id], 0, this._rarityItems(rarity.id).length);
+      total += low;
       const selected = this._rarityItems(rarity.id).filter((item) =>
         this._items.has(item.id),
       ).length;
@@ -309,7 +313,7 @@ export class StartingLoadout extends LitElement {
         `You haven't selected enough ${rarity.label.toLowerCase()} items. You asked for ${count}, but ${checked}.`,
       );
     }
-    if (total === 0) warnings.push("Set at least one rarity above 0.");
+    if (total === 0) warnings.push("Set at least one rarity or its minimum above 0.");
     return warnings;
   }
 
@@ -470,6 +474,7 @@ export class StartingLoadout extends LitElement {
                     ${RARITIES.map(
                       (rarity) => html`
                         <run-start-count
+                          option=${`starting_item_${rarity.id}`}
                           label=${rarity.label}
                           color=${rarity.color}
                           .value=${this._rarityCounts[rarity.id]}
@@ -477,6 +482,7 @@ export class StartingLoadout extends LitElement {
                           dec-label=${`Remove one starting ${rarity.label} item`}
                           inc-label=${`Add one starting ${rarity.label} item`}
                           value-label=${`How many ${rarity.label} items to start with`}
+                          @range-change=${() => this.requestUpdate()}
                           @count-change=${(event) =>
                             this._setRarityCount(rarity.id, event.detail)}
                         ></run-start-count>

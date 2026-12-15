@@ -1,3 +1,4 @@
+import { rangeButton } from "../range-picker.js";
 import { LitElement, html } from "lit";
 import { buttonText } from "../button-text.js";
 import { refreshButtons } from "../site-shell.js";
@@ -140,13 +141,23 @@ export class TrapSettings extends LitElement {
     }
   }
 
-  selection() {
-    const traps = this.specs.map((trap) => ({
-      id: trap.id,
-      on: this._on.has(trap.id),
-      count: this._counts[trap.id],
-      fields: { ...this._values[trap.id], ...(trap.modes ? { mode: this._modes[trap.id] || "fixed" } : {}) },
-    }));
+  selection(resolve = (_, value) => value) {
+    const traps = this.specs.map(trap => {
+      const on = this._on.has(trap.id);
+      const count = this._counts[trap.id];
+      const fields = {};
+      for (const field of trap.fields) {
+        const value = this._values[trap.id][field.key];
+        fields[field.key] = resolve(this._key(trap.id, field.key), value, field.min, field.max);
+      }
+      if (trap.modes) fields.mode = this._modes[trap.id] || "fixed";
+      return {
+        id: trap.id,
+        on,
+        count,
+        fields,
+      };
+    });
     return {
       enabled: traps.some((trap) => trap.on && trap.count >= 1),
       traps,
@@ -251,6 +262,16 @@ export class TrapSettings extends LitElement {
     return ((this._number(trapId, field) - spec.min) / span) * 100;
   }
 
+  _key(trapId, field) {
+    return this.localName === "filler-settings"
+      ? `reward_${trapId}${field === "count" ? "" : "_" + field}`
+      : `trap.${trapId}.${field}`;
+  }
+
+  _range(trapId, field, label, spec, value) {
+    return rangeButton(this, this._key(trapId, field), spec.min, spec.max, value, label);
+  }
+
   _slider(trapId, field, label) {
     const value = this._number(trapId, field);
     const spec = this._field(trapId, field);
@@ -291,6 +312,7 @@ export class TrapSettings extends LitElement {
               }}
             />
           </span>
+          ${this._range(trapId, field, label, spec, value)}
         </span>
       </span>
     `;
@@ -339,6 +361,7 @@ export class TrapSettings extends LitElement {
           >
             ${buttonText("+")}
           </button>
+          ${this._range(trapId, field, label, spec, value)}
         </span>
       </span>
     `;

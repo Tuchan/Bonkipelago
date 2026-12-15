@@ -1,3 +1,5 @@
+import { rangeButton } from "../range-picker.js";
+import { overlaps, validRanges } from "../random-ranges.js";
 import { LitElement, html } from "lit";
 import { branchTarget } from "../quest-targets.js";
 import { ref } from "lit/directives/ref.js";
@@ -603,6 +605,7 @@ export class QuestObjectives extends LitElement {
   }
 
   _setKind(item, kind) {
+    const characterRange = item.ranges?.characterCount;
     const progression = item.progression === "exclude" ? "exclude" : "allow";
     const created = KINDS[kind].create();
     for (const key of Object.keys(item)) {
@@ -610,6 +613,7 @@ export class QuestObjectives extends LitElement {
       delete item[key];
     }
     Object.assign(item, created);
+    if (characterRange) item.ranges = { characterCount: characterRange };
     item.progression = progression;
     this._items = [...this._items];
   }
@@ -838,7 +842,7 @@ export class QuestObjectives extends LitElement {
   }
 
   _characterWarning(item) {
-    const count = this._shownCharacterCount(item);
+    const count = item.ranges?.characterCount?.[1] ?? this._shownCharacterCount(item);
     const selected = item.characters.size;
     if (selected >= count) return "";
     const checked =
@@ -862,8 +866,16 @@ export class QuestObjectives extends LitElement {
     return Math.max(0, QUEST_LIMIT - this._questTotal());
   }
 
-  objectives() {
-    return this._items.map((item) => this._serialize(item));
+  objectives(resolve = null) {
+    return this._items.map((item, index) => {
+      if (!item.ranges || !Object.keys(item.ranges).length) return this._serialize(item);
+      if (!resolve) return { ...this._serialize(item), ranges: { ...item.ranges } };
+      const copy = { ...item };
+      for (const key of ["count", "level", "amount", "seconds", "characterCount"]) {
+        if (item.ranges[key]) copy[key] = resolve(item.ranges[key], key, index);
+      }
+      return this._serialize(copy);
+    });
   }
 
   _serialize(item) {
@@ -948,6 +960,7 @@ export class QuestObjectives extends LitElement {
         const item = {
           id: nextId++,
           kind: quest.kind,
+          ranges: validRanges(quest.ranges),
           enemy: quest.kind === "kill" ? quest.enemies?.[0] || quest.enemy || "any" : "",
           count,
           all,
@@ -1076,6 +1089,7 @@ export class QuestObjectives extends LitElement {
         >
           ${buttonText("+")}
         </button>
+        ${rangeButton(this, "count", COUNT_MIN, COUNT_MAX, count, "Times", item)}
       </span>
     `;
     return this._field("times", stepper, "quest-field-count");
@@ -1116,18 +1130,14 @@ export class QuestObjectives extends LitElement {
           >
             ${buttonText("+")}
           </button>
+          ${rangeButton(this, "seconds", SECONDS_MIN, SECONDS_MAX, seconds, "Seconds", group)}
         </span>
     `;
     return this._field("seconds", stepper, "quest-field-seconds");
   }
 
-  _boundedField(item, shown, min, max, label, note, step, set, commit, className = "", reading = null, stepperClass = "") {
-    const value =
-      reading != null
-        ? reading
-        : item.kind === "weapon_level" || item.kind === "tome_level" || item.kind === "character_level" || item.kind === "run_level"
-          ? item.level
-          : item.count;
+  _boundedField(item, shown, min, max, label, note, step, set, commit, className = "", field = "count", stepperClass = "") {
+    const value = item[field];
     const stepper = html`
       <span class="starting-stepper quest-stepper ${stepperClass}">
           <button
@@ -1161,6 +1171,7 @@ export class QuestObjectives extends LitElement {
           >
             ${buttonText("+")}
           </button>
+          ${rangeButton(this, field, min, max, shown, label, item)}
         </span>
     `;
     return this._field(note, stepper, className);
@@ -1337,7 +1348,7 @@ export class QuestObjectives extends LitElement {
       (raw) => this._setMicrowaveCount(item, raw),
       () => this._commitMicrowaveCount(item),
       "quest-field-count",
-      null,
+      "count",
       "quest-times",
     );
   }
@@ -1354,7 +1365,7 @@ export class QuestObjectives extends LitElement {
       (raw) => this._setCharacterAmount(item, raw),
       () => this._commitCharacterAmount(item),
       "quest-field-count",
-      item.amount,
+      "amount",
     );
   }
 
@@ -1384,6 +1395,7 @@ export class QuestObjectives extends LitElement {
       (raw) => this._setCharacterLevel(item, raw),
       () => this._commitCharacterLevel(item),
       "quest-field-level",
+      "level",
     );
   }
 
@@ -1399,6 +1411,7 @@ export class QuestObjectives extends LitElement {
       (raw) => this._setCharacterLevel(item, raw),
       () => this._commitCharacterLevel(item, RUN_LEVEL_MAX),
       "quest-field-level",
+      "level",
     );
   }
 
@@ -1415,6 +1428,7 @@ export class QuestObjectives extends LitElement {
         (raw) => this._setWeaponLevel(item, raw),
         () => this._commitWeaponLevel(item),
         "quest-field-level",
+        "level",
       );
     }
     return this._boundedField(
@@ -1436,8 +1450,12 @@ export class QuestObjectives extends LitElement {
   }
 
   _branchTaken(item, singular, ids) {
-    const existing = new Set(this._items.map(row => this._objectiveKey(row)));
-    return ids.filter(id => id !== "any" && existing.has(this._objectiveKey(this._branch(item, singular, id))));
+    const existing = this._items.map(row => this._objective(row));
+    return ids.filter(id => {
+      if (id === "any") return false;
+      const candidate = this._objective(this._branch(item, singular, id));
+      return existing.some(row => row.key === candidate.key && overlaps(row.intervals, candidate.intervals));
+    });
   }
 
   _branchMany(item, singular, ids) {
@@ -1650,6 +1668,7 @@ export class QuestObjectives extends LitElement {
   }
 
   _whoLabel(item) {
+    if (item.ranges?.characterCount) return { text: `${item.ranges.characterCount.join("–")} characters`, icon: "" };
     const selected = CHARACTERS.filter((character) => item.characters.has(character.id));
     const count = this._shownCharacterCount(item);
     if (selected.length === CHARACTERS.length && count === CHARACTERS.length)
@@ -1671,6 +1690,7 @@ export class QuestObjectives extends LitElement {
   }
 
   _whoSummary(item) {
+    if (item.ranges?.characterCount) return `This quest rolls ${item.ranges.characterCount.join("–")} of the ${item.characters.size} selected characters.`;
     const selected = CHARACTERS.filter((character) => item.characters.has(character.id));
     const count = this._shownCharacterCount(item);
     if (selected.length < count) return "";
@@ -1841,6 +1861,7 @@ export class QuestObjectives extends LitElement {
               >
                 ${buttonText("+")}
               </button>
+              ${rangeButton(this, "characterCount", 1, CHARACTERS.length, count, "Characters to roll", item)}
             </span>
             <button
               type="button"
@@ -1853,7 +1874,7 @@ export class QuestObjectives extends LitElement {
             </button>
           </div>
           <p class="quest-who-note">
-            Rolls this quest for ${count} from the pool of characters you've selected below.
+            Rolls this quest for ${item.ranges?.characterCount?.join("–") ?? count} from the pool of characters you've selected below.
           </p>
           ${warning ? html`<p class="starting-warning quest-who-warning">${warning}</p>` : ""}
           <div class="dropdown-panel-body is-icons">
@@ -1912,8 +1933,8 @@ export class QuestObjectives extends LitElement {
       item.tiers.size === 0
     )
       warnings.push("This quest needs a tier.");
-    if (duplicates.has(this._objectiveKey(item)))
-      warnings.push("Two quests here are the same objective.");
+    if (duplicates.has(item.id))
+      warnings.push("Two quests here can produce the same objective.");
     if (this.scope === "character" && !open) {
       const character = this._characterWarning(item);
       if (character) warnings.push(character);
@@ -1927,20 +1948,34 @@ export class QuestObjectives extends LitElement {
     `;
   }
 
-  _objectiveKey(item) {
+  _objective(item) {
     const quest = this._serialize(item);
-    return questLocationNames({ ...quest, scope: "global" })[0] ?? item.id;
+    const intervals = [];
+    for (const key of ["count", "level", "amount", "seconds"]) {
+      if (typeof quest[key] !== "number") continue;
+      intervals.push(item.ranges?.[key] ?? [quest[key], quest[key]]);
+      quest[key] = 1;
+    }
+    const key = questLocationNames({ ...quest, scope: "global" })[0] ?? item.id;
+    return { key, intervals, id: item.id };
   }
 
-  _duplicateKeys() {
-    const seen = new Set();
-    const dupes = new Set();
+  _duplicates() {
+    const seen = new Map();
+    const duplicates = new Set();
     for (const item of this._items) {
-      const key = this._objectiveKey(item);
-      if (seen.has(key)) dupes.add(key);
-      seen.add(key);
+      const row = this._objective(item);
+      const group = seen.get(row.key) ?? [];
+      for (const other of group) {
+        if (overlaps(row.intervals, other.intervals)) {
+          duplicates.add(row.id);
+          duplicates.add(other.id);
+        }
+      }
+      group.push(row);
+      seen.set(row.key, group);
     }
-    return dupes;
+    return duplicates;
   }
 
   _warnings() {
@@ -1951,7 +1986,7 @@ export class QuestObjectives extends LitElement {
 
   render() {
     const warnings = this._warnings();
-    const duplicates = this._duplicateKeys();
+    const duplicates = this._duplicates();
     return html`
       <div class="quest-objectives">
         ${warnings.map((text) => html`<p class="starting-warning">${text}</p>`)}

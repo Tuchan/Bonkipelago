@@ -1,3 +1,5 @@
+import { bounds } from "../random-ranges.js";
+import { rangeButton } from "../range-picker.js";
 import { LitElement, html } from "lit";
 import gameData from "../../../shared/game_data.json";
 import { characterLabel } from "../display-names.js";
@@ -31,6 +33,10 @@ export class GoalCharacterCounts extends LitElement {
     return this;
   }
 
+  get rangeKey() {
+    return this.id === "goal-win-characters" ? "goal_wins" : "goal_levels";
+  }
+
   selection() {
     return { ...this._counts };
   }
@@ -54,7 +60,7 @@ export class GoalCharacterCounts extends LitElement {
       <div class="starting-grid character-grid goal-character-grid">
         ${CHARACTERS.map(
           (character) => html`
-            <div class="goal-character ${this._counts[character.id] > 0 ? "is-on" : ""}">
+            <div class="goal-character ${bounds(`${this.rangeKey}.${character.id}`, this._counts[character.id], 0, 999)[1] > 0 ? "is-on" : ""}">
               <span class="starting-pick-square">
                 <img src="assets/characters/${character.id}.png" alt="" />
                 <span class="starting-pick-frame" aria-hidden="true"></span>
@@ -82,6 +88,7 @@ export class GoalCharacterCounts extends LitElement {
                   }}
                 />
               </span>
+              ${rangeButton(this, `${this.rangeKey}.${character.id}`, 0, 999, this._counts[character.id], character.label)}
             </div>
           `,
         )}

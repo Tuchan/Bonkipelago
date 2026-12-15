@@ -40,6 +40,7 @@ test("quest checks follow the character count when a quest rolls fewer character
   assert.deepEqual(questCheckParts(quests, names), {
     total: 8,
     global: 1,
+    excluded: 0,
     character: [
       { characters: 4, quests: 1 },
       { characters: 3, quests: 1 },

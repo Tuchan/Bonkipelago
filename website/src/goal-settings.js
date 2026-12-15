@@ -1,7 +1,9 @@
+import { bounds } from "./random-ranges.js";
 import gameData from "../../shared/game_data.json";
 
-const amount = document.querySelector('setting-slider[option="goal_character_amount"]');
-amount.max = gameData.characters.length;
+for (const key of ["goal_character_amount", "goal_win_size", "goal_level_size"]) {
+  document.querySelector(`[option="${key}"]`).max = gameData.characters.length;
+}
 
 function selected(el) {
   if (!el) return "";
@@ -20,11 +22,14 @@ function show(id, on) {
 }
 
 function positive(option) {
-  return Number(document.querySelector(`run-start-count[option="${option}"]`).value) > 0;
+  const counter = document.querySelector(`run-start-count[option="${option}"]`);
+  return bounds(option, counter.value, counter.min, counter.max)[0] > 0;
 }
 
 function anyCharacterCount(id) {
-  return Object.values(document.getElementById(id).selection()).some((count) => count > 0);
+  const host = document.getElementById(id);
+  return Object.entries(host.selection()).some(([name, count]) =>
+    bounds(`${host.rangeKey}.${name}`, count, 0, 999)[0] > 0);
 }
 
 const TIER_COUNTS = [
@@ -49,10 +54,12 @@ function hasGoal() {
   if (stage === "per_tier" && TIER_COUNTS.some(positive)) return true;
 
   const wins = selected(document.querySelector("#goal-win-mode"));
+  if (wins === "random_group") return true;
   if (wins === "each_character" && positive("goal_character_wins")) return true;
   if (wins === "per_character" && anyCharacterCount("goal-win-characters")) return true;
 
   const levels = selected(document.querySelector("#goal-level-mode"));
+  if (levels === "random_group") return true;
   if (levels === "each_character" && positive("goal_character_levels")) return true;
   if (levels === "per_character" && anyCharacterCount("goal-level-characters")) return true;
 
@@ -70,10 +77,12 @@ export function syncGoal() {
   show("goal-stage-tiers", stage === "per_tier");
 
   const wins = selected(document.querySelector("#goal-win-mode"));
+  show("goal-win-group", wins === "random_group");
   show("goal-win-global", wins === "each_character");
   show("goal-win-characters", wins === "per_character");
 
   const levels = selected(document.querySelector("#goal-level-mode"));
+  show("goal-level-group", levels === "random_group");
   show("goal-level-global", levels === "each_character");
   show("goal-level-characters", levels === "per_character");
 
@@ -90,6 +99,7 @@ for (const id of ["goal-characters", "goal-track", "goal-stage-mode", "goal-win-
 }
 
 const goalWindow = document.getElementById("goal-characters").closest("bonk-window");
+goalWindow.addEventListener("range-change", syncGoal);
 goalWindow.addEventListener("count-change", syncGoal);
 goalWindow.addEventListener("focusout", syncGoal);
 syncGoal();

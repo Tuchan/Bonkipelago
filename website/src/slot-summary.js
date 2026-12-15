@@ -83,6 +83,7 @@ function promoteTomes(state) {
   const goal = state.goal || {};
   if (goal.stageMode === "overall" && copies(goal.stageWins)) return true;
   if (goal.stageMode === "per_tier" && Object.values(goal.tiers || {}).some((count) => copies(count))) return true;
+  if (goal.winMode === "random_group") return true;
   if (goal.winMode === "each_character" && copies(goal.characterWins)) return true;
   if (goal.winMode === "per_character" && Object.values(goal.wins || {}).some((count) => copies(count))) return true;
   for (const quest of state.questList || []) {
@@ -95,25 +96,28 @@ function promoteTomes(state) {
 
 export function questCheckParts(quests, namesFor) {
   let global = 0;
+  let excluded = 0;
   const grouped = new Map();
   for (const quest of quests) {
     const names = namesFor(quest);
     if (!names.length) continue;
     if (quest.scope !== "character") {
       global += names.length;
+      if (quest.progression === "exclude") excluded += names.length;
       continue;
     }
     const raw = Number(quest.characterCount);
     const give = Number.isFinite(raw) ? Math.round(raw) : names.length;
     const characters = Math.min(names.length, Math.max(0, give));
     if (characters <= 0) continue;
+    if (quest.progression === "exclude") excluded += characters;
     grouped.set(characters, (grouped.get(characters) || 0) + 1);
   }
   const character = [...grouped.entries()]
     .sort((a, b) => b[0] - a[0])
     .map(([characters, count]) => ({ characters, quests: count }));
   const total = global + character.reduce((sum, group) => sum + group.quests * group.characters, 0);
-  return { total, global, character };
+  return { total, global, character, excluded };
 }
 
 export function countQuestChecks(quests, namesFor) {
@@ -226,54 +230,34 @@ export function summarizeSlot(state) {
   };
 
   for (const id of gameData.characters) add(named("Character", gameData.names.characters[id]), 1, "progression");
-  for (const skins of Object.values(gameData.skins)) {
-    for (const skin of skins.slice(1)) add(named("Skin", gameData.names.skins[skin]), 1, "filler");
-  }
   for (const id of gameData.weapons) add(named("Weapon", gameData.names.weapons[id]), 1, "progression");
   for (const id of Object.keys(gameData.items)) add(named("Item", gameData.names.items[id]), 1, "useful");
   for (const id of gameData.tomes) add(named("Tome", gameData.names.tomes[id]), 1, classify(named("Tome", gameData.names.tomes[id])));
   for (const id of Object.keys(gameData.shop_items)) {
     add(named("Shop", gameData.names.shop[id]), shopCopies(id, state.shop || {}), "progression");
   }
-  for (const id of gameData.hats) add(named("Hat", gameData.names.hats[id]), 1, "filler");
+  for (const rarity of STARTING_ITEM_RARITIES) add(named("Starting Item", rarity), 1, "useful");
 
-  const spareForced = (name) => (forcedLeft[name] || 0) > 0;
-
-  const removeSome = (prefix, count) => {
-    const rows = [];
-    for (const [name, row] of pool) {
-      if (name.startsWith(prefix) && row.count > 0) rows.push([name, row]);
-    }
-    rows.sort((a, b) => Number(spareForced(a[0])) - Number(spareForced(b[0])));
-    let left = copies(count);
-    let removed = 0;
-    for (const [, row] of rows) {
-      if (left <= 0) break;
-      const taken = Math.min(row.count, left);
-      row.count -= taken;
-      left -= taken;
-      removed += taken;
-    }
-    return removed;
-  };
-
-  const removeNamed = (names) => {
-    let removed = 0;
+  const removeStarting = (names, count) => {
+    const overlap = names.filter(name => forcedLeft[name]).length;
+    let left = copies(count) - overlap;
     for (const name of names) {
-      const row = pool.get(name);
-      if (!row || row.count <= 0) continue;
-      row.count -= 1;
-      removed += 1;
-      if (forcedLeft[name]) forcedLeft[name] = 0;
+      if (left <= 0) break;
+      if (!forcedLeft[name] && pool.delete(name)) left--;
     }
-    return removed;
   };
 
-  let looseFiller = 0;
-  if (state.startingCharacterNames) looseFiller += removeNamed(state.startingCharacterNames);
-  else looseFiller += removeSome("Character - ", state.startingCharacters);
-  if (state.startingItemNames) looseFiller += removeNamed(state.startingItemNames);
-  else looseFiller += removeSome("Item - ", state.startingItems);
+  const characters = state.startingCharacterNames ?? gameData.characters.map(id => named("Character", gameData.names.characters[id]));
+  const itemIds = state.startingItemIds ?? Object.keys(gameData.items);
+  const itemName = id => named("Item", gameData.names.items[id]);
+  removeStarting(characters, state.startingCharacters);
+  if (state.startingRarities) {
+    for (const [rarity, count] of Object.entries(state.startingRarities)) {
+      removeStarting(itemIds.filter(id => gameData.items[id] === rarity).map(itemName), count);
+    }
+  } else {
+    removeStarting(state.startingItemNames ?? itemIds.map(itemName), state.startingItems);
+  }
 
   for (const [name, count] of mapGear(state)) add(name, count, "progression");
   add(WEAPON_SLOT_ITEM, state.weaponSlots, "progression");
@@ -291,64 +275,45 @@ export function summarizeSlot(state) {
     return count - taken;
   };
 
-  for (const [name, row] of pool) row.count = takeForced(name, row.count);
-
   let progression = 0;
   let useful = 0;
-  let filler = looseFiller;
-  for (const row of pool.values()) {
-    if (row.count <= 0) continue;
-    if (row.kind === "filler") filler += row.count;
-    else if (row.kind === "useful") useful += row.count;
-    else progression += row.count;
-  }
-
-  const chestEach = Math.min(100, Math.max(0, copies(state.chestLocations)));
-  const chests = chestEach * CHARACTERS;
-  const shop = Math.min(100, Math.max(0, copies(state.shopLocations)));
-  const quests = Math.max(0, copies(state.quests));
-  const locations = chests + shop + quests;
-  const warnings = [];
-  const required = progression + useful;
-
-  if (required > locations) {
-    warnings.push(
-      `Required items need ${required - locations} more locations. Add chest checks, shop checks, or quests.`,
-    );
-    return {
-      locations: { total: locations, chests, shop, quests, chestEach, characters: CHARACTERS },
-      items: { total: required, progression, useful, traps: 0, filler: 0 },
-      warnings,
-    };
-  }
-
-  const overflow = required + filler - locations;
-  if (overflow > 0) filler -= Math.min(overflow, filler);
-  filler += locations - required - filler;
-
   let traps = 0;
   let rewards = 0;
-  let unmet = 0;
+  for (const [name, row] of pool) {
+    const count = takeForced(name, row.count);
+    if (row.kind === "useful") useful += count;
+    else progression += count;
+  }
   for (const extra of extraRows(state)) {
     const count = takeForced(extra.name, extra.count);
-    const placed = Math.min(filler, count);
-    filler -= placed;
-    unmet += count - placed;
-    if (extra.bucket === "traps") traps += placed;
-    else if (extra.bucket === "useful") useful += placed;
-    else if (extra.bucket === "progression") progression += placed;
-    else rewards += placed;
-  }
-  filler += rewards;
-  if (unmet > 0) {
-    warnings.push(
-      `Traps, rewards, run-start items, and map fog need ${unmet} more filler checks.`,
-    );
+    if (extra.bucket === "traps") traps += count;
+    else if (extra.bucket === "useful") useful += count;
+    else if (extra.bucket === "progression") progression += count;
+    else rewards += count;
   }
 
+  const chestEach = Math.min(100, copies(state.chestLocations));
+  const chests = chestEach * CHARACTERS;
+  const shop = Math.min(100, copies(state.shopLocations));
+  const quests = copies(state.quests);
+  const locations = chests + shop + quests;
+  const required = progression + useful;
+  const open = locations - copies(state.excludedQuests) - required;
+  const free = locations - required - traps - rewards;
+  const warnings = [];
+  const missing = Math.max(-open, -free);
+  const checks = missing === 1 ? "check" : "checks";
+  if (open < Math.min(free, 0)) {
+    warnings.push(`Required items need ${missing} more ${checks} with progression allowed. Add checks or reduce item counts.`);
+  } else if (free < 0) {
+    warnings.push(`The item pool needs ${missing} more ${checks}. Add chest checks, shop checks or quests, or reduce item counts.`);
+  }
+  const filler = rewards + Math.max(0, free);
   return {
     locations: { total: locations, chests, shop, quests, chestEach, characters: CHARACTERS },
-    items: { total: progression + useful + traps + filler, progression, useful, traps, filler },
+    items: { total: required + traps + filler, progression, useful, traps, filler },
+    free,
+    open,
     warnings,
   };
 }

@@ -1,3 +1,4 @@
+import { rangeButton } from "../range-picker.js";
 import { LitElement, html } from "lit";
 import { attachTooltip } from "../tooltip.js";
 
@@ -175,6 +176,7 @@ export class SettingSlider extends LitElement {
               @keydown=${this._onBoxKeydown}
             />
           </span>
+          ${rangeButton(this, this.getAttribute("option"), this.min, this.max, v, label)}
         </div>
       </div>
     `;

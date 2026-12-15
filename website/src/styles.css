@@ -2468,6 +2468,7 @@
       }
       .goal-sentence > run-start-count {
         flex: 0 0 11rem;
+        margin-right: 1.75rem;
         padding: 0;
       }
       .goal-sentence .run-start-count-label {
@@ -3609,3 +3610,98 @@ button:focus-visible, [role="button"]:focus-visible, [role="option"]:focus-visib
 .mobile-fullscreen[popover]::backdrop { background: transparent; }
 
 .bonk-tooltip[popover] { inset: auto; margin: 0; border: 0; overflow: visible; }
+
+button.range-die {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2.25rem;
+  margin: 0;
+  padding: 0;
+  color: #a4bfb4;
+}
+.range-die::before { display: none; }
+.range-die svg { width: 1.35rem; transform: rotate(12deg); }
+.range-die:hover, .range-die:focus-visible { color: #fff; }
+.range-die[aria-pressed="true"] { color: #ffd05a; }
+run-start-count .run-start-count-stepper > .range-die {
+  margin-right: -2.25rem;
+}
+:is(.starting-stepper, .run-start-count-stepper, .trap-slider, .bonk-slider-row, .goal-character):has(> .range-die[aria-pressed="true"]) {
+  > .starting-step { opacity: 0.3; filter: grayscale(1); cursor: default; }
+  > .bonk-slider {
+    cursor: default;
+    background: linear-gradient(to right, #5a5e5c var(--range-low), #ffd05a var(--range-low) var(--range-high), #5a5e5c var(--range-high));
+  }
+  > .bonk-slider::-webkit-slider-runnable-track { background: transparent; }
+  > .bonk-slider::-webkit-slider-thumb { opacity: 0; }
+  > .bonk-slider::-moz-range-track, > .bonk-slider::-moz-range-progress, > .bonk-slider::-moz-range-thumb { opacity: 0; }
+  > .bonk-value-box input { visibility: hidden; }
+  > .bonk-value-box { position: relative; }
+  > .bonk-value-box::after {
+    content: "?";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 1.65rem;
+    color: #ffd05a;
+    -webkit-text-fill-color: #ffd05a;
+  }
+}
+@container run-start-card (max-width: 11.6rem) {
+  .run-start-count-stepper { gap: 0.1rem; }
+  run-start-count .starting-step { min-width: 1.8rem; padding-inline: 0.25rem; }
+  run-start-count .starting-count { width: 3.1rem; }
+  run-start-count .starting-count input.starting-count-value { font-size: 1.4rem; }
+  run-start-count .run-start-count-stepper > .range-die { width: 1.65rem; margin-right: -1.75rem; }
+}
+@container run-start-card (min-width: 10.5rem) and (max-width: 11.6rem) {
+  .goal-sentence run-start-count .starting-step { min-width: 2.55rem; padding-inline: 0.4rem; font-size: 1.9rem; }
+  .goal-sentence run-start-count .starting-count { width: 3.8rem; height: 2.85rem; }
+  .goal-sentence run-start-count .starting-count input.starting-count-value { font-size: 2rem; line-height: 2.85rem; }
+}
+.range-picker {
+  width: min(24rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: 0 12px 28px #0009;
+  color: #f2f2f2;
+  font: inherit;
+  overscroll-behavior: contain;
+}
+.range-picker::backdrop { background: #09100ed9; }
+html { overflow-y: scroll; }
+.range-picker bonk-window { display: block; overflow: visible; }
+:host([compact]) .window-container { width: 100%; margin: 0; min-height: 0; }
+:host([compact]) .window-header { justify-content: flex-start; padding: 0 4.5rem 0 2rem; }
+:host([compact]) .window { min-height: 0; padding: 5rem 2rem 1.35rem; }
+.range-picker form { display: grid; gap: 0.8rem; }
+.range-picker form > div { display: flex; gap: 0.7rem; }
+.range-picker .range-counters { flex-direction: column; gap: 0.4rem; }
+.range-picker .range-counters run-start-count { padding: 0.25rem 0; gap: 0.3rem; }
+.range-picker .range-counters .starting-step { padding: 0.3rem 0.4rem; }
+.range-picker .range-counters .starting-count { width: min(8rem, 45%); }
+.range-picker .range-counters .range-large-number input.starting-count-value { font-size: 1.05rem; }
+.range-picker .range-error { margin: 0; color: #ff9a87; -webkit-text-fill-color: #ff9a87; }
+.range-picker form > div:not(.range-counters) > button { min-width: 0; flex: 1; padding: 0.8rem 0.3rem; margin: 0; }
+.range-picker form > div:not(.range-counters) > button[type="button"] { --button-color: 118, 122, 118; }
+.range-picker .range-close {
+  position: absolute;
+  z-index: 4;
+  top: 1.15rem;
+  right: 1.35rem;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0.15rem;
+  line-height: 0;
+  background: #161c18;
+  border: 2px solid #3a5c4c;
+  box-shadow: 2px 2px 0 #070a08;
+}
+.range-picker .range-close::before { display: none; }
+.range-picker .range-close img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
