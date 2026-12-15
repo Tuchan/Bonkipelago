@@ -12,7 +12,7 @@ namespace Bonkipelago
 {
     internal static class ModHats
     {
-        private static readonly HatDefinition[] Definitions = { LomsterHat.Definition };
+        private static readonly HatDefinition[] Definitions = { LomsterHat.Definition, RhythmMonkeyHat.Definition };
         private static readonly Dictionary<EHat, BundledHat> ById = new();
         private static readonly Dictionary<string, BundledHat> BySaveKey = new();
         private static bool _preloaded;
