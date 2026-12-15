@@ -28,6 +28,7 @@ namespace Bonkipelago
             PauseMenuWindows.Tick();
             MenuVisibility.Tick();
             Utils.DrainMainThreadQueue();
+            Network.TickDeathLink();
             Network.TickConnection();
             UnlocksRelease.Tick();
             UnlocksOther.Tick();
