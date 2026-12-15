@@ -95,6 +95,17 @@ test("map unlocks replace the progressive tier copies", () => {
   assert.equal(unlocks.items.total, progressive.items.total);
 });
 
+test("tumbleweed randomization adds one progression item", () => {
+  const name = "Unlock - Tumbleweeds";
+  const base = summarizeSlot(state());
+  const enabled = summarizeSlot(state({ interactables: { tumbleweeds: true } }));
+  const forced = summarizeSlot(state({ interactables: { tumbleweeds: true }, forced: { [name]: 1 } }));
+  assert.ok(isItemName(name));
+  assert.equal(enabled.items.progression, base.items.progression + 1);
+  assert.equal(enabled.items.filler, base.items.filler - 1);
+  assert.equal(forced.items.progression, base.items.progression);
+});
+
 test("a slot with no checks cannot hold the required items", () => {
   const summary = summarizeSlot(state({ chestLocations: 0 }));
   assert.equal(summary.locations.total, 0);

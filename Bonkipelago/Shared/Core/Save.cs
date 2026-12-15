@@ -37,6 +37,7 @@ namespace Bonkipelago
         public List<string> unlockedMicrowaveTiers = new List<string>();
         public bool potsUnlocked;
         public List<string> unlockedPotTypes = new List<string>();
+        public bool tumbleweedsUnlocked;
         public bool chestsUnlocked;
         public bool cryptUnlocked;
         public List<string> unlockedChestKinds = new List<string>();
@@ -350,6 +351,20 @@ namespace Bonkipelago
                 return false;
 
             Data.unlockedPotTypes.Add(type);
+            return true;
+        }
+
+        public static bool HasTumbleweeds()
+        {
+            return Data.tumbleweedsUnlocked;
+        }
+
+        public static bool UnlockTumbleweeds()
+        {
+            if (Data.tumbleweedsUnlocked)
+                return false;
+
+            Data.tumbleweedsUnlocked = true;
             return true;
         }
 

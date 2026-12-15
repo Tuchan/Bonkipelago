@@ -11,9 +11,9 @@ namespace Bonkipelago.UI
 
         internal sealed record Section(string Title, List<KeyValuePair<string, int>> Items);
 
-        internal static List<Section> Read(IDictionary<string, object> slot, bool legacyNames, bool showSkins)
+        internal static List<Section> Read(IDictionary<string, object> slot, bool showSkins)
         {
-            var items = ReadCounts(slot, legacyNames);
+            var items = ReadCounts(slot);
             var sections = new List<Section>();
 
             void AddSection(string title, IEnumerable<string> names)
@@ -29,12 +29,11 @@ namespace Bonkipelago.UI
             AddSection("Maps & Tiers", QuestTiers.ByMap.Keys
                 .SelectMany(map => new[] { "Progressive Tier - " + map, "Map - " + map })
                 .Concat(new[] { "Progressive - Fog", "Unlock - Fog" }));
-            AddSection("Starting Items", Rarities.SelectMany(rarity =>
-                new[] { "Starting Item - " + rarity, "Starting Slot - " + rarity }));
+            AddSection("Starting Items", Rarities.Select(rarity => "Starting Item - " + rarity));
             AddSection("Shop Items / Upgrades", new[]
             {
                 ItemNames.Shop("Silver"), ItemNames.Shop("Refresh"), ItemNames.Shop("Skip"), ItemNames.Shop("Banish"),
-                ItemNames.WeaponSlot, ItemNames.LegacyWeaponSlot, ItemNames.TomeSlot, ItemNames.LegacyTomeSlot,
+                ItemNames.WeaponSlot, ItemNames.TomeSlot,
                 ItemNames.Shop("Boombox"), ItemNames.Shop("Toggler"), ArchipelagoChests.UpgradeItem
             });
             AddSection("Interactables", new[] { "Unlock - Microwaves" }
@@ -43,7 +42,7 @@ namespace Bonkipelago.UI
                 {
                     "Unlock - Shady Guy", "Shady Guy - Black", "Shady Guy - Blue", "Shady Guy - Pink", "Shady Guy - Gold",
                     "Unlock - Crypt", "Unlock - Chests", "Chest - Normal", "Chest - Free", "Chest - Crypt", "Chest - Ghost",
-                    "Unlock - Pots", "Pot - Normal", "Pot - Silver"
+                    "Unlock - Pots", "Pot - Normal", "Pot - Silver", "Unlock - Tumbleweeds"
                 }));
             AddSection("Shrines", new[]
             {
@@ -53,14 +52,14 @@ namespace Bonkipelago.UI
             AddSection("Shrine Upgrades", Shrines.StatNames.Select(stat => "Shrine Upgrade - " + stat));
             AddSection("Powerups", GameData.Powerups.Select(powerup => "Powerup - " + powerup.Name));
             AddSection("Traps", items.Keys.Where(name => name.StartsWith("Trap - ", StringComparison.Ordinal)).ToArray());
-            AddSection("Fillers", new[] { "Filler - Chest", "Filler - Moai", "Filler - Shrine" });
+            AddSection("Fillers", new[] { "Filler - Chest", "Filler - Moai", "Filler - Shrine", "Filler - Gold", "Filler - Silver" });
             if (showSkins)
                 AddSection("Skins", ItemNames.SkinNames());
             AddSection("Miscellaneous", items.Keys.Where(name => showSkins || !name.StartsWith("Skin - ", StringComparison.Ordinal)).ToArray());
             return sections;
         }
 
-        private static SortedDictionary<string, int> ReadCounts(IDictionary<string, object> slot, bool legacyNames)
+        private static SortedDictionary<string, int> ReadCounts(IDictionary<string, object> slot)
         {
             JToken Option(string key)
             {
@@ -119,16 +118,15 @@ namespace Bonkipelago.UI
             if (MapFog.Mode == FogMode.Unlock)
                 Add(items, "Unlock - Fog");
 
-            var startingPrefix = legacyNames ? "Starting Slot - " : "Starting Item - ";
             var extraStartingItems = Utils.IsOn(Option("run_start_items"));
             foreach (var rarity in Rarities)
             {
                 var extra = extraStartingItems ? Option("run_start_" + rarity.ToLowerInvariant())?.Value<int>() ?? 0 : 0;
-                Add(items, startingPrefix + rarity, 1 + extra);
+                Add(items, "Starting Item - " + rarity, 1 + extra);
             }
 
-            Add(items, legacyNames ? ItemNames.LegacyWeaponSlot : ItemNames.WeaponSlot, SlotUnlocks.WeaponMax - SlotUnlocks.WeaponStart);
-            Add(items, legacyNames ? ItemNames.LegacyTomeSlot : ItemNames.TomeSlot, SlotUnlocks.TomeMax - SlotUnlocks.TomeStart);
+            Add(items, ItemNames.WeaponSlot, SlotUnlocks.WeaponMax - SlotUnlocks.WeaponStart);
+            Add(items, ItemNames.TomeSlot, SlotUnlocks.TomeMax - SlotUnlocks.TomeStart);
             Add(items, ArchipelagoChests.UpgradeItem, Option("chest_upgrade_steps")?.Value<int>() ?? 0);
 
             var chargeLimit = Option("shop_charge_max")?.Value<int?>() ?? 6;
@@ -145,10 +143,10 @@ namespace Bonkipelago.UI
                         Add(items, "Trap - " + CultureInfo.InvariantCulture.TextInfo.ToTitleCase(trap.Name.Replace('_', ' ')),
                             trap.Value.Value<int>("count"));
 
-            foreach (var reward in new[] { "Chest", "Moai", "Shrine" })
+            foreach (var reward in new[] { "Chest", "Moai", "Shrine", "Gold", "Silver" })
             {
                 var count = Option("reward_" + reward.ToLowerInvariant())?.Value<int?>();
-                items["Filler - " + reward] = count.HasValue ? 1 + count.Value : 0;
+                items["Filler - " + reward] = count ?? 0;
             }
 
             return items;

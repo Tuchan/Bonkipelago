@@ -57,7 +57,7 @@ def nonShopNames() -> list[str]:
 
 def buildUniqueItemNames() -> list[str]:
     names = nonShopNames()
-    names.extend(shopItem(n) for n in SHOP_ITEMS)
+    names.extend(shopItem(name) for name, count in SHOP_ITEMS.items() if count > 0)
     names.extend(hatItem(n) for n in HATS)
     names.extend(mapProgressionItemNames())
     if len(names) != len(set(names)):

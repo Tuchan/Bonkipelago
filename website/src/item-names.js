@@ -15,6 +15,7 @@ const TRAPS = [
   "Remove Item",
   "Map Fog",
   "Boss Curse",
+  "Chest Price Increase",
 ];
 
 export const STARTING_ITEM_RARITIES = ["Common", "Rare", "Epic", "Legendary"];
@@ -72,13 +73,14 @@ function collect() {
     "Unlock - Pots",
     "Pot - Normal",
     "Pot - Silver",
+    "Unlock - Tumbleweeds",
     "Unlock - Chests",
     "Shop - Archipelago Chest",
     ...named("Chest", gameData.interactables.chest_kinds),
     "Unlock - Greed Shrine",
     "Unlock - Boss Curse Shrine",
     "Unlock - Challenge Shrine",
-    ...named("Filler", ["Chest", "Moai", "Shrine"]),
+    ...named("Filler", ["Chest", "Moai", "Shrine", "Gold", "Silver"]),
     ...named("Trap", TRAPS),
   ];
   return [...new Set(names)].sort((a, b) => a.localeCompare(b));

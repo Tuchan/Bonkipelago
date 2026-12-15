@@ -28,38 +28,6 @@ namespace Bonkipelago
             if (!HintsBulkFetched) FetchAllHints();
         }
 
-        public static Dictionary<long, string> IndexLocationHints()
-        {
-            var index = new Dictionary<long, string>();
-            var login = Network.currentLogin;
-            var session = Network.session;
-            if (login == null || session == null)
-                return index;
-
-            EnsureHintsFetched();
-            var hints = _hintSnapshot;
-            if (hints == null)
-                return index;
-
-            foreach (var h in hints)
-            {
-                if (h.FindingPlayer != login.Slot || h.Found || index.ContainsKey(h.LocationId))
-                    continue;
-
-                var receiver = session.Players.GetPlayerInfo(h.ReceivingPlayer);
-                var itemName = session.Items.GetItemName(h.ItemId, receiver?.Game);
-                if (string.IsNullOrEmpty(itemName))
-                    continue;
-
-                var who = session.Players.GetPlayerAlias(h.ReceivingPlayer)
-                    ?? session.Players.GetPlayerName(h.ReceivingPlayer)
-                    ?? "?";
-                index[h.LocationId] = $"Unlocks {itemName} for {who}";
-            }
-
-            return index;
-        }
-
         public static List<string> PendingHintTexts(string apItemName)
         {
             EnsureHintsFetched();

@@ -156,8 +156,7 @@ def questDifficulty(quest, weights=WEIGHTS, equipment=None, character=None):
             if tier not in weights['tiers']:
                 continue
             stages = stageCount(tier)
-            shrineBase = spec['base'] if kind == 'greed_shrines' else 0
-            extra = (stages - 1) * (clearBase + shrineBase)
+            extra = (stages - 1) * clearBase
             choices.append((extra + weights['tiers'][tier], extra, weights['tiers'][tier]))
         if choices:
             picked = min(choices)

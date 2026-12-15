@@ -42,6 +42,16 @@ const KEYS = [
   "reward_chest",
   "reward_moai",
   "reward_shrine",
+  "reward_gold",
+  "reward_silver",
+  "reward_gold_amount",
+  "reward_gold_variance",
+  "reward_silver_amount",
+  "reward_silver_variance",
+  "reward_gold_mode",
+  "reward_gold_percent",
+  "reward_silver_mode",
+  "reward_silver_percent",
   "randomize_character_weapons",
   "starting_weapon_slots",
   "max_weapon_slots",
@@ -77,6 +87,7 @@ const KEYS = [
   "shady_guys",
   "microwave",
   "pots",
+  "tumbleweed_unlock",
   "chests",
   "crypt_unlock",
   "chest_silver_prices",
@@ -150,14 +161,15 @@ function fogSteps(value) {
 
 const TRACKS = ["off", "separate", "progress"];
 const STAGE_MODES = ["off", "overall", "per_tier"];
-const COUNT_MODES = ["off", "every_character", "per_character"];
+const COUNT_MODES = ["off", "each_character", "per_character"];
 
 function stageMode(value) {
   return STAGE_MODES.includes(value) ? value : "overall";
 }
 
 function countMode(value) {
-  return COUNT_MODES.includes(value) ? value : "every_character";
+  if (value === "every_character") return "each_character";
+  return COUNT_MODES.includes(value) ? value : "each_character";
 }
 
 function legacyGoal(raw) {
@@ -255,8 +267,9 @@ function shopNamesMode(value) {
 }
 
 function flag(value, fallback) {
-  if (value === false || value === "false" || value === 0 || value === "0") return "false";
-  if (value === true || value === "true" || value === 1 || value === "1") return "true";
+  const text = value == null ? "" : String(value).trim().toLowerCase();
+  if (["off", "0", "false", "none", "null", "no", "disabled"].includes(text)) return "false";
+  if (["on", "1", "true", "yes", "enabled"].includes(text)) return "true";
   return fallback ? "true" : "false";
 }
 
@@ -333,6 +346,16 @@ export function sanitizeSettings(raw) {
     reward_chest: countBetween(raw.reward_chest, 0, 0, 500),
     reward_moai: countBetween(raw.reward_moai, 0, 0, 500),
     reward_shrine: countBetween(raw.reward_shrine, 0, 0, 500),
+    reward_gold: countBetween(raw.reward_gold, 0, 0, 500),
+    reward_silver: countBetween(raw.reward_silver, 0, 0, 500),
+    reward_gold_amount: countBetween(raw.reward_gold_amount, 200, 0, 99999),
+    reward_gold_variance: countBetween(raw.reward_gold_variance, 0, 0, 99999),
+    reward_silver_amount: countBetween(raw.reward_silver_amount, 20, 0, 99999),
+    reward_silver_variance: countBetween(raw.reward_silver_variance, 0, 0, 99999),
+    reward_gold_mode: raw.reward_gold_mode === "chest_price" || raw.reward_gold_mode === 1 || raw.reward_gold_mode === "1" ? "chest_price" : "fixed",
+    reward_gold_percent: countBetween(raw.reward_gold_percent, 100, 0, 1000),
+    reward_silver_mode: raw.reward_silver_mode === "chest_price" || raw.reward_silver_mode === 1 || raw.reward_silver_mode === "1" ? "chest_price" : "fixed",
+    reward_silver_percent: countBetween(raw.reward_silver_percent, 100, 0, 1000),
     randomize_character_weapons: characterWeaponMode(raw.randomize_character_weapons),
     starting_weapon_slots: weaponStart,
     max_weapon_slots: weaponMax,
@@ -368,6 +391,7 @@ export function sanitizeSettings(raw) {
     shady_guys: choiceMode(raw.shady_guys, "rarities"),
     microwave: choiceMode(raw.microwave, "tiers"),
     pots: choiceMode(raw.pots, "types"),
+    tumbleweed_unlock: flag(raw.tumbleweed_unlock, true),
     chests: choiceMode(raw.chests, "types"),
     crypt_unlock: flag(raw.crypt_unlock, false),
     chest_silver_prices: silverPrices(raw.chest_silver_prices),
@@ -430,6 +454,7 @@ export function normalizeTemplate(data) {
 export function currentSettings() {
   const start = document.querySelector("starting-loadout").selection();
   const traps = document.querySelector("trap-settings").selection();
+  const fillers = document.querySelector("filler-settings").selection().traps;
   const map = document.querySelector('setting-enum[option="map_progression"]');
   const values = (map.getAttribute("values") || "")
     .split("|")
@@ -523,6 +548,7 @@ export function currentSettings() {
     shady_guys: choiceMode(enumValue("shady_guys"), "rarities"),
     microwave: choiceMode(enumValue("microwave"), "tiers"),
     pots: choiceMode(enumValue("pots"), "types"),
+    tumbleweed_unlock: flag(enumValue("tumbleweed_unlock"), true),
     chests: choiceMode(enumValue("chests"), "types"),
     crypt_unlock: flag(enumValue("crypt_unlock"), false),
     chest_silver_prices: silver.prices,
@@ -562,9 +588,10 @@ export function currentSettings() {
     run_start_rare: slotValue("run_start_rare"),
     run_start_epic: slotValue("run_start_epic"),
     run_start_legendary: slotValue("run_start_legendary"),
-    reward_chest: counterCount("reward_chest", 0, 0, 500),
-    reward_moai: counterCount("reward_moai", 0, 0, 500),
-    reward_shrine: counterCount("reward_shrine", 0, 0, 500),
+    ...Object.fromEntries(fillers.flatMap((filler) => [
+      [`reward_${filler.id}`, filler.on ? filler.count : 0],
+      ...Object.entries(filler.fields).map(([field, value]) => [`reward_${filler.id}_${field}`, value]),
+    ])),
     randomize_character_weapons: enumValue("randomize_character_weapons"),
     starting_weapon_slots: weaponStart,
     max_weapon_slots: weaponMax,
@@ -677,6 +704,11 @@ export function applySettings(settings) {
   document.getElementById("goal-character-picks").load(next.goal_character_list);
   document.querySelector("powerup-settings").load(next.powerups);
   document.querySelector("trap-settings").load(next.traps);
+  document.querySelector("filler-settings").load(["chest", "moai", "shrine", "gold", "silver"].map((id) => ({
+    id, count: next[`reward_${id}`], enabled: next[`reward_${id}`] > 0,
+    amount: next[`reward_${id}_amount`], variance: next[`reward_${id}_variance`],
+    mode: next[`reward_${id}_mode`], percent: next[`reward_${id}_percent`],
+  })));
   for (const el of document.querySelectorAll("quest-objectives")) {
     el.load(next.quests);
   }
@@ -700,9 +732,6 @@ export function applySettings(settings) {
     "run_start_rare",
     "run_start_epic",
     "run_start_legendary",
-    "reward_chest",
-    "reward_moai",
-    "reward_shrine",
     "fog_vision",
     "fog_steps",
     "starting_weapon_slots",

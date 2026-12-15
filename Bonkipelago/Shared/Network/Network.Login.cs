@@ -12,9 +12,7 @@ namespace Bonkipelago
 {
     internal partial class Network
     {
-        const long LegacyItemNamesLogicVersion = 2;
         static readonly long LogicVersion = LoadLogicVersion();
-        internal static bool UsesLegacyItemNames => MatchesLogicVersion(currentLogin?.SlotData, LegacyItemNamesLogicVersion);
 
         public static void connectToServer(string ipAddress, int port, string username, string password)
         {
@@ -96,7 +94,6 @@ namespace Bonkipelago
                             var anyNewUnlocks = false;
                             foreach (var itemName in names)
                             {
-                                // Log.Msg($"Received {itemName}");
                                 if (ArchipelagoItemApplication.TryApplyItem(itemName))
                                     anyNewUnlocks = true;
                             }
@@ -376,21 +373,16 @@ namespace Bonkipelago
 
         static bool IsSupportedLogic(object slotData)
         {
-            return MatchesLogicVersion(slotData, LogicVersion) || MatchesLogicVersion(slotData, LegacyItemNamesLogicVersion);
-        }
-
-        static bool MatchesLogicVersion(object slotData, long version)
-        {
             if (slotData is not IDictionary<string, object> data || !data.TryGetValue("logic_version", out var raw) || raw == null)
                 return false;
             if (raw is long whole)
-                return whole == version;
+                return whole == LogicVersion;
             if (raw is int number)
-                return number == version;
+                return number == LogicVersion;
             if (raw is double precise)
-                return precise == version;
+                return precise == LogicVersion;
             if (raw is JValue token && token.Type == JTokenType.Integer)
-                return token.Value<long>() == version;
+                return token.Value<long>() == LogicVersion;
             return false;
         }
 

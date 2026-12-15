@@ -83,7 +83,7 @@ function promoteTomes(state) {
   const goal = state.goal || {};
   if (goal.stageMode === "overall" && copies(goal.stageWins)) return true;
   if (goal.stageMode === "per_tier" && Object.values(goal.tiers || {}).some((count) => copies(count))) return true;
-  if (goal.winMode === "every_character" && copies(goal.characterWins)) return true;
+  if (goal.winMode === "each_character" && copies(goal.characterWins)) return true;
   if (goal.winMode === "per_character" && Object.values(goal.wins || {}).some((count) => copies(count))) return true;
   for (const quest of state.questList || []) {
     if (quest.kind === "tome_level") return true;
@@ -170,6 +170,7 @@ function interactableGear(spec) {
   }
   if (spec.pots === "unlock") names.push("Unlock - Pots");
   else if (spec.pots === "types") names.push("Pot - Normal", "Pot - Silver");
+  if (spec.tumbleweeds) names.push("Unlock - Tumbleweeds");
   if (spec.chests === "unlock") names.push("Unlock - Chests");
   else if (spec.chests === "types") {
     for (const kind of gameData.interactables.chest_kinds) names.push(named("Chest", kind));
@@ -193,6 +194,8 @@ function extraRows(state) {
     { name: "Filler - Chest", count: copies(rewards.chest), bucket: "filler" },
     { name: "Filler - Moai", count: copies(rewards.moai), bucket: "filler" },
     { name: "Filler - Shrine", count: copies(rewards.shrine), bucket: "filler" },
+    { name: "Filler - Gold", count: copies(rewards.gold), bucket: "filler" },
+    { name: "Filler - Silver", count: copies(rewards.silver), bucket: "filler" },
   );
   const startingItems = state.runStart || {};
   for (const rarity of STARTING_ITEM_RARITIES) {

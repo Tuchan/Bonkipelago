@@ -208,7 +208,7 @@ namespace Bonkipelago
             return save != null && save.silver >= NextPrice();
         }
 
-        static int NextPrice()
+        internal static int NextPrice()
         {
             if (!TryNextLocation(out _, out var number))
                 return Discounted(_ordinaryPrice);

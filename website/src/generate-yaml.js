@@ -152,6 +152,7 @@ function interactableYaml(options) {
   const shady = options.shady_guys === "unlock" || options.shady_guys === "rarities" ? options.shady_guys : "off";
   const microwave = options.microwave === "unlock" || options.microwave === "tiers" ? options.microwave : "off";
   const pots = options.pots === "unlock" || options.pots === "types" ? options.pots : "off";
+  const tumbleweeds = options.tumbleweed_unlock === true || options.tumbleweed_unlock === "true" ? "true" : "false";
   const chests = options.chests === "unlock" || options.chests === "types" ? options.chests : "off";
   const crypt = options.crypt_unlock === true || options.crypt_unlock === "true" ? "true" : "false";
   const difficulty = options.difficulty_shrines === "unlock" || options.difficulty_shrines === "types" ? options.difficulty_shrines : "off";
@@ -161,6 +162,7 @@ function interactableYaml(options) {
   shady_guys: ${shady}
   microwave: ${microwave}
   pots: ${pots}
+  tumbleweed_unlock: ${tumbleweeds}
   chests: ${chests}
   crypt_unlock: ${crypt}
   difficulty_shrines: ${difficulty}
@@ -220,16 +222,17 @@ function trapYaml() {
   const el = document.querySelector("trap-settings");
   const pick = el ? el.selection() : { enabled: false, traps: [] };
   const lines = [`  traps_enabled: ${pick.enabled ? "true" : "false"}`, "  traps:"];
-  if (!pick.traps.length) {
-    lines[1] = "  traps: {}";
-    return `${lines.join("\n")}\n`;
-  }
   for (const trap of pick.traps) {
-    lines.push(`    ${trap.id}:`, `      enabled: ${trap.on ? "true" : "false"}`, `      count: ${trap.count}`);
-    for (const [key, value] of Object.entries(trap.fields)) {
+    const fields = Object.entries(trap.fields);
+    if (!trap.on && !fields.length) continue;
+    lines.push(`    ${trap.id}:`);
+    if (fields.length) lines.push(`      enabled: ${trap.on ? "true" : "false"}`);
+    lines.push(`      count: ${trap.count}`);
+    for (const [key, value] of fields) {
       lines.push(`      ${key}: ${value}`);
     }
   }
+  if (lines.length === 2) lines[1] = "  traps: {}";
   return `${lines.join("\n")}\n`;
 }
 
@@ -286,18 +289,15 @@ function runStartYaml(options) {
 `;
 }
 
-function rewardCount(option) {
-  const el = document.querySelector(`run-start-count[option="${option}"]`);
-  const n = Math.round(Number(el ? el.value : 0));
-  if (!Number.isFinite(n)) return 0;
-  return Math.min(500, Math.max(0, n));
-}
-
 function rewardYaml() {
-  return `  reward_chest: ${rewardCount("reward_chest")}
-  reward_moai: ${rewardCount("reward_moai")}
-  reward_shrine: ${rewardCount("reward_shrine")}
-`;
+  const fillers = document.querySelector("filler-settings").selection().traps;
+  const lines = [];
+  for (const filler of fillers) {
+    lines.push(`  reward_${filler.id}: ${filler.on ? filler.count : 0}`);
+    for (const [field, value] of Object.entries(filler.fields))
+      lines.push(`  reward_${filler.id}_${field}: ${value}`);
+  }
+  return lines.join("\n") + "\n";
 }
 
 function loadoutNumber(option, fallback) {
@@ -383,9 +383,9 @@ ${yamlList("goal_character_list", goalCharacterList())}  goal_track: ${track}
   goal_desert_tier_2: ${goalCount("goal_desert_tier_2", 0, 0, 999)}
   goal_desert_tier_3: ${goalCount("goal_desert_tier_3", 0, 0, 999)}
   goal_graveyard_wins: ${goalCount("goal_graveyard_wins", 0, 0, 999)}
-  goal_win_mode: ${goalEnum("goal_win_mode", "every_character")}
+  goal_win_mode: ${goalEnum("goal_win_mode", "each_character")}
   goal_character_wins: ${goalCount("goal_character_wins", 0, 0, 999)}
-  goal_wins:${goalCharacters("goal-win-characters")}  goal_level_mode: ${goalEnum("goal_level_mode", "every_character")}
+  goal_wins:${goalCharacters("goal-win-characters")}  goal_level_mode: ${goalEnum("goal_level_mode", "each_character")}
   goal_character_levels: ${goalCount("goal_character_levels", 0, 0, 999)}
   goal_levels:${goalCharacters("goal-level-characters")}`;
 }
@@ -420,6 +420,8 @@ description: ${yamlString(description)}
 game: Megabonk
 requires:
   version: 0.6.6
+  game:
+    Megabonk: 1.0.1
 
 Megabonk:
   progression_balancing: ${Number.isFinite(balancing) ? balancing : 50}

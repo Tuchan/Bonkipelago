@@ -268,8 +268,6 @@ namespace Bonkipelago.UI
         static string SlotHintItemName(ShopItemData data)
         {
             var weapons = data.eShopItem == EShopItem.Weapons;
-            if (Network.UsesLegacyItemNames)
-                return weapons ? ItemNames.LegacyWeaponSlot : ItemNames.LegacyTomeSlot;
             return weapons ? ItemNames.WeaponSlot : ItemNames.TomeSlot;
         }
     }

@@ -17,6 +17,7 @@ const TRAP_LABELS = {
   remove_item: "Remove Item",
   map_fog: "Map Fog",
   boss_curse: "Boss Curse",
+  chest_price_increase: "Chest Price Increase",
 };
 
 function counter(option, fallback, min, max) {
@@ -105,6 +106,7 @@ function readState() {
       shady: enumValue("shady_guys", "off"),
       microwave: enumValue("microwave", "off"),
       pots: enumValue("pots", "off"),
+      tumbleweeds: on("tumbleweed_unlock"),
       chests: enumValue("chests", "off"),
       crypt: on("crypt_unlock"),
       difficulty: enumValue("difficulty_shrines", "off"),
@@ -115,11 +117,8 @@ function readState() {
           .filter((trap) => trap.on && trap.count >= 1 && TRAP_LABELS[trap.id])
           .map((trap) => ({ name: TRAP_LABELS[trap.id], count: trap.count }))
       : [],
-    rewards: {
-      chest: counter("reward_chest", 0, 0, 500),
-      moai: counter("reward_moai", 0, 0, 500),
-      shrine: counter("reward_shrine", 0, 0, 500),
-    },
+    rewards: Object.fromEntries(document.querySelector("filler-settings").selection().traps
+      .map((filler) => [filler.id, filler.on ? filler.count : 0])),
     runStart: on("run_start_items")
       ? {
           Common: counter("run_start_common", 0, 0, 99),

@@ -212,7 +212,6 @@ namespace Bonkipelago
     {
         public static void Postfix()
         {
-            GreedShrineObjectives.CloseStage();
             InteractableObjectives.ResetStage();
         }
     }
