@@ -82,7 +82,7 @@ const KIND_LABELS = [
   "Character rank",
   "Run level",
   "Blow up microwave",
-  "Greed shrines",
+  "Activate all Greed Shrines",
 ];
 function tierNames(map, count) {
   if (count <= 1) return [map];
@@ -1199,13 +1199,10 @@ export class QuestObjectives extends LitElement {
       return "Turn on the tiers that share this quest. Lasting the seconds on any one of them finishes it.";
     }
     if (item.kind === "greed_shrines") {
-      if (item.live) {
-        if (count === 1)
-          return "Every greed shrine on every stage has to be used, and this run has to finish the tier.";
-        return "Turn on the tiers that share this quest. Every greed shrine on every stage has to be used, and that run has to finish the tier.";
-      }
-      if (count === 1) return "Every greed shrine on one stage finishes this quest. Dying afterward still counts.";
-      return "Turn on the tiers that share this quest. Every greed shrine on one stage of any of them finishes it. Dying afterward still counts.";
+      const tier = count === 1 ? "the selected tier" : "any selected tier";
+      if (item.live)
+        return `Activate all Greed Shrines on one stage of ${tier}, then win that tier in the same run.`;
+      return `Activate all Greed Shrines on one stage of ${tier}. You can die afterward and still get credit.`;
     }
     if (item.kind === "weapon_kill") {
       if (item.weapon === "any") return item.count_mode === "per_target" ? "Reach the kill count with any one weapon on the selected tiers." : "All matching weapon kills on the selected tiers count together.";
@@ -1594,12 +1591,12 @@ export class QuestObjectives extends LitElement {
         ${item.kind === "greed_shrines"
           ? html`
               ${this._field(
-                "Live",
+                "requirement",
                 html`
                   <bonk-dropdown
                     class="quest-mode"
                     options="off|on"
-                    labels="Off|On"
+                    labels="Shrines only|Shrines + win the tier"
                     .value=${item.live ? "on" : "off"}
                     @bonk-change=${(e) => this._setLive(item, e.detail === "on")}
                   ></bonk-dropdown>
