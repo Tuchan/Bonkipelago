@@ -17,18 +17,6 @@ def setup(**options):
 
 
 class TestGoals(unittest.TestCase):
-    def test_each_character_and_legacy_name_use_same_slot_value(self):
-        for name in ('each_character', 'every_character'):
-            with self.subTest(name=name):
-                mw = setup(goal_win_mode=name, goal_level_mode=name)
-                world = mw.worlds[1]
-                self.assertEqual(world.options.goal_win_mode.value, 0)
-                self.assertEqual(world.options.goal_level_mode.value, 0)
-                self.assertEqual(world.options.goal_win_mode.current_key, 'each_character')
-                self.assertEqual(world.options.goal_level_mode.current_key, 'each_character')
-                self.assertEqual(world.fill_slot_data()['goal_win_mode'], 0)
-                self.assertEqual(world.fill_slot_data()['goal_level_mode'], 0)
-
     def test_no_goal_rejected(self):
         with self.assertRaisesRegex(OptionError, 'No active victory'):
             setup(goal_characters='off', goal_stage_mode='off', goal_win_mode='off', goal_level_mode='off')

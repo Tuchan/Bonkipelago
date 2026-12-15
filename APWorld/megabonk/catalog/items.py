@@ -27,7 +27,7 @@ from .names import (
     progressiveTierItem,
     shopItem,
     skinItem,
-    startingItem,
+    startingSlotItem,
     tomeItem,
     trapItem,
     weaponItem,
@@ -71,51 +71,43 @@ for offset, spec in enumerate(TRAP_SPECS.values()):
         "classification": ItemClassification.trap,
     }
 
-STARTING_ITEM_RARITIES = ("Common", "Rare", "Epic", "Legendary")
+STARTING_SLOT_RARITIES = ("Common", "Rare", "Epic", "Legendary")
 
 slotBase = trapBase + len(TRAP_SPECS)
-for offset, rarity in enumerate(STARTING_ITEM_RARITIES):
-    item_table[startingItem(rarity)] = {
+for offset, rarity in enumerate(STARTING_SLOT_RARITIES):
+    item_table[startingSlotItem(rarity)] = {
         "id": slotBase + offset,
         "classification": ItemClassification.useful,
     }
 
 UNLOCK_FOG = "Unlock - Fog"
 item_table[UNLOCK_FOG] = {
-    "id": slotBase + len(STARTING_ITEM_RARITIES),
+    "id": slotBase + len(STARTING_SLOT_RARITIES),
     "classification": ItemClassification.progression,
 }
 
 PROGRESSIVE_FOG = "Progressive - Fog"
 item_table[PROGRESSIVE_FOG] = {
-    "id": slotBase + len(STARTING_ITEM_RARITIES) + 1,
+    "id": slotBase + len(STARTING_SLOT_RARITIES) + 1,
     "classification": ItemClassification.progression,
 }
 
-PROGRESSIVE_WEAPON_SLOT = "Shop - Weapon Slot"
+PROGRESSIVE_WEAPON_SLOT = "Starting Slot - Weapon"
 item_table[PROGRESSIVE_WEAPON_SLOT] = {
-    "id": slotBase + len(STARTING_ITEM_RARITIES) + 2,
+    "id": slotBase + len(STARTING_SLOT_RARITIES) + 2,
     "classification": ItemClassification.progression,
 }
 
-PROGRESSIVE_TOME_SLOT = "Shop - Tome Slot"
+PROGRESSIVE_TOME_SLOT = "Starting Slot - Tome"
 item_table[PROGRESSIVE_TOME_SLOT] = {
-    "id": slotBase + len(STARTING_ITEM_RARITIES) + 3,
+    "id": slotBase + len(STARTING_SLOT_RARITIES) + 3,
     "classification": ItemClassification.progression,
-}
-
-SLOT_ITEMS = (PROGRESSIVE_WEAPON_SLOT, PROGRESSIVE_TOME_SLOT)
-
-LEGACY_STARTING_SLOT_NAMES = {
-    **{f"Starting Slot - {rarity}": startingItem(rarity) for rarity in STARTING_ITEM_RARITIES},
-    "Starting Slot - Weapon": PROGRESSIVE_WEAPON_SLOT,
-    "Starting Slot - Tome": PROGRESSIVE_TOME_SLOT,
 }
 
 POWERUP_ITEM_NAMES: dict[str, str] = {
     key: f"Powerup - {label}" for key, label in POWERUP_LABELS.items()
 }
-powerupBase = slotBase + len(STARTING_ITEM_RARITIES) + 4
+powerupBase = slotBase + len(STARTING_SLOT_RARITIES) + 4
 for offset, name in enumerate(POWERUP_ITEM_NAMES.values()):
     item_table[name] = {
         "id": powerupBase + offset,
@@ -227,9 +219,7 @@ for offset, name in enumerate(DIFFICULTY_TYPE_NAMES):
 REWARD_CHEST = "Filler - Chest"
 REWARD_MOAI = "Filler - Moai"
 REWARD_SHRINE = "Filler - Shrine"
-REWARD_GOLD = "Filler - Gold"
-REWARD_SILVER = "Filler - Silver"
-rewardNames = (REWARD_CHEST, REWARD_MOAI, REWARD_SHRINE, REWARD_GOLD, REWARD_SILVER)
+rewardNames = (REWARD_CHEST, REWARD_MOAI, REWARD_SHRINE)
 rewardBase = difficultyBase + len(DIFFICULTY_TYPE_NAMES)
 for offset, name in enumerate(rewardNames):
     item_table[name] = {
@@ -246,12 +236,6 @@ item_table[SHOP_ARCHIPELAGO_CHEST] = {
 CRYPT_UNLOCK = "Unlock - Crypt"
 item_table[CRYPT_UNLOCK] = {
     "id": rewardBase + len(rewardNames) + 1,
-    "classification": ItemClassification.progression,
-}
-
-TUMBLEWEED_UNLOCK = "Unlock - Tumbleweeds"
-item_table[TUMBLEWEED_UNLOCK] = {
-    "id": item_table[CRYPT_UNLOCK]["id"] + 1,
     "classification": ItemClassification.progression,
 }
 

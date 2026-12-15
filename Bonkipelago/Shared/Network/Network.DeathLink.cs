@@ -1,8 +1,5 @@
 #if MELONLOADER
 using Il2Cpp;
-using Il2CppAssets.Scripts.Utility;
-#else
-using Assets.Scripts.Utility;
 #endif
 using UnityEngine;
 using Archipelago.MultiClient.Net.BounceFeatures.DeathLink;
@@ -20,14 +17,12 @@ namespace Bonkipelago
         private static int _deathCount = 0;
         private static bool _suppressNextSend;
         private static bool _deathHandled;
-        private static bool _pendingDeathLink;
         private static float _deathLinkIgnoreUntil;
         private const float DeathLinkIgnoreSeconds = 5f;
 
         public static void OnRunStarted()
         {
             _deathHandled = false;
-            _pendingDeathLink = false;
         }
 
         private static void ResetDeathLinkRuntime()
@@ -48,20 +43,6 @@ namespace Bonkipelago
             LogWindow.AppendLine($"<color=red>{cause}</color>");
             if (deathLinkResetOnReceive)
                 _deathCount = 0;
-            _pendingDeathLink = true;
-        }
-
-        public static void TickDeathLink()
-        {
-            if (!_pendingDeathLink) return;
-            if (!IsInRun())
-            {
-                _pendingDeathLink = false;
-                return;
-            }
-            if (MyTime.paused || Time.timeScale <= 0f) return;
-
-            _pendingDeathLink = false;
             KillFromDeathLink();
         }
 

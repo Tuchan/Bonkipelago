@@ -25,7 +25,6 @@ namespace Bonkipelago
     internal static class Shrines
     {
         public static ShrineMode Mode { get; private set; }
-        internal static IEnumerable<string> StatNames => Stats.Keys;
 
         static readonly Dictionary<string, EStat> Stats = new()
         {

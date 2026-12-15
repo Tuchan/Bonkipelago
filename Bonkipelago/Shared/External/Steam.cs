@@ -52,31 +52,4 @@ namespace Bonkipelago
             return false;
         }
     }
-
-    [HarmonyPatch(typeof(SteamStatsManager), "OnStatUpdated")]
-    internal static class SteamStatsManagerOnStatUpdatedPatch
-    {
-        public static bool Prefix()
-        {
-            return false;
-        }
-    }
-
-    [HarmonyPatch(typeof(SteamStatsManager), "SetCachedStats")]
-    internal static class SteamStatsManagerSetCachedStatsPatch
-    {
-        public static bool Prefix()
-        {
-            return false;
-        }
-    }
-
-    [HarmonyPatch(typeof(SteamStatsManager), "Update")]
-    internal static class SteamStatsManagerUpdatePatch
-    {
-        public static bool Prefix()
-        {
-            return false;
-        }
-    }
 }

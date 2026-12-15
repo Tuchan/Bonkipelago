@@ -252,34 +252,6 @@ namespace Bonkipelago.UI
                         UnlocksTab.RefreshFooter();
                     });
 
-                CreateEnum(
-                    w_settings,
-                    targetContent,
-                    label: "Shop Item Names",
-                    tooltip: "Shows known item names under shop check icons.",
-                    options: new string[] { "Off", "On" },
-                    initialIndex: BonkipelagoSettings.ShowShopItemNames ? 1 : 0,
-                    onValueChanged: v =>
-                    {
-                        BonkipelagoSettings.SetShowShopItemNames(v == 1);
-                        ShopTab.RefreshOpen();
-                    });
-
-                CreateSectionHeader(sourceContent, targetContent, "Unlocks");
-
-                CreateEnum(
-                    w_settings,
-                    targetContent,
-                    label: "Show Skins in Unlocks",
-                    tooltip: "Show skin status and request skin hints in the Unlocks menu. Off by default to save space.",
-                    options: new string[] { "Off", "On" },
-                    initialIndex: BonkipelagoSettings.ShowSkinsInUnlocks ? 1 : 0,
-                    onValueChanged: v =>
-                    {
-                        BonkipelagoSettings.SetShowSkinsInUnlocks(v == 1);
-                        UnlocksTab.RefreshItems();
-                    });
-
                 CreateSectionHeader(sourceContent, targetContent, "Other");
 
                 CreateEnum(
@@ -299,8 +271,6 @@ namespace Bonkipelago.UI
                     options: new string[] { "Block", "Allow" },
                     initialIndex: BonkipelagoSettings.AllowSteamAchievements ? 1 : 0,
                     onValueChanged: v => BonkipelagoSettings.SetAllowSteamAchievements(v == 1, true));
-
-                CreateButton(w_settings, targetContent, name: "ExportLogs", label: "Export Logs", onClick: LogExport.Start);
             });
         }
 

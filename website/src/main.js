@@ -12,7 +12,6 @@ import "./components/quest-objectives.js";
 import "./components/forced-items.js";
 import "./components/starting-loadout.js";
 import "./components/trap-settings.js";
-import "./components/filler-settings.js";
 import "./components/powerup-settings.js";
 import "./components/run-start-count.js";
 import "./components/goal-character-counts.js";

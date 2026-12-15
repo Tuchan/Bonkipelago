@@ -10,7 +10,6 @@ namespace Bonkipelago
         public static void Initialize()
         {
             GameSaves.InitializeStorage();
-            DebugLogHistory.StartSession(PlayDump.Folder());
             OfflineQueue.Load();
 
             BonkipelagoSettings.Load();
@@ -23,16 +22,12 @@ namespace Bonkipelago
 
         public static void Update()
         {
-            RunStartupDiagnostics.Tick();
             DeathDiagnostics.Tick();
             PauseMenuWindows.Tick();
             MenuVisibility.Tick();
             Utils.DrainMainThreadQueue();
-            Network.TickDeathLink();
             Network.TickConnection();
             UnlocksRelease.Tick();
-            UnlocksOther.Tick();
-            QuestTabs.Tick();
             Objectives.SampleTomeLevels();
             Funfacts.Tick();
             Traps.Tick();
@@ -51,7 +46,6 @@ namespace Bonkipelago
 
         public static void SceneLoaded(int buildIndex, string sceneName)
         {
-            RunStartupDiagnostics.SceneLoaded(sceneName);
             DeathDiagnostics.Scene("scene loaded", sceneName);
             Rewards.SuspendDelivery();
             Traps.ClearWarp();

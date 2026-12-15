@@ -11,7 +11,6 @@ namespace Bonkipelago.UI
     {
         const string RowName = "ChestUpgrade";
         const string Title = "Archipelago Chest";
-        static RenderTexture _preview;
         static readonly Color HintColor = new(1f, 0.2f, 1f, 0.8f);
 
         public static bool IsUpgrade(ShopContainer row)
@@ -190,14 +189,7 @@ namespace Bonkipelago.UI
             var icon = Cache.FindChild(row.transform, "Icon")?.GetComponent<RawImage>();
             if (icon == null)
                 return;
-            if (_preview != null && !_preview.IsCreated())
-            {
-                UnityEngine.Object.Destroy(_preview);
-                _preview = null;
-            }
-            if (_preview == null)
-                _preview = UnlockPreviews.RenderArchipelagoChest();
-            icon.texture = _preview != null ? _preview : QuestIcons.ObjectiveIcon("open_chest");
+            icon.texture = QuestIcons.ObjectiveIcon("open_chest");
             icon.color = Color.white;
         }
 

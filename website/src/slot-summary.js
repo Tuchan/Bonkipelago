@@ -1,10 +1,15 @@
 import gameData from "../../shared/game_data.json" with { type: "json" };
-import { STARTING_ITEM_RARITIES, TOME_SLOT_ITEM, WEAPON_SLOT_ITEM } from "./item-names.js";
 
 const STARTING_MAP = "Forest";
 const CHARACTERS = gameData.characters.length;
 const ITEM_GATES = new Set(["items", "items_progress", "items_characters", "all"]);
 const BOSSES = new Set(gameData.bosses);
+const USEFUL_SLOTS = new Set([
+  "Starting Slot - Common",
+  "Starting Slot - Rare",
+  "Starting Slot - Epic",
+  "Starting Slot - Legendary",
+]);
 const COMBAT_KINDS = new Set(["kill", "weapon_kill", "survive_swarm", "greed_shrines", "complete_tier"]);
 const TIER_RANK = {};
 const TIER_MAP = {};
@@ -37,7 +42,7 @@ function itemKind(name, promoteTomes) {
     || name.startsWith("Powerup - ")
     || name.startsWith("Shrine Upgrade - ")
     || name.startsWith("Shady Guy - ")
-    || name.startsWith("Starting Item - ")
+    || USEFUL_SLOTS.has(name)
   ) return "useful";
   if (name.startsWith("Tome - ")) return promoteTomes ? "progression" : "useful";
   return "progression";
@@ -83,7 +88,7 @@ function promoteTomes(state) {
   const goal = state.goal || {};
   if (goal.stageMode === "overall" && copies(goal.stageWins)) return true;
   if (goal.stageMode === "per_tier" && Object.values(goal.tiers || {}).some((count) => copies(count))) return true;
-  if (goal.winMode === "each_character" && copies(goal.characterWins)) return true;
+  if (goal.winMode === "every_character" && copies(goal.characterWins)) return true;
   if (goal.winMode === "per_character" && Object.values(goal.wins || {}).some((count) => copies(count))) return true;
   for (const quest of state.questList || []) {
     if (quest.kind === "tome_level") return true;
@@ -170,7 +175,6 @@ function interactableGear(spec) {
   }
   if (spec.pots === "unlock") names.push("Unlock - Pots");
   else if (spec.pots === "types") names.push("Pot - Normal", "Pot - Silver");
-  if (spec.tumbleweeds) names.push("Unlock - Tumbleweeds");
   if (spec.chests === "unlock") names.push("Unlock - Chests");
   else if (spec.chests === "types") {
     for (const kind of gameData.interactables.chest_kinds) names.push(named("Chest", kind));
@@ -194,12 +198,10 @@ function extraRows(state) {
     { name: "Filler - Chest", count: copies(rewards.chest), bucket: "filler" },
     { name: "Filler - Moai", count: copies(rewards.moai), bucket: "filler" },
     { name: "Filler - Shrine", count: copies(rewards.shrine), bucket: "filler" },
-    { name: "Filler - Gold", count: copies(rewards.gold), bucket: "filler" },
-    { name: "Filler - Silver", count: copies(rewards.silver), bucket: "filler" },
   );
-  const startingItems = state.runStart || {};
-  for (const rarity of STARTING_ITEM_RARITIES) {
-    rows.push({ name: named("Starting Item", rarity), count: copies(startingItems[rarity]), bucket: "useful" });
+  const slots = state.runStart || {};
+  for (const rarity of ["Common", "Rare", "Epic", "Legendary"]) {
+    rows.push({ name: named("Starting Slot", rarity), count: copies(slots[rarity]), bucket: "useful" });
   }
   const fog = state.fog || {};
   if (fog.mode === "unlock") rows.push({ name: "Unlock - Fog", count: 1, bucket: "progression" });
@@ -276,8 +278,8 @@ export function summarizeSlot(state) {
   else looseFiller += removeSome("Item - ", state.startingItems);
 
   for (const [name, count] of mapGear(state)) add(name, count, "progression");
-  add(WEAPON_SLOT_ITEM, state.weaponSlots, "progression");
-  add(TOME_SLOT_ITEM, state.tomeSlots, "progression");
+  add("Starting Slot - Weapon", state.weaponSlots, "progression");
+  add("Starting Slot - Tome", state.tomeSlots, "progression");
   add("Shop - Archipelago Chest", state.chestUpgradeSteps, "progression");
   for (const id of state.powerups || []) add(named("Powerup", gameData.powerups[id].name), 1, "useful");
   for (const name of shrineGear(state.shrine)) add(name, 1, classify(name));
@@ -342,7 +344,7 @@ export function summarizeSlot(state) {
   filler += rewards;
   if (unmet > 0) {
     warnings.push(
-      `Traps, rewards, run-start items, and map fog need ${unmet} more filler checks.`,
+      `Traps, rewards, run-start slots, and map fog need ${unmet} more filler checks.`,
     );
   }
 

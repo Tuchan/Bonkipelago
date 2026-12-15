@@ -187,7 +187,7 @@ namespace Bonkipelago
             deathLinkService = null;
             HintCache.ClearHints();
             ArchipelagoWindow.SetConnectionStatus(failed || unexpected ? "Something went wrong" : "Disconnected", Color.red);
-            MenuButtons.OnDisconnect();
+            MenuButtons.SetPlayButtonState(false);
             ArchipelagoWindow.SetConnectButtonText("Connect");
             LogWindow.ClearLogs();
             if (!failed)

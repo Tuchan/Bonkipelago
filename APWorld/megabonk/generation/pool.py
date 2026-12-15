@@ -19,24 +19,20 @@ from ..catalog.items import (
     PROGRESSIVE_TOME_SLOT,
     PROGRESSIVE_WEAPON_SLOT,
     REWARD_CHEST,
-    REWARD_GOLD,
     REWARD_MOAI,
     REWARD_SHRINE,
-    REWARD_SILVER,
     SHADY_COLOR_NAMES,
     SHADY_UNLOCK,
     SHOP_ARCHIPELAGO_CHEST,
     SHRINE_CHARGE,
     SHRINE_STAT_NAMES,
     SUCC_UNLOCK,
-    TUMBLEWEED_UNLOCK,
     UNLOCK_FOG,
     filler_item_names,
     item_table,
-    rewardNames,
 )
 from ..catalog.load import MAP_UNLOCKS, PROGRESSIVE_TIERS, STARTING_MAP, TRAP_SPECS
-from ..catalog.names import mapItem, progressiveTierItem, startingItem, trapItem
+from ..catalog.names import mapItem, progressiveTierItem, startingSlotItem, trapItem
 from ..options import (
     Chests,
     DifficultyShrines,
@@ -106,7 +102,7 @@ def createItems(world) -> None:
     while len(items) < locations:
         items.append(world.create_item(world.get_filler_item_name()))
 
-    extraNames = withoutForced(world, configuredTraps(world) + configuredRewards(world) + configuredStartingItems(world) + configuredMapFog(world))
+    extraNames = withoutForced(world, configuredTraps(world) + configuredRewards(world) + configuredStartingSlots(world) + configuredMapFog(world))
     if extraNames:
         fillerIndexes = []
         for index, item in enumerate(items):
@@ -114,7 +110,7 @@ def createItems(world) -> None:
                 fillerIndexes.append(index)
         if len(extraNames) > len(fillerIndexes):
             raise OptionError(
-                f"Traps, rewards, run start items, and map fog need {len(extraNames)} filler slots, "
+                f"Traps, rewards, run start slots, and map fog need {len(extraNames)} filler slots, "
                 f"but only {len(fillerIndexes)} are available"
             )
         for index, name in zip(fillerIndexes, extraNames):
@@ -141,7 +137,7 @@ def configuredMapFog(world) -> list[str]:
         return [PROGRESSIVE_FOG] * int(world.options.fog_steps.value)
     return []
 
-def configuredStartingItems(world) -> list[str]:
+def configuredStartingSlots(world) -> list[str]:
     if not world.options.run_start_items:
         return []
     counts = (
@@ -152,7 +148,7 @@ def configuredStartingItems(world) -> list[str]:
     )
     names = []
     for rarity, count in counts:
-        names.extend([startingItem(rarity)] * count)
+        names.extend([startingSlotItem(rarity)] * count)
     return names
 
 def configuredPowerups(world) -> list[str]:
@@ -193,8 +189,6 @@ def configuredInteractables(world) -> list[str]:
         names.append(POT_UNLOCK)
     elif pots == Pots.option_types:
         names.extend(POT_TYPES)
-    if world.options.tumbleweed_unlock:
-        names.append(TUMBLEWEED_UNLOCK)
     chests = world.options.chests.value
     if chests == Chests.option_unlock:
         names.append(CHEST_UNLOCK)
@@ -217,8 +211,6 @@ def configuredRewards(world) -> list[str]:
         (world.options.reward_chest, REWARD_CHEST),
         (world.options.reward_moai, REWARD_MOAI),
         (world.options.reward_shrine, REWARD_SHRINE),
-        (world.options.reward_gold, REWARD_GOLD),
-        (world.options.reward_silver, REWARD_SILVER),
     ):
         names.extend([name] * int(option.value))
     return names
@@ -250,9 +242,7 @@ def deferredItemNames() -> set[str]:
         CHEST_UNLOCK,
         CRYPT_UNLOCK,
         POT_UNLOCK,
-        TUMBLEWEED_UNLOCK,
         DIFFICULTY_UNLOCK,
-        *rewardNames,
     ))
     names.update(POWERUP_ITEM_NAMES.values())
     names.update(SHRINE_STAT_NAMES)

@@ -79,8 +79,6 @@ namespace Bonkipelago
             var microwave = box.TryCast<InteractableMicrowave>();
             if (microwave != null)
                 return !RunInteractables.AllowsMicrowave(microwave.rarity);
-            if (box.TryCast<InteractableTumbleWeed>() != null)
-                return !RunInteractables.AllowsTumbleweeds();
             var pot = box.TryCast<InteractablePot>();
             if (pot != null)
                 return !RunInteractables.AllowsPot(pot.isSilver);
@@ -115,7 +113,6 @@ namespace Bonkipelago
             Tint<InteractableShrineMagnet>(keep, _ => !RunInteractables.AllowsSucc());
             Tint<InteractableShadyGuy>(keep, shady => !RunInteractables.AllowsShady(shady.rarity));
             Tint<InteractableMicrowave>(keep, microwave => !RunInteractables.AllowsMicrowave(microwave.rarity));
-            Tint<InteractableTumbleWeed>(keep, _ => !RunInteractables.AllowsTumbleweeds());
             Tint<InteractablePot>(keep, pot => !RunInteractables.AllowsPot(pot.isSilver));
             Tint<InteractableChest>(keep, chest => !RunInteractables.AllowsChest(chest));
             Tint<InteractableCrypt>(keep, _ => !RunInteractables.AllowsCrypt());
@@ -500,7 +497,6 @@ namespace Bonkipelago
     {
         static IEnumerable<MethodBase> TargetMethods()
         {
-            yield return AccessTools.Method(typeof(InteractableTumbleWeed), "OnEnable");
             yield return AccessTools.Method(typeof(BaseInteractable), "Start");
             yield return AccessTools.Method(typeof(ChargeShrine), "Start");
             yield return AccessTools.Method(typeof(InteractableMicrowave), "Start");

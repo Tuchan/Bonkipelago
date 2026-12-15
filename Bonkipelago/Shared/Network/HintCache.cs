@@ -8,7 +8,6 @@ namespace Bonkipelago
 {
     internal static class HintCache
     {
-        internal const string NotHintedText = $"<color={Utils.TextColors.TextColor}>Not hinted yet!</color>";
         private static readonly Dictionary<string, string> Hints = new(StringComparer.Ordinal);
         private static readonly Dictionary<string, List<string>> PendingHints = new(StringComparer.Ordinal);
         private static readonly List<string> NoPendingHints = new();
@@ -28,6 +27,38 @@ namespace Bonkipelago
             if (!HintsBulkFetched) FetchAllHints();
         }
 
+        public static Dictionary<long, string> IndexLocationHints()
+        {
+            var index = new Dictionary<long, string>();
+            var login = Network.currentLogin;
+            var session = Network.session;
+            if (login == null || session == null)
+                return index;
+
+            EnsureHintsFetched();
+            var hints = _hintSnapshot;
+            if (hints == null)
+                return index;
+
+            foreach (var h in hints)
+            {
+                if (h.FindingPlayer != login.Slot || h.Found || index.ContainsKey(h.LocationId))
+                    continue;
+
+                var receiver = session.Players.GetPlayerInfo(h.ReceivingPlayer);
+                var itemName = session.Items.GetItemName(h.ItemId, receiver?.Game);
+                if (string.IsNullOrEmpty(itemName))
+                    continue;
+
+                var who = session.Players.GetPlayerAlias(h.ReceivingPlayer)
+                    ?? session.Players.GetPlayerName(h.ReceivingPlayer)
+                    ?? "?";
+                index[h.LocationId] = $"Unlocks {itemName} for {who}";
+            }
+
+            return index;
+        }
+
         public static List<string> PendingHintTexts(string apItemName)
         {
             EnsureHintsFetched();
@@ -38,17 +69,19 @@ namespace Bonkipelago
 
         public static string GetHintText(string apItemName)
         {
+            var notHinted = $"<color={Utils.TextColors.TextColor}>Not hinted yet!</color>";
+
             if (Hints.TryGetValue(apItemName, out var cached) && !string.IsNullOrEmpty(cached))
                 return cached;
 
             if (HintsBulkFetched)
-                return NotHintedText;
+                return notHinted;
 
             FetchAllHints();
             if (Hints.TryGetValue(apItemName, out var result) && !string.IsNullOrEmpty(result))
                 return result;
 
-            return NotHintedText;
+            return notHinted;
         }
 
         public static string GetUnlockDescriptionText(string apItemName, bool isUnlocked)
@@ -73,13 +106,6 @@ namespace Bonkipelago
         {
             Hints[apItemName] = hintText;
             HintsBulkFetched = false;
-        }
-
-        internal static bool IsReceivingSlot(ArchipelagoSession session, int slot, int receivingSlot)
-        {
-            if (receivingSlot == slot) return true;
-            var members = session.Players.GetPlayerInfo(receivingSlot)?.GetGroupMembers(session.Players);
-            return members != null && members.Any(member => member.Slot == slot);
         }
 
         public static void ClearHints()
@@ -172,7 +198,7 @@ namespace Bonkipelago
             PendingHints.Clear();
             foreach (var h in hints)
             {
-                if (!IsReceivingSlot(session, slot, h.ReceivingPlayer))
+                if (h.ReceivingPlayer != slot)
                     continue;
 
                 var hintedItemName = session.Items.GetItemName(h.ItemId);

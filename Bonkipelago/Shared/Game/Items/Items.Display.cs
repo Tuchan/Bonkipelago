@@ -27,35 +27,79 @@ namespace Bonkipelago
         }
     }
 
-    // IL2CPP shares GetName's native body with EncounterData.GetDescription.
-    // GetShortDescription and GetIcon share bodies with unrelated methods and
-    // must not be patched; they dispatch to GetDescription and read icon.
     [HarmonyPatch(typeof(ItemData), "GetName")]
     public static class ItemDataGetNamePatch
     {
-        public static bool Prefix(ItemData __instance, ref string __result, out bool __state)
+        public static bool Prefix(ItemData __instance, ref string __result)
         {
-            __state = false;
-            var item = __instance?.TryCast<ItemData>();
-            if (item == null)
-                return true;
-            if (Items.TryGetCustomItem(item.eItem, out var custom))
+            if (__instance == null)
             {
-                __result = Items.RewardLabeled && item.eItem == Items.RewardCard
+                __result = "";
+                return false;
+            }
+            if (Items.TryGetCustomItem(__instance.eItem, out var custom))
+            {
+                __result = Items.RewardLabeled && __instance.eItem == Items.RewardCard
                     ? Items.RewardTitle
                     : custom.name;
                 return false;
             }
-            __state = true;
-            PlayDump.NoteItem("GetName", item);
+            PlayDump.NoteItem("GetName", __instance);
             return true;
         }
 
-        public static Exception Finalizer(Exception __exception, ref string __result, bool __state)
+        public static Exception Finalizer(Exception __exception, ref string __result)
         {
-            if (__state)
-                PlayDump.NoteFinished(__exception, __result);
+            PlayDump.NoteFinished(__exception, __result);
             return __exception;
+        }
+    }
+
+    [HarmonyPatch(typeof(ItemData), "GetIcon")]
+    public static class ItemDataGetIconPatch
+    {
+        public static bool Prefix(ItemData __instance, ref Texture __result)
+        {
+            if (__instance == null)
+            {
+                __result = null;
+                return false;
+            }
+            if (!Items.TryGetCustomItem(__instance.eItem, out var custom))
+                return true;
+            __result = custom.icon != null ? custom.icon : Items.LogoSmallOutlineColorTexture;
+            return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(ItemData), "GetShortDescription")]
+    public static class ItemDataGetShortDescriptionPatch
+    {
+        public static bool Prefix(ItemData __instance, ref string __result)
+        {
+            if (__instance == null)
+            {
+                __result = "";
+                return false;
+            }
+            if (!Items.TryGetCustomItem(__instance.eItem, out _))
+            {
+                PlayDump.NoteItem("GetShortDescription", __instance);
+                return true;
+            }
+            __result = Items.RewardLabeled && __instance.eItem == Items.RewardCard
+                ? Items.RewardDescription
+                : "Take this item to send a Archipelago item!";
+            return false;
+        }
+
+        public static Exception Finalizer(Exception __exception, ref string __result)
+        {
+            PlayDump.NoteFinished(__exception, __result);
+            if (__exception == null)
+                return null;
+            __result = "";
+            return null;
         }
     }
 

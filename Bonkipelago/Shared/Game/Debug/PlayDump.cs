@@ -25,9 +25,8 @@ namespace Bonkipelago
         static int _openDescriptions;
         static string _lastDescription;
         static bool _announcedDescription;
-        static bool _mapSnapshotWritten;
 
-        public static void Snapshot(string phase, bool mapConfirmed = false)
+        public static void Snapshot(string phase)
         {
             try
             {
@@ -43,8 +42,10 @@ namespace Bonkipelago
                 Section(text, "Custom items", () => CustomItems(text));
                 Section(text, "Game", () => Game(text));
                 text.AppendLine("dump complete");
-                var path = DebugLogHistory.Write(Folder(), "play.txt", text.ToString(), archiveExisting: _mapSnapshotWritten);
-                _mapSnapshotWritten = mapConfirmed;
+                var folder = Folder();
+                Directory.CreateDirectory(folder);
+                var path = Path.Combine(folder, "play.txt");
+                File.WriteAllText(path, text.ToString());
                 Log.Warning("Play snapshot: " + path);
             }
             catch (Exception exception)
@@ -57,7 +58,9 @@ namespace Bonkipelago
         {
             try
             {
-                DebugLogHistory.Write(Folder(), "play.txt", phase + " " + DateTime.UtcNow.ToString("o") + "\n", append: true);
+                var folder = Folder();
+                Directory.CreateDirectory(folder);
+                File.AppendAllText(Path.Combine(folder, "play.txt"), phase + " " + DateTime.UtcNow.ToString("o") + "\n");
             }
             catch (Exception exception)
             {
@@ -451,6 +454,9 @@ namespace Bonkipelago
 
         static void WriteDescriptions()
         {
+            var folder = Folder();
+            Directory.CreateDirectory(folder);
+            var path = Path.Combine(folder, "description.txt");
             var text = new StringBuilder();
             text.AppendLine("open " + _openDescriptions);
             for (var i = 0; i < _descriptions.Count; i++)
@@ -458,7 +464,7 @@ namespace Bonkipelago
                 text.AppendLine(_descriptions[i]);
                 text.AppendLine();
             }
-            var path = DebugLogHistory.Write(Folder(), "description.txt", text.ToString());
+            File.WriteAllText(path, text.ToString());
             if (_announcedDescription)
                 return;
             _announcedDescription = true;
@@ -475,7 +481,7 @@ namespace Bonkipelago
             return "length " + result.Length + " \"" + text + "\"";
         }
 
-        internal static string Folder()
+        static string Folder()
         {
             return Path.Combine(Application.persistentDataPath, "Bonkipelago", "Debug");
         }
@@ -502,10 +508,9 @@ namespace Bonkipelago
     [HarmonyPatch(typeof(MapSelectionUi), "StartMap")]
     internal static class PlayDumpStartMapPatch
     {
-        public static void Prefix(MapSelectionUi __instance)
+        public static void Prefix()
         {
-            PlayDump.Snapshot("map confirm", mapConfirmed: true);
-            RunStartupDiagnostics.Begin(__instance);
+            PlayDump.Snapshot("map confirm");
         }
     }
 

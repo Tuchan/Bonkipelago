@@ -21,8 +21,6 @@ namespace Bonkipelago
                 return RunInteractables.UnlockSucc();
             if (apItemName == "Unlock - Pots")
                 return RunInteractables.UnlockPots();
-            if (apItemName == "Unlock - Tumbleweeds")
-                return RunInteractables.UnlockTumbleweeds();
             if (apItemName == "Pot" || apItemName == "Unlock - Normal Pot" || apItemName == "Pot - Normal")
                 return RunInteractables.UnlockPotType("Pot");
             if (apItemName == "Silver Pot" || apItemName == "Unlock - Silver Pot" || apItemName == "Pot - Silver")
@@ -41,13 +39,13 @@ namespace Bonkipelago
                 return RunInteractables.UnlockDifficultyKind("Challenge");
             if (apItemName == "Progressive - Fog")
                 return Save.AddFogProgress();
-            if (apItemName == ItemNames.WeaponSlot)
+            if (apItemName == "Starting Slot - Weapon")
             {
                 Save.AddWeaponSlot();
                 SlotUnlocks.RefreshHud();
                 return true;
             }
-            if (apItemName == ItemNames.TomeSlot)
+            if (apItemName == "Starting Slot - Tome")
             {
                 Save.AddTomeSlot();
                 SlotUnlocks.RefreshHud();
@@ -79,7 +77,7 @@ namespace Bonkipelago
                 "Character" => Save.UnlockCharacter(ItemNames.Resolve("characters", gameId)),
                 "Skin" => Save.UnlockSkin(ItemNames.Resolve("skins", gameId)),
                 "Progressive Tier" => Save.AddProgressiveTier(gameId),
-                "Starting Item" => ApplyStartingItem(gameId),
+                "Starting Slot" => ApplyStartingSlot(gameId),
                 "Map" => Save.UnlockMap(gameId),
                 "Unlock" => UnlockVisibility(gameId),
                 "Weapon" => Save.UnlockWeapon(ItemNames.Resolve("weapons", gameId)),
@@ -99,7 +97,7 @@ namespace Bonkipelago
             };
         }
 
-        private static bool ApplyStartingItem(string rarity)
+        private static bool ApplyStartingSlot(string rarity)
         {
             if (!Save.AddStartingSlot(rarity))
                 return false;

@@ -94,6 +94,7 @@ namespace Bonkipelago
                             var anyNewUnlocks = false;
                             foreach (var itemName in names)
                             {
+                                // Log.Msg($"Received {itemName}");
                                 if (ArchipelagoItemApplication.TryApplyItem(itemName))
                                     anyNewUnlocks = true;
                             }
@@ -178,18 +179,16 @@ namespace Bonkipelago
                 return;
             }
 
-            var login = (LoginSuccessful)result;
-            var slotData = login.SlotData;
-            if (!IsSupportedLogic(slotData))
+            if (!IsSupportedLogic(((LoginSuccessful)result).SlotData))
             {
                 Log.Error("Rejected seed logic version");
                 ArchipelagoWindow.SetConnectionStatus("This seed uses unsupported logic", Color.red);
-                ReportConnectFailure("Unsupported seed logic version", "Use a mod version that supports this seed's APWorld.");
+                ReportConnectFailure("Unsupported seed logic version", "Regenerate this seed with the matching APWorld and mod.");
                 return;
             }
             ResetRunProgress();
             _linkState = LinkState.Connected;
-            currentLogin = login;
+            currentLogin = (LoginSuccessful)result;
             _serverBannerIndex = session.Items.Index;
             LogWindow.ClearLogs();
             Log.Msg("Connection successful");
@@ -207,6 +206,7 @@ namespace Bonkipelago
             deathLinkForcedDeath = false;
             ResetDeathLinkRuntime();
 
+            var slotData = currentLogin.SlotData;
             if (slotData.TryGetValue("death_link_deaths", out var deathsObj) && deathsObj is long deathsVal)
                 deathLinkThreshold = (int)deathsVal;
             if (slotData.TryGetValue("death_link_message", out var msgObj) && msgObj is string msgVal)

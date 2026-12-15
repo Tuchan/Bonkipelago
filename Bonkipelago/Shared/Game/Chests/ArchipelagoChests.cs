@@ -208,7 +208,7 @@ namespace Bonkipelago
             return save != null && save.silver >= NextPrice();
         }
 
-        internal static int NextPrice()
+        static int NextPrice()
         {
             if (!TryNextLocation(out _, out var number))
                 return Discounted(_ordinaryPrice);
@@ -286,7 +286,6 @@ namespace Bonkipelago
                 }
                 _ordinaryPrice = ReadCount(slot, "ordinary_chest_price", 50, 0, 999999999);
             }
-            if (_steps > 0) LoadWorldModel();
             RefreshHud();
         }
 

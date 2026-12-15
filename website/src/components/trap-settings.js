@@ -80,30 +80,24 @@ const TRAPS = [
     label: "Boss Curse",
     fields: [{ key: "curses", label: "Curses", mild: 1, min: 1, max: 10 }],
   },
-  {
-    id: "chest_price_increase",
-    label: "Chest Price Increase",
-    icon: "assets/fillers/chest.png",
-    fields: [],
-  },
 ];
 
 function trapIcon(trap) {
   return trap.icon || `assets/traps/${trap.id}.png`;
 }
 
-function mildValues(specs) {
+function mildValues() {
   const values = {};
-  for (const trap of specs) {
+  for (const trap of TRAPS) {
     values[trap.id] = {};
     for (const field of trap.fields) values[trap.id][field.key] = field.mild;
   }
   return values;
 }
 
-function zeroCounts(specs) {
+function zeroCounts() {
   const counts = {};
-  for (const trap of specs) counts[trap.id] = 0;
+  for (const trap of TRAPS) counts[trap.id] = 0;
   return counts;
 }
 
@@ -112,18 +106,13 @@ export class TrapSettings extends LitElement {
     _on: { state: true },
     _counts: { state: true },
     _values: { state: true },
-    _modes: { state: true },
   };
-
-  get specs() { return TRAPS; }
-  get maxCount() { return 999; }
 
   constructor() {
     super();
     this._on = new Set();
-    this._counts = zeroCounts(this.specs);
-    this._values = mildValues(this.specs);
-    this._modes = {};
+    this._counts = zeroCounts();
+    this._values = mildValues();
   }
 
   createRenderRoot() {
@@ -141,11 +130,11 @@ export class TrapSettings extends LitElement {
   }
 
   selection() {
-    const traps = this.specs.map((trap) => ({
+    const traps = TRAPS.map((trap) => ({
       id: trap.id,
       on: this._on.has(trap.id),
       count: this._counts[trap.id],
-      fields: { ...this._values[trap.id], ...(trap.modes ? { mode: this._modes[trap.id] || "fixed" } : {}) },
+      fields: { ...this._values[trap.id] },
     }));
     return {
       enabled: traps.some((trap) => trap.on && trap.count >= 1),
@@ -155,17 +144,15 @@ export class TrapSettings extends LitElement {
 
   load(traps) {
     const on = new Set();
-    const counts = zeroCounts(this.specs);
-    const values = mildValues(this.specs);
-    const modes = {};
+    const counts = zeroCounts();
+    const values = mildValues();
     for (const trap of traps) {
-      const spec = this.specs.find((entry) => entry.id === trap.id);
+      const spec = TRAPS.find((entry) => entry.id === trap.id);
       if (!spec) continue;
       const count = this._clamp(trap.id, "count", Number(trap.count));
       counts[trap.id] = count;
       if (trap.enabled !== false && trap.on !== false && count >= 1) on.add(trap.id);
       const fields = trap.fields || trap;
-      if (spec.modes) modes[trap.id] = fields.mode === "chest_price" || fields.mode === 1 || fields.mode === "1" ? "chest_price" : "fixed";
       for (const field of spec.fields) {
         if (fields[field.key] == null) continue;
         values[trap.id][field.key] = this._clamp(
@@ -178,11 +165,10 @@ export class TrapSettings extends LitElement {
     this._on = on;
     this._counts = counts;
     this._values = values;
-    this._modes = modes;
   }
 
   _field(trapId, key) {
-    return this.specs.find((trap) => trap.id === trapId).fields.find((field) => field.key === key);
+    return TRAPS.find((trap) => trap.id === trapId).fields.find((field) => field.key === key);
   }
 
   _number(trapId, field) {
@@ -193,7 +179,7 @@ export class TrapSettings extends LitElement {
   _clamp(trapId, field, value) {
     if (field === "count") {
       const n = Number.isFinite(value) ? value : 1;
-      return Math.min(this.maxCount, Math.max(1, n));
+      return Math.min(999, Math.max(1, n));
     }
     const spec = this._field(trapId, field);
     const n = Number.isFinite(value) ? value : spec.mild;
@@ -298,7 +284,7 @@ export class TrapSettings extends LitElement {
 
   _stepper(trapId, field, label) {
     const value = this._number(trapId, field);
-    const spec = field === "count" ? { min: 1, max: this.maxCount } : this._field(trapId, field);
+    const spec = field === "count" ? { min: 1, max: 999 } : this._field(trapId, field);
     return html`
       <span class="trap-field">
         <span class="starting-count-label">${label}</span>
@@ -345,16 +331,15 @@ export class TrapSettings extends LitElement {
   }
 
   render() {
-    const picked = this.specs.filter((trap) => this._on.has(trap.id));
+    const picked = TRAPS.filter((trap) => this._on.has(trap.id));
     return html`
       <div class="trap-settings">
         <div class="starting-grid">
-          ${this.specs.map(
+          ${TRAPS.map(
             (trap) => html`
               <button
                 type="button"
                 class="starting-pick ${this._on.has(trap.id) ? "is-on" : ""}"
-                data-trap=${trap.id}
                 aria-pressed=${this._on.has(trap.id) ? "true" : "false"}
                 aria-label=${trap.label}
                 @click=${() => this._toggle(trap.id)}
@@ -377,12 +362,7 @@ export class TrapSettings extends LitElement {
                       <img class="trap-row-icon" src=${trapIcon(trap)} alt="" />
                       <span class="trap-name">${trap.label}</span>
                       ${this._stepper(trap.id, "count", "In pool")}
-                      ${trap.modes ? html`<label class="trap-field"><span class="starting-count-label">Mode</span>
-                        <select aria-label=${`${trap.label} mode`} .value=${this._modes[trap.id] || "fixed"}
-                          @change=${(event) => { this._modes = { ...this._modes, [trap.id]: event.target.value }; }}>
-                          <option value="fixed">Fixed</option><option value="chest_price">Chest price</option>
-                        </select></label>` : ""}
-                      ${trap.fields.filter((field) => !field.mode || field.mode === (this._modes[trap.id] || "fixed")).map((field) =>
+                      ${trap.fields.map((field) =>
                         field.slider
                           ? this._slider(trap.id, field.key, field.label)
                           : this._stepper(trap.id, field.key, field.label),

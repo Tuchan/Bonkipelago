@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from Options import Choice, DefaultOnToggle, FreeText, OptionDict, OptionError, OptionList, PerGameCommonOptions, Range, Toggle, Visibility
 
-from .catalog.items import LEGACY_STARTING_SLOT_NAMES, item_table
+from .catalog.items import item_table
 from .catalog.ids import CHESTS_PER_CHARACTER_LIMIT, SHOP_LOCATION_LIMIT
 from .catalog.load import (
     CHARACTERS,
@@ -449,8 +449,7 @@ class GoalTierWins(Range):
 
 class GoalWinMode(Choice):
     display_name = "Goal Win Mode"
-    option_each_character = 0
-    alias_every_character = 0
+    option_every_character = 0
     option_per_character = 1
     option_off = 2
     default = 0
@@ -458,8 +457,7 @@ class GoalWinMode(Choice):
 
 class GoalLevelMode(Choice):
     display_name = "Goal Rank Mode"
-    option_each_character = 0
-    alias_every_character = 0
+    option_every_character = 0
     option_per_character = 1
     option_off = 2
     default = 0
@@ -562,10 +560,6 @@ class Pots(Choice):
     option_unlock = 1
     option_types = 2
     default = 0
-
-
-class TumbleweedUnlock(DefaultOnToggle):
-    display_name = "Tumbleweed Unlock"
 
 
 class Chests(Choice):
@@ -728,70 +722,6 @@ class RewardShrine(RewardCount):
     display_name = "Reward Shrine"
 
 
-class RewardGold(RewardCount):
-    display_name = "Reward Gold"
-
-
-class RewardSilver(RewardCount):
-    display_name = "Reward Silver"
-
-
-class RewardAmount(Range):
-    range_start = 0
-    range_end = 99999
-    default = 100
-
-
-class RewardVariance(RewardAmount):
-    default = 0
-
-
-class RewardGoldAmount(RewardAmount):
-    display_name = "Gold Reward Amount"
-    default = 200
-
-
-class RewardGoldVariance(RewardVariance):
-    display_name = "Gold Reward Variance"
-
-
-class RewardSilverAmount(RewardAmount):
-    display_name = "Silver Reward Amount"
-    default = 20
-
-
-class RewardSilverVariance(RewardVariance):
-    display_name = "Silver Reward Variance"
-
-
-class RewardCurrencyMode(Choice):
-    option_fixed = 0
-    option_chest_price = 1
-    default = 0
-
-
-class RewardGoldMode(RewardCurrencyMode):
-    display_name = "Gold Reward Mode"
-
-
-class RewardSilverMode(RewardCurrencyMode):
-    display_name = "Silver Reward Mode"
-
-
-class RewardPercent(Range):
-    range_start = 0
-    range_end = 1000
-    default = 100
-
-
-class RewardGoldPercent(RewardPercent):
-    display_name = "Gold Reward Chest Price Percent"
-
-
-class RewardSilverPercent(RewardPercent):
-    display_name = "Silver Reward Chest Price Percent"
-
-
 class ShopNames(Choice):
     display_name = "Shop Names"
     option_off = 0
@@ -818,7 +748,6 @@ class ForcedItems(OptionDict):
         cleaned = {}
         for name, count in self.value.items():
             item_name = str(name).strip()
-            item_name = LEGACY_STARTING_SLOT_NAMES.get(item_name, item_name)
             if item_name not in item_table:
                 raise OptionError(f"Unknown forced item {item_name!r}")
             try:
@@ -903,7 +832,6 @@ class MegabonkOptions(PerGameCommonOptions):
     shady_guys: ShadyGuys
     microwave: Microwave
     pots: Pots
-    tumbleweed_unlock: TumbleweedUnlock
     chests: Chests
     crypt_unlock: CryptUnlock
     chest_silver_prices: ChestSilverPrices
@@ -927,16 +855,6 @@ class MegabonkOptions(PerGameCommonOptions):
     reward_chest: RewardChest
     reward_moai: RewardMoai
     reward_shrine: RewardShrine
-    reward_gold: RewardGold
-    reward_silver: RewardSilver
-    reward_gold_amount: RewardGoldAmount
-    reward_gold_variance: RewardGoldVariance
-    reward_silver_amount: RewardSilverAmount
-    reward_silver_variance: RewardSilverVariance
-    reward_gold_mode: RewardGoldMode
-    reward_gold_percent: RewardGoldPercent
-    reward_silver_mode: RewardSilverMode
-    reward_silver_percent: RewardSilverPercent
     difficulty_shrines: DifficultyShrines
     succ_shrine: SuccShrineUnlock
     traps_enabled: TrapsEnabled

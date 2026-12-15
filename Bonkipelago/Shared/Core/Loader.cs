@@ -9,7 +9,6 @@ namespace Bonkipelago
         public static string GameRoot { get; private set; }
         public static string Version { get; private set; }
         public static string UpdateZipName { get; private set; }
-        public static bool UpdatesViaModManager { get; private set; }
 
         private static Func<IEnumerator, object> _startCoroutine;
         private static Action<object> _stopCoroutine;
@@ -20,14 +19,12 @@ namespace Bonkipelago
             string version,
             string updateZipName,
             Func<IEnumerator, object> startCoroutine,
-            Action<object> stopCoroutine,
-            bool updatesViaModManager = false)
+            Action<object> stopCoroutine)
         {
             ModDirectory = modDirectory;
             GameRoot = gameRoot;
             Version = version;
             UpdateZipName = updateZipName;
-            UpdatesViaModManager = updatesViaModManager;
             _startCoroutine = startCoroutine;
             _stopCoroutine = stopCoroutine;
         }

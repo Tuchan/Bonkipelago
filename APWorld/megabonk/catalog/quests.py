@@ -49,9 +49,9 @@ def questDescription(enemy: str, count: int) -> str:
     return f"Kill {count} {enemyLabel(enemy, True)}"
 
 OBJECTIVE_KINDS = {
-    "open_chest": ("Open", "chest", "chests"),
-    "break_pot": ("Break", "pot", "pots"),
-    "charge_shrine": ("Charge", "shrine", "shrines"),
+    "open_chest": ("Open", "chest", "chests", "Open every chest on any tier"),
+    "break_pot": ("Break", "pot", "pots", "Break every pot on any tier"),
+    "charge_shrine": ("Charge", "shrine", "shrines", "Charge every shrine on any tier"),
 }
 
 OBJECTIVE_LOCATIONS = {
@@ -227,6 +227,13 @@ def placeTiers(action: str, description: str, tiers) -> tuple[str, str]:
         return action, description
     where, where_text = tierWhere(tiers)
     return f"{action} on {where}", f"{description} on {where_text}"
+
+def objectiveDescription(kind: str, count: int, clear_tier: bool) -> str:
+    verb, one, many, clear = OBJECTIVE_KINDS[kind]
+    if clear_tier:
+        return clear
+    noun = one if count == 1 else many
+    return f"{verb} {count} {noun}"
 
 def questPool(entry, index) -> list[str]:
     raw = entry.get("characters", None)
@@ -635,36 +642,43 @@ def normalizeQuests(raw) -> list[dict]:
             if count < 1 or count > 2_147_483_647:
                 raise ValueError(f"quest {index} count must be from 1 to 2147483647")
             tiers = questTierList(entry, index)
-            if len(enemies) == 1:
-                description = questDescription(enemy, count)
-                action, description = placeTiers(description, description, tiers)
-                key = (scope, kind, action)
-                if count == 1 and tuple(tiers) == tuple(QUEST_TIERS):
-                    name, location_id, locations = expandQuestLocations(scope, kind, enemy, "one", pool)
-                else:
-                    name, location_id, locations = namedLocations(
-                        scope, action, lambda who: extraQuestIndex(action, who, tiers), pool
-                    )
+            description = questDescription(enemy, count)
+            mode = "one" if count == 1 else "many"
+            action = questAction(kind, enemy, mode)
+            action, description = placeTiers(action, description, tiers)
+            key = (scope, kind, enemy, mode, tuple(tiers))
+            if tuple(tiers) == tuple(QUEST_TIERS):
+                name, location_id, locations = expandQuestLocations(scope, kind, enemy, mode, pool)
+            else:
+                name, location_id, locations = namedLocations(
+                    scope, action, lambda who, action=action, tiers=tuple(tiers): extraQuestIndex(action, who, tiers), pool
+                )
         elif kind in OBJECTIVE_KINDS:
             count, clear_tier = questCount(entry, index)
             enemy = ""
             if not clear_tier and (count < 1 or count > 2_147_483_647):
                 raise ValueError(f"quest {index} count must be from 1 to 2147483647 or all")
             tiers = questTierList(entry, index)
-            verb, one, many = OBJECTIVE_KINDS[kind]
-            if clear_tier:
+            mode = "all" if clear_tier else "count"
+            if clear_tier and tuple(tiers) != tuple(QUEST_TIERS):
+                phrase, title = {
+                    "open_chest": ("Open every chest", "Open All Chests"),
+                    "break_pot": ("Break every pot", "Break All Pots"),
+                    "charge_shrine": ("Charge every shrine", "Charge All Shrines"),
+                }[kind]
                 where, where_text = tierWhere(tiers)
-                description = f"{verb} every {one} on {where_text}"
-                action = f"{verb} All {many.capitalize()} on {where}"
+                description = f"{phrase} on {where_text}"
+                action = f"{title} on {where}"
             else:
-                noun = one if count == 1 else many
-                action, description = placeTiers(f"{verb} {count} {noun.capitalize()}", f"{verb} {count} {noun}", tiers)
-            key = (scope, kind, action)
-            if clear_tier and tuple(tiers) == tuple(QUEST_TIERS):
-                name, location_id, locations = expandQuestLocations(scope, kind, enemy, "all", pool)
+                description = objectiveDescription(kind, count, clear_tier)
+                action = questAction(kind, "", mode)
+                action, description = placeTiers(action, description, tiers)
+            key = (scope, kind, mode, tuple(tiers))
+            if tuple(tiers) == tuple(QUEST_TIERS):
+                name, location_id, locations = expandQuestLocations(scope, kind, enemy, mode, pool)
             else:
                 name, location_id, locations = namedLocations(
-                    scope, action, lambda who: extraQuestIndex(action, who, tiers), pool
+                    scope, action, lambda who, action=action, tiers=tuple(tiers): extraQuestIndex(action, who, tiers), pool
                 )
         else:
             raise ValueError(

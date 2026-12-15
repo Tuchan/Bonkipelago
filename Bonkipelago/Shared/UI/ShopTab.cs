@@ -73,8 +73,7 @@ namespace Bonkipelago.UI
             var description = data.GetDescription();
             if (ShopUnlocks.IsSlotShopItem(data))
             {
-                itemName = SlotHintItemName(data);
-                var pendingHints = HintCache.PendingHintTexts(itemName);
+                SlotProgress(data, out itemName, out _, out _, out var pendingHints);
                 for (int i = 0; i < pendingHints.Count; i++)
                     description += "\n" + pendingHints[i];
                 finished = false;
@@ -164,7 +163,7 @@ namespace Bonkipelago.UI
 
             bool show;
             if (ShopUnlocks.IsSlotShopItem(data))
-                show = HintCache.PendingHintTexts(SlotHintItemName(data)).Count > 0;
+                show = HintCache.PendingHintTexts(data.eShopItem == EShopItem.Weapons ? "Starting Slot - Weapon" : "Starting Slot - Tome").Count > 0;
             else
                 show = data.GetLevel() < data.maxLevel && HintCache.HasHint(ItemNames.Shop(data.GetInternalName()));
 
@@ -189,8 +188,11 @@ namespace Bonkipelago.UI
             }
 
             SlotCounts(data, out var filled, out var upgrades);
-            parent.gameObject.SetActive(true);
             if (parent.childCount == 0)
+                return;
+
+            parent.gameObject.SetActive(upgrades > 0);
+            if (upgrades < 1)
                 return;
 
             while (parent.childCount < upgrades)
@@ -265,10 +267,12 @@ namespace Bonkipelago.UI
                 filled = upgrades;
         }
 
-        static string SlotHintItemName(ShopItemData data)
+        static void SlotProgress(ShopItemData data, out string itemName, out int available, out int max, out List<string> pending)
         {
             var weapons = data.eShopItem == EShopItem.Weapons;
-            return weapons ? ItemNames.WeaponSlot : ItemNames.TomeSlot;
+            itemName = weapons ? "Starting Slot - Weapon" : "Starting Slot - Tome";
+            SlotCounts(data, out available, out max);
+            pending = HintCache.PendingHintTexts(itemName);
         }
     }
 

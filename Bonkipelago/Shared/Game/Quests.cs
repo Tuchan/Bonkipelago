@@ -189,7 +189,7 @@ namespace Bonkipelago
             return (Save.QuestCount(character, def.Id), def.Count);
         }
 
-        internal static bool IsCompleted(QuestDef def, string character)
+        static bool IsCompleted(QuestDef def, string character)
         {
             return def.Character
                 ? Save.IsCharacterQuestCompleted(character, def.Id)

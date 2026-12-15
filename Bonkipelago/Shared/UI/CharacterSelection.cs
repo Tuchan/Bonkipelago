@@ -353,6 +353,11 @@ namespace Bonkipelago.UI
     [HarmonyPatch(typeof(MainMenu), "GoToCharacterSelection")]
     internal static class MainMenuGoToCharacterSelectionPatch
     {
+        public static bool Prefix()
+        {
+            if (Network.session == null) return false;
+            return true;
+        }
         public static void Postfix()
         {
             CharacterSelection.Refresh();

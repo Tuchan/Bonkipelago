@@ -27,7 +27,6 @@ namespace Bonkipelago
         private static float _nextCheckAt;
         private const float CheckCooldown = 10f;
         private const string ReleasesUrl = "https://api.github.com/repos/Tuchan/Bonkipelago/releases";
-        private const string ThunderstorePackageUrl = "https://thunderstore.io/api/experimental/package/Tuchan/Bonkipelago/";
         private const string VersionsUrl = "https://bonkipelago.tuchan.fun/versions.json";
 
         private sealed class RequestHandle : IDisposable
@@ -41,7 +40,6 @@ namespace Bonkipelago
         {
             if (checkedForUpdates) return;
             checkedForUpdates = true;
-            RemoveOldVersions();
             BeginCheck(false);
         }
 
@@ -116,16 +114,6 @@ namespace Bonkipelago
                     }
                 }
 
-                if (Loader.UpdatesViaModManager)
-                {
-                    using var packageHandle = new RequestHandle(ThunderstorePackageUrl);
-                    var package = packageHandle.Request;
-                    package.SendWebRequest();
-                    while (!package.isDone) yield return null;
-                    ShowThunderstoreUpdateStatus(package, manual);
-                    yield break;
-                }
-
                 var releases = new System.Collections.Generic.List<JObject>();
                 for (var page = 1; ; page++)
                 {
@@ -168,34 +156,6 @@ namespace Bonkipelago
             finally { checking = false; }
         }
 
-        private static void ShowThunderstoreUpdateStatus(UnityWebRequest request, bool manual)
-        {
-            if (request.result != UnityWebRequest.Result.Success)
-            {
-                Log.Warning($"Thunderstore update check failed: {request.error}");
-                if (manual) Utils.ShowDynamicWindow("Update check failed", "Could not check Thunderstore for updates. Please try again later.");
-                return;
-            }
-
-            string latestVersion = null;
-            try { latestVersion = JObject.Parse(request.downloadHandler.text).SelectToken("latest.version_number")?.ToString(); }
-            catch (Newtonsoft.Json.JsonException error) { Log.Warning("Invalid Thunderstore package response: " + error.Message); }
-
-            var installedVersion = Utils.GetModVersion();
-            if (!ReleaseVersion.TryParse(latestVersion, out var latest) || !ReleaseVersion.TryParse(installedVersion, out var installed))
-            {
-                Log.Warning("Could not compare the installed Bonkipelago version with Thunderstore.");
-                if (manual) Utils.ShowDynamicWindow("Update check failed", "Could not compare your version with the latest version on Thunderstore.");
-                return;
-            }
-
-            if (latest.CompareTo(installed) > 0)
-                Utils.ShowDynamicWindow("New version available", $"Bonkipelago {latestVersion} is available. You have {installedVersion}.\n\n" +
-                    "Close Megabonk and install the update through your mod manager.");
-            else if (manual)
-                Utils.ShowDynamicWindow("No updates available", "No newer version of Bonkipelago is available on Thunderstore.");
-        }
-
         private static void StartDownloadAndInstall(UpdateRelease release)
         {
             if (downloading) return;
@@ -230,29 +190,14 @@ namespace Bonkipelago
                     }
                     else
                     {
-                        var target = InstalledModPath();
+                        var target = Loader.UpdateZipName == "Bonkipelago-BepInEx.zip"
+                            ? Path.Combine(Loader.ModDirectory, "Bonkipelago.dll")
+                            : Path.Combine(Loader.GameRoot, "Mods", "Bonkipelago.dll");
                         var staged = target + ".download";
-                        var previous = target + ".oldversion";
-                        var movedAside = false;
                         try
                         {
                             File.WriteAllBytes(staged, download.downloadHandler.data);
-                            RemoveOldVersions();
-                            if (File.Exists(previous))
-                                previous = target + ".oldversion-" + Guid.NewGuid().ToString("N");
-                            if (File.Exists(target))
-                            {
-                                File.Move(target, previous);
-                                movedAside = true;
-                            }
-                            File.Move(staged, target);
-                            movedAside = false;
-                        }
-                        catch
-                        {
-                            if (movedAside && !File.Exists(target) && File.Exists(previous))
-                                File.Move(previous, target);
-                            throw;
+                            File.Move(staged, target, true);
                         }
                         finally { if (File.Exists(staged)) File.Delete(staged); }
                     }
@@ -402,25 +347,6 @@ namespace Bonkipelago
             }
             Log.Warning("Window is closed, quitting. This is not a bug. You shouldn't play with an incompatible version of the game.");
             Application.Quit();
-        }
-
-        private static string InstalledModPath()
-        {
-            if (Loader.UpdateZipName == "Bonkipelago-BepInEx.zip")
-                return Path.Combine(Loader.ModDirectory, "Bonkipelago.dll");
-            return Path.Combine(Loader.GameRoot, "Mods", "Bonkipelago.dll");
-        }
-
-        private static void RemoveOldVersions()
-        {
-            var directory = Path.GetDirectoryName(InstalledModPath());
-            if (!Directory.Exists(directory)) return;
-            foreach (var path in Directory.GetFiles(directory, Path.GetFileName(InstalledModPath()) + ".oldversion*"))
-            {
-                try { File.Delete(path); }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
-            }
         }
     }
 }

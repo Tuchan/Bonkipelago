@@ -67,7 +67,6 @@ const TRAPS = [
     ],
   },
   { id: "boss_curse", label: "Boss Curse", fields: [{ key: "curses", label: "Curses" }] },
-  { id: "chest_price_increase", label: "Chest Price Increase", icon: "assets/fillers/chest.png", fields: [] },
 ];
 
 function loadForm() {
@@ -117,7 +116,7 @@ function trapSpec(name) {
 
 function trapNote(name, traps) {
   const spec = trapSpec(name);
-  if (!spec?.fields.length) return "";
+  if (!spec) return "";
   const setting = traps?.[spec.id];
   if (!setting || typeof setting !== "object") return "No settings in this seed";
   return spec.fields
@@ -206,17 +205,17 @@ function goalLine(data) {
     ].filter(([, count]) => Number(count) > 0);
     if (tiers.length) parts.push(tiers.map(([name, count]) => `${name} ${count}`).join(", "));
   } else if (!stageOff && Number(data.goal_stage_wins) > 0) {
-    parts.push(`${data.goal_stage_wins} wins on each tier`);
+    parts.push(`${data.goal_stage_wins} wins on every tier`);
   }
   const winsOff = data.goal_win_mode === 2 || data.goal_win_mode === "off";
   const perWins = data.goal_win_mode === 1 || data.goal_win_mode === "per_character";
   if (!winsOff && perWins && anyCount(data.goal_wins)) parts.push("Wins per character");
-  else if (!winsOff && !perWins && Number(data.goal_character_wins) > 0) parts.push(`${data.goal_character_wins} wins on each character`);
+  else if (!winsOff && !perWins && Number(data.goal_character_wins) > 0) parts.push(`${data.goal_character_wins} wins on every character`);
   const levelsOff = data.goal_level_mode === 2 || data.goal_level_mode === "off";
   const perLevels = data.goal_level_mode === 1 || data.goal_level_mode === "per_character";
   if (!levelsOff && perLevels && anyCount(data.goal_levels)) parts.push("Ranks per character");
   else if (!levelsOff && !perLevels && Number(data.goal_character_levels) > 0)
-    parts.push(`Rank ${data.goal_character_levels} on each character`);
+    parts.push(`Rank ${data.goal_character_levels} on every character`);
   return parts.length ? parts.join(". ") + "." : "No goal";
 }
 
@@ -526,7 +525,6 @@ export class DevConsole extends LitElement {
         <p>Shady guys: ${splitMode(data.shady_guys, "rarities", "Rarities")}</p>
         <p>Microwave: ${splitMode(data.microwave, "tiers", "Tiers")}</p>
         <p>Pots: ${splitMode(data.pots, "types", "Types")}</p>
-        <p>Tumbleweeds: ${onOff(data.tumbleweed_unlock) || "Off"}</p>
         <p>Chests: ${splitMode(data.chests, "types", "Types")}</p>
         <p>Crypt: ${onOff(data.crypt_unlock) || "Off"}</p>
         <p>Chest silver: ${chestSilverLine(data)}</p>

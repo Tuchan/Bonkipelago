@@ -121,7 +121,6 @@ TRAP_SPECS: dict[str, dict] = {
     "remove_item": {"name": "Remove Item", "fields": {"items": (1, 10)}},
     "map_fog": {"name": "Map Fog", "fields": {"duration": (1, 180), "vision": (10, 200)}},
     "boss_curse": {"name": "Boss Curse", "fields": {"curses": (1, 10)}},
-    "chest_price_increase": {"name": "Chest Price Increase", "fields": {}},
 }
 
 STARTER_WEAPONS: dict[str, str] = {

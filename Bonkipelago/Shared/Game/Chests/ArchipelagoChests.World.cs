@@ -131,7 +131,8 @@ namespace Bonkipelago
             {
                 if (!WaitingForTexture.Contains(chest))
                     WaitingForTexture.Add(chest);
-                LoadWorldModel();
+                EnsureTexture();
+                EnsureMesh();
                 return;
             }
 
@@ -228,7 +229,8 @@ namespace Bonkipelago
             var prefab = spawner.chest;
             if (prefab == null)
                 return;
-            LoadWorldModel();
+            EnsureTexture();
+            EnsureMesh();
             for (var i = 0; i < SpawnTotal(); i++)
             {
                 Vector3 normal;
@@ -261,15 +263,6 @@ namespace Bonkipelago
             }
         }
 
-        internal static Mesh PreviewMesh => _mesh;
-        internal static Texture PreviewTexture => _texture;
-
-        static void LoadWorldModel()
-        {
-            EnsureTexture();
-            EnsureMesh();
-        }
-
         static void EnsureMesh()
         {
             if (_mesh != null || _meshLoading)
@@ -293,7 +286,6 @@ namespace Bonkipelago
                 WaitingForMesh.Clear();
                 if (_pending != null)
                     PaintOpening();
-                RefreshShopPreview();
             });
         }
 
@@ -319,14 +311,7 @@ namespace Bonkipelago
                 }
                 WaitingForTexture.Clear();
                 PaintOpening();
-                RefreshShopPreview();
             });
-        }
-
-        static void RefreshShopPreview()
-        {
-            if (_steps > 0 && _mesh != null && _texture != null)
-                UI.ChestUpgrade.RefreshOpen();
         }
 
         static void EnsureIcon()
