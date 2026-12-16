@@ -109,6 +109,7 @@ class MegabonkWorld(World):
             "starting_item_legendary",
             "item_stack_caps",
             "run_start_items",
+            "run_start_item_timing",
             "run_start_common",
             "run_start_rare",
             "run_start_epic",

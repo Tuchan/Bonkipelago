@@ -26,7 +26,7 @@ export async function stageOverlay(dest) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const dest = process.argv[2];
   if (!dest) {
-    console.error("usage: node stage.mjs <dest>");
+    console.error("usage: node stage.js <dest>");
     process.exit(1);
   }
   await stageOverlay(path.resolve(dest));

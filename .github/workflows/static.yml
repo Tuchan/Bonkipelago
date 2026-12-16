@@ -38,7 +38,7 @@ jobs:
           cd website
           npm ci
           npm run build
-          node scripts/build-versions.mjs
+          node scripts/build-versions.js
 
       - uses: actions/configure-pages@v6
 

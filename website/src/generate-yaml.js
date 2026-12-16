@@ -252,6 +252,7 @@ ${yamlList("starting_items", slot.starting_items)}  starting_item_mode: ${slot.s
 function runStartYaml(slot) {
   return `  item_stack_caps: ${onOff(slot.item_stack_caps, true)}
   run_start_items: ${onOff(slot.run_start_items, false)}
+  run_start_item_timing: ${slot.run_start_item_timing}
   run_start_common: ${slot.run_start_common}
   run_start_rare: ${slot.run_start_rare}
   run_start_epic: ${slot.run_start_epic}

@@ -1,8 +1,8 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
-import { localGeneratePlugin } from "./local-generate.mjs";
-import { stageOverlay } from "./overlay/stage.mjs";
+import { localGeneratePlugin } from "./local-generate.js";
+import { stageOverlay } from "./overlay/stage.js";
 
 const websiteDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(websiteDir, "..");

@@ -150,10 +150,15 @@
         <text-header text="Run Start Items"></text-header>
         <setting-enum id="run-start-items" label="Run Start Items" option="run_start_items" values="false|true"
           options="Off|On"
-          hints="Choose how many starting items of each rarity to add to the pool. Each one you find gives you a random unlocked item of that rarity at the start of every run. When you find one during a run, you also get an item right away."
+          hints="Choose how many extra starting item upgrades to add to the pool for each rarity. Each upgrade rolls a random unlocked item of that rarity when starting items are granted."
           initial-index="0" prev-label="Previous run start items setting"
           next-label="Next run start items setting"></setting-enum>
-        <div id="run-start-item-settings" class="run-start-settings">
+        <div id="run-start-item-settings" class="bonk-setting-stack run-start-settings">
+          <setting-enum label="Grant items" option="run_start_item_timing" values="per_tier|once_per_run"
+            options="Every tier|Once per run"
+            hints="Every tier rolls your starting items at the beginning of each tier and grants one immediately when you find a starting item upgrade during a run. Once per run rolls your starting items only when a new run begins. Upgrades you find during that run apply to the next run."
+            initial-index="0" prev-label="Previous starting item timing"
+            next-label="Next starting item timing"></setting-enum>
           <div class="run-start-grid">
             <run-start-count label="Common" color="93, 206, 106" option="run_start_common" value="0"></run-start-count>
             <run-start-count label="Rare" color="74, 144, 224" option="run_start_rare" value="0"></run-start-count>

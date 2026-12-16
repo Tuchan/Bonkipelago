@@ -52,6 +52,15 @@ class TestCatalog(unittest.TestCase):
         self.assertEqual(counts["Starting Item - Epic"], 1)
         self.assertNotIn("Powerup - Magnet", counts)
 
+    def test_run_start_item_timing_is_sent_to_the_mod(self):
+        for overrides, expected in (({}, 0), ({"run_start_item_timing": "once_per_run"}, 1)):
+            with self.subTest(expected=expected):
+                options = {"quests": [], "chest_locations": 16, **overrides}
+                multiworld = setup_multiworld(MegabonkWorld, seed=305, options=options)
+                distribute_items_restrictive(multiworld)
+                slot = multiworld.worlds[1].fill_slot_data()
+                self.assertEqual(slot["run_start_item_timing"], expected)
+
     def test_renamed_starting_items_keep_their_ids_and_classification(self):
         for offset, rarity in enumerate(("Common", "Rare", "Epic", "Legendary")):
             self.assertEqual(item_table[f"Starting Item - {rarity}"], {

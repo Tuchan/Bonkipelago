@@ -18,11 +18,18 @@ using UnityEngine;
 
 namespace Bonkipelago
 {
+    internal enum RunStartItemTiming
+    {
+        PerTier,
+        OncePerRun,
+    }
+
     internal static class RunStartItems
     {
         static readonly string[] Rarities = { "Common", "Rare", "Epic", "Legendary" };
         static Dictionary<string, int> _rolled;
         static bool _rolledThisRun;
+        static RunStartItemTiming _timing;
 
         struct Granted
         {
@@ -31,8 +38,17 @@ namespace Bonkipelago
             public bool Missing;
         }
 
+        public static void Configure(RunStartItemTiming timing)
+        {
+            _timing = timing;
+        }
+
         public static void Grant()
         {
+            var firstStage = MapController.IsFirstStage();
+            if (_timing == RunStartItemTiming.OncePerRun && !firstStage)
+                return;
+
             var items = Inventory();
             if (items == null)
                 return;
@@ -49,7 +65,7 @@ namespace Bonkipelago
                 if (slots < 1)
                     continue;
                 var given = TryGive(rarityName, slots, items, granted, skipCapped,
-                    ignoreBanishes: MapController.IsFirstStage());
+                    ignoreBanishes: firstStage);
                 if (given > 0)
                     lines.Add(new Granted { Rarity = rarityName, Count = given });
                 if (given < slots)
@@ -65,7 +81,7 @@ namespace Bonkipelago
 
         public static void Received(string rarityName)
         {
-            if (!_rolledThisRun || !IsInRun())
+            if (_timing == RunStartItemTiming.OncePerRun || !_rolledThisRun || !IsInRun())
                 return;
             var now = Save.StartingSlotCount(rarityName);
             _rolled.TryGetValue(rarityName, out var already);

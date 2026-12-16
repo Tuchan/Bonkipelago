@@ -244,6 +244,13 @@ class RunStartItems(Toggle):
     display_name = "Run Start Items"
 
 
+class RunStartItemTiming(Choice):
+    display_name = "Run Start Item Timing"
+    option_per_tier = 0
+    option_once_per_run = 1
+    default = 0
+
+
 class RunStartCommon(Range):
     display_name = "Run Start Common"
     range_start = 0
@@ -861,6 +868,7 @@ class MegabonkOptions(PerGameCommonOptions):
     starting_item_legendary: StartingItemLegendary
     item_stack_caps: ItemStackCaps
     run_start_items: RunStartItems
+    run_start_item_timing: RunStartItemTiming
     run_start_common: RunStartCommon
     run_start_rare: RunStartRare
     run_start_epic: RunStartEpic

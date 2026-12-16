@@ -260,6 +260,7 @@ namespace Bonkipelago
             if (slotData.TryGetValue("item_stack_caps", out var itemCapsObj) && itemCapsObj is long itemCapsVal)
                 itemCaps = itemCapsVal != 0;
             ItemCaps.SetCaps(itemCaps);
+            RunStartItems.Configure((RunStartItemTiming)SlotNumber(slotData, "run_start_item_timing", 0));
             var shopCharges = 6;
             if (slotData.TryGetValue("shop_charge_max", out var shopChargesObj) && shopChargesObj is long shopChargesVal)
                 shopCharges = (int)shopChargesVal;

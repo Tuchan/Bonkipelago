@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "build:versions": "npm run build && node scripts/build-versions.mjs",
+    "build:versions": "npm run build && node scripts/build-versions.js",
     "preview:versions": "npm run build:versions && vite preview --host 0.0.0.0 --port 5180 --strictPort"
   },
   "dependencies": {
