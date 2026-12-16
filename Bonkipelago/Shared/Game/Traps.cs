@@ -306,6 +306,12 @@ namespace Bonkipelago
                 ? multiplier : 1f;
         }
 
+        internal static void ApplyCrowdTrap(string id, int value)
+        {
+            var setting = new Setting { Percent = value, Duration = value, Steps = value };
+            Apply(id, setting, crowd: true);
+        }
+
         static void DeliverTrap(string name)
         {
             if (!Ids.TryGetValue(name, out var id) || !_settings.TryGetValue(id, out var setting))
@@ -322,19 +328,19 @@ namespace Bonkipelago
             Apply(id, setting);
         }
 
-        static void Apply(string id, Setting setting)
+        static void Apply(string id, Setting setting, bool crowd = false)
         {
             var inventory = GameManager.Instance != null ? GameManager.Instance.GetPlayerInventory() : null;
             if (inventory == null || (id == "chest_price_increase" && Rewards.IsBlockingUiOpen()))
             {
-                _queued.Add(id);
+                if (!crowd) _queued.Add(id);
                 return;
             }
 
             switch (id)
             {
                 case "lose_money":
-                    ShowTrapScore("-" + TakeGold(inventory, setting.Percent), "Gold");
+                    ShowTrapScore("-" + TakeGold(inventory, setting.Percent), "Gold", crowd);
                     break;
                 case "slow_player":
                     ChangeStat(inventory, EStat.MoveSpeedMultiplier, setting.Speed, setting.Duration);
@@ -358,7 +364,7 @@ namespace Bonkipelago
                         _statuses.RemoveAll(status => status.Id == "disable_jump");
                         _statuses.Add(new Status { Id = "disable_jump", Until = MyTime.time + setting.Duration });
                     }
-                    ShowTrapScore(setting.Duration + "s", "No Jump");
+                    ShowTrapScore(setting.Duration + "s", "No Jump", crowd);
                     break;
                 case "tornado_spawn":
                 {
@@ -374,7 +380,8 @@ namespace Bonkipelago
                 }
                 case "greed_shrine":
                     AddDifficulty(inventory, setting.Steps);
-                    ShowTrapScore(Mathf.RoundToInt(GreedStep() * 100f * setting.Steps) + "%", "Difficulty");
+                    var increase = Mathf.RoundToInt(GreedStep() * 100f * setting.Steps) + "%";
+                    ShowTrapScore(crowd ? "+" + increase : increase, "Difficulty", crowd);
                     break;
                 case "miniboss_spawn":
                     ShowTrapScore(SpawnMinibosses(setting.Minibosses, setting.Multiplier).ToString() + " spawned", "Miniboss");
@@ -420,9 +427,12 @@ namespace Bonkipelago
             return loss;
         }
 
-        static void ShowTrapScore(string number, string text)
+        static void ShowTrapScore(string number, string text, bool crowd = false)
         {
-            Utils.ShowScore("<b><color=#ff3224>" + number + "</color></b>", text, positive: false);
+            if (crowd)
+                UI.CrowdFeedback.ShowScore(number, text, trap: true);
+            else
+                Utils.ShowScore("<b><color=#ff3224>" + number + "</color></b>", text, positive: false);
         }
 
         static void ChangeStat(PlayerInventory inventory, EStat stat, int percent, int duration)

@@ -120,7 +120,21 @@ namespace Bonkipelago
                 if (message == null) return;
                 RunAfterLogin(generation, () =>
                 {
-                    if (message is ReleaseLogMessage)
+                    if (message is ServerChatLogMessage server)
+                    {
+                        var wasAllowed = RoomRules.CanUseCrowdControl();
+                        if (RoomRules.HandleServerChat(server.Message))
+                        {
+                            var allowed = RoomRules.CanUseCrowdControl();
+                            if (wasAllowed && !allowed)
+                                TwitchPolls.Stop();
+                            if (allowed)
+                                SendChat("Crowd Control approved for this connection. Revoke with 'bonkcc revoke " + Network.playerName + "'");
+                            else
+                                SendChat("Crowd Control approval revoked. Approve with 'bonkcc approve " + Network.playerName + "'");
+                        }
+                    }
+                    else if (message is ReleaseLogMessage)
                         BeginReleaseBurst();
                     else if (message is CollectLogMessage collect && collect.IsActivePlayer)
                         BeginCollectBurst();

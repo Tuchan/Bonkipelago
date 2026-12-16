@@ -108,7 +108,6 @@ namespace Bonkipelago.UI
             if (syncProgressButton != null)
                 syncProgressButton.enabled = false;
 
-            // Archipelago setup
             var tabButtonsParent = Utils.FindAndCheckIfObjectExists(w_settings, "WindowLayers/TabButtons/ButtonGroups");
             var contentParent = Utils.FindAndCheckIfObjectExists(w_settings, "WindowLayers/Content/Settings/SettingsMask");
 
@@ -229,19 +228,6 @@ namespace Bonkipelago.UI
                 CreateEnum(
                     w_settings,
                     targetContent,
-                    label: "Streamer Mode",
-                    tooltip: "Turns off sensitive data such as server ip, port and slot name.",
-                    options: new string[] { "Off", "On" },
-                    initialIndex: BonkipelagoSettings.StreamerModeEnabled ? 1 : 0,
-                    onValueChanged: v =>
-                    {
-                        BonkipelagoSettings.SetStreamerModeEnabled(v == 1, true);
-                        ArchipelagoWindow.RefreshStreamerFieldPrivacy();
-                    });
-
-                CreateEnum(
-                    w_settings,
-                    targetContent,
                     label: "Item Descriptions",
                     tooltip: "Off replaces an unlock's description with who found it. On keeps the description and adds that line underneath.",
                     options: new string[] { "Off", "On" },
@@ -279,6 +265,30 @@ namespace Bonkipelago.UI
                         BonkipelagoSettings.SetShowSkinsInUnlocks(v == 1);
                         UnlocksTab.RefreshItems();
                     });
+
+                CreateSectionHeader(sourceContent, targetContent, "Streamer");
+
+                CreateEnum(
+                    w_settings,
+                    targetContent,
+                    label: "Streamer Mode",
+                    tooltip: "Turns off sensitive data such as server ip, port and slot name.",
+                    options: new string[] { "Off", "On" },
+                    initialIndex: BonkipelagoSettings.StreamerModeEnabled ? 1 : 0,
+                    onValueChanged: v =>
+                    {
+                        BonkipelagoSettings.SetStreamerModeEnabled(v == 1, true);
+                        ArchipelagoWindow.RefreshStreamerFieldPrivacy();
+                    });
+
+                var crowdControl = CreateEnum(w_settings, targetContent, "Crowd Control",
+                    "Let Twitch viewers vote on rewards and traps. Request host approval in Crowd Control Configuration.",
+                    new[] { "Off", "On" }, TwitchAuth.Current.Enabled ? 1 : 0,
+                    value => TwitchAuth.SetEnabled(value == 1), RoomRules.CanUseCrowdControl,
+                    () => TwitchAuth.Current.Enabled ? 1 : 0);
+                CrowdControlWindow.TrackToggle(crowdControl);
+
+                CreateButton(w_settings, targetContent, "CrowdControl", "Crowd Control Configuration", () => CrowdControlWindow.Open(w_settings));
 
                 CreateSectionHeader(sourceContent, targetContent, "Other");
 
@@ -338,7 +348,7 @@ namespace Bonkipelago.UI
             return header;
         }
 
-        private static GameObject CreateFloatSliderWithInput(
+        internal static GameObject CreateFloatSliderWithInput(
             GameObject w_settings,
             Transform parent,
             string label,
@@ -498,14 +508,16 @@ namespace Bonkipelago.UI
             }
         }
 
-        private static GameObject CreateEnum(
+        internal static GameObject CreateEnum(
             GameObject w_settings,
             Transform parent,
             string label,
             string tooltip,
             string[] options,
             int initialIndex,
-            Action<int> onValueChanged)
+            Action<int> onValueChanged,
+            Func<bool> canChange = null,
+            Func<int> currentValue = null)
         {
             if (options == null || options.Length == 0) return null;
 
@@ -568,6 +580,8 @@ namespace Bonkipelago.UI
                 buttonComponent.onClick.AddListener(new Action(() =>
                 {
                     // Cache.GetComponent<MyButtonSetting>(root).PlaySfx();
+                    if (canChange != null && !canChange()) return;
+                    if (currentValue != null) currentIdx = Mathf.Clamp(currentValue(), 0, options.Length - 1);
                     currentIdx = (currentIdx + delta + options.Length) % options.Length;
                     RefreshStatus();
                     onValueChanged?.Invoke(currentIdx);
@@ -587,7 +601,7 @@ namespace Bonkipelago.UI
             tip.hoverTimeForShow = 0.25f;
         }
 
-        private static void AddHitboxToolTip(GameObject content, string tooltip)
+        internal static void AddHitboxToolTip(GameObject content, string tooltip)
         {
             GameObject hitbox = null;
             for (var i = 0; i < content.transform.childCount; i++)

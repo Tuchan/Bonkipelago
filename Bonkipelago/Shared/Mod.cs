@@ -16,6 +16,7 @@ namespace Bonkipelago
             BonkipelagoSettings.Load();
             Network.RestoreLastConnection();
             Streamer.ApplyAutoStreamerMode();
+            TwitchAuth.Initialize();
 
             ClassInjector.RegisterTypeInIl2Cpp<PlayButtonOverlayChecker>();
             ClassInjector.RegisterTypeInIl2Cpp<ChoiceWindowWatcher>();
@@ -35,6 +36,9 @@ namespace Bonkipelago
             QuestTabs.Tick();
             Objectives.SampleTomeLevels();
             Funfacts.Tick();
+            TwitchAuth.Tick();
+            CrowdControlWindow.Tick();
+            TwitchPolls.Tick();
             Traps.Tick();
             Rewards.Tick();
             LogWindow.UpdatePlacement();
@@ -43,6 +47,7 @@ namespace Bonkipelago
 
         public static void LateUpdate()
         {
+            ChatVoteOverlay.AlignToObjective();
             Utils.KeepScores();
             MainMenuIntro.KeepCovered();
             LogWindow.KeepResizeCursor();
@@ -53,6 +58,9 @@ namespace Bonkipelago
         {
             RunStartupDiagnostics.SceneLoaded(sceneName);
             DeathDiagnostics.Scene("scene loaded", sceneName);
+            CrowdControlWindow.Close();
+            TwitchPolls.Stop();
+            ChatVoteOverlay.Objective = null;
             Rewards.SuspendDelivery();
             Traps.ClearWarp();
             if (sceneName == "MainMenu")

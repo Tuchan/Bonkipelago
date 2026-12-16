@@ -333,6 +333,7 @@ namespace Bonkipelago
         private static void CloseCurrentSocket()
         {
             RoomRules.Reset();
+            TwitchPolls.Stop();
             try
             {
                 if (session != null && session.Socket.Connected)

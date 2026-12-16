@@ -115,7 +115,12 @@ namespace Bonkipelago
         {
             if (chest == null || ChestMode == InteractableMode.Off || ArchipelagoChests.Is(chest))
                 return true;
-            var kind = ChestKind(chest.chestType);
+            return AllowsChest(chest.chestType);
+        }
+
+        internal static bool AllowsChest(EChest type)
+        {
+            var kind = ChestKind(type);
             if (kind == null)
                 return true;
             return Permitted(ChestMode, Save.HasChests(), Save.HasChestKind(kind));

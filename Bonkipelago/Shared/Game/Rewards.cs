@@ -42,6 +42,7 @@ namespace Bonkipelago
         static int _goldPercent = 100;
         static int _silverMode;
         static int _silverPercent = 100;
+        static bool _crowdFiller;
 
         static ChargeShrine _rewardShrine;
         static PauseUi _pause;
@@ -100,7 +101,7 @@ namespace Bonkipelago
                 _laterNoticeShown = false;
                 return;
             }
-            if (Waiting.Contains("Silver") && (_silverMode == 0 || InRun())
+            if (Waiting.Contains("Silver") && (_silverMode == 0 || IsInRun())
                 && SaveManager.Instance != null && SaveManager.Instance.progression != null)
             {
                 var amount = _silverMode == 0 ? Roll(_silverAmount, _silverVariance)
@@ -112,7 +113,7 @@ namespace Bonkipelago
                 Traps.StoreIndex();
                 return;
             }
-            if (!InRun() || IsBlockingUiOpen() || _activeFiller != null)
+            if (!IsInRun() || IsBlockingUiOpen() || _activeFiller != null)
                 return;
 
             if (Waiting.Contains("Gold"))
@@ -174,26 +175,45 @@ namespace Bonkipelago
             return kind == "Shrine" && (!Shrines.IsFilteringOffers() || Shrines.HasStat());
         }
 
-        static void Open(string kind)
+        internal static bool CanDeliverVote()
+        {
+            return IsInRun() && !MyTime.paused && Time.timeScale > 0f && !IsBlockingUiOpen() && _activeFiller == null;
+        }
+
+        internal static bool OpenCrowdReward(string kind)
+        {
+            return NeedsItems(kind) && CanDeliverVote() && ArchipelagoChests.HasRollableItem() && Open(kind, true);
+        }
+
+        static bool Open(string kind, bool crowd = false)
         {
             var windows = Encounters();
             if (windows == null)
-                return;
+                return false;
 
             _activeFiller = kind;
-            if (kind == "Chest")
+            _crowdFiller = crowd;
+            _openingFillerChest = kind == "Chest";
+            try
             {
-                _openingFillerChest = true;
-                try { windows.AddEncounter(ChestUtility.ChestTypeToEncounter(EChest.Free)); }
-                finally { _openingFillerChest = false; }
+                if (_openingFillerChest)
+                    windows.AddEncounter(ChestUtility.ChestTypeToEncounter(EChest.Free));
+                else if (kind == "Moai")
+                    windows.AddEncounter(EEncounter.Moai);
+                else if (kind == "Shrine")
+                {
+                    ChargeShrine.lastRewardShrine = RewardShrine();
+                    windows.AddEncounter(EEncounter.RandomStats);
+                }
+                return true;
             }
-            else if (kind == "Moai")
-                windows.AddEncounter(EEncounter.Moai);
-            else if (kind == "Shrine")
+            catch
             {
-                ChargeShrine.lastRewardShrine = RewardShrine();
-                windows.AddEncounter(EEncounter.RandomStats);
+                _activeFillerChest = false;
+                _activeFiller = null;
+                throw;
             }
+            finally { _openingFillerChest = false; }
         }
 
         static EncounterWindows Encounters()
@@ -214,7 +234,7 @@ namespace Bonkipelago
             return windows != null && windows.HasEncounter();
         }
 
-        static bool InRun()
+        internal static bool IsInRun()
         {
             var game = GameManager.Instance;
             var player = MyPlayer.Instance;
@@ -248,15 +268,17 @@ namespace Bonkipelago
             }
             _activeFillerChest = false;
             _activeFiller = null;
-            ShowLaterNotice();
+            if (!_crowdFiller) ShowLaterNotice();
         }
 
         internal static void Delivered()
         {
             if (_activeFiller == null)
                 return;
-            Waiting.Remove(_activeFiller);
+            var kind = _activeFiller;
             _activeFiller = null;
+            if (_crowdFiller) return;
+            Waiting.Remove(kind);
             Traps.StoreIndex();
         }
 
