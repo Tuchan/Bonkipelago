@@ -87,6 +87,7 @@ namespace Bonkipelago
                 RunMenuStep("Fun facts", Funfacts.Initialize);
                 RunMenuStep("Archipelago window", ArchipelagoWindow.Initialize);
                 RunMenuStep("Menu buttons", MenuButtons.Initialize);
+                RunMenuStep("Settings tab", SettingsTab.PrepareInMainMenu);
                 RunMenuStep("Log window", LogWindow.Initialize);
                 RunMenuStep("Map selection", MapSelection.Initialize);
                 LogWindow.UpdatePlacement();
@@ -105,14 +106,9 @@ namespace Bonkipelago
             }
             if (sceneName != "MainMenu")
                 MainMenuIntro.Dismiss();
-            if (sceneName == "GeneratedMap")
+            if (sceneName == "GeneratedMap" || sceneName == "FinalBossMap")
             {
-                LogWindow.UpdatePlacement();
-                PauseMenuWindows.Prepare();
-                MainMenuOther.PlaceInRun();
-            }
-            if (sceneName == "FinalBossMap")
-            {
+                RunMenuStep("Pause settings tab", SettingsTab.PrepareInGame);
                 LogWindow.UpdatePlacement();
                 PauseMenuWindows.Prepare();
                 MainMenuOther.PlaceInRun();

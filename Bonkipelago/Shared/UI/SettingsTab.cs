@@ -96,6 +96,53 @@ namespace Bonkipelago.UI
             }
         }
 
+        public static void PrepareInMainMenu()
+        {
+            var menu = Cache.FindObject<MainMenu>(true);
+            if (menu != null) PrepareButton(menu.settings);
+        }
+
+        public static void PrepareInGame()
+        {
+            var pause = Cache.FindObject<PauseUi>(true);
+            if (pause != null) PrepareButton(pause.options);
+        }
+
+        private static MyButtonTabs PrepareButton(GameObject window)
+        {
+            if (window == null) return null;
+            var group = Cache.FindChild(window.transform, "WindowLayers/TabButtons/ButtonGroups");
+            var existing = Cache.FindChild(group, "B_Archipelago");
+            if (existing != null) return existing.GetComponent<MyButtonTabs>();
+
+            var effects = Cache.FindChild(group, "B_Effects");
+            if (effects == null) return null;
+            var button = UnityEngine.Object.Instantiate(effects.gameObject, group, false);
+            button.name = "B_Archipelago";
+            var tab = button.GetComponent<MyButtonTabs>();
+            tab.associatedContent = null;
+            Utils.SetTextAndDisableLocalization(tab.text.transform, "Archipelago");
+
+            var resize = button.GetComponent<ResizeOnLocalization>();
+            resize.enabled = false;
+            var host = group;
+            while (host.parent != null && !host.gameObject.activeInHierarchy)
+                host = host.parent;
+            try
+            {
+                button.transform.SetParent(host, false);
+                resize.DelayedRefresh();
+                resize.textSizer.Refresh();
+                resize.textSizer.Recalculate();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(button.GetComponent<RectTransform>());
+            }
+            finally
+            {
+                button.transform.SetParent(group, false);
+            }
+            return tab;
+        }
+
         public static void SetupBonkipelagoSettingsTab(GameObject w_settings)
         {
             if (w_settings == null) return;
@@ -108,15 +155,15 @@ namespace Bonkipelago.UI
             if (syncProgressButton != null)
                 syncProgressButton.enabled = false;
 
-            var tabButtonsParent = Utils.FindAndCheckIfObjectExists(w_settings, "WindowLayers/TabButtons/ButtonGroups");
+            var tab = PrepareButton(w_settings);
+            if (tab == null) return;
+            var group = tab.transform.parent;
+            foreach (var sizer in group.GetComponentsInChildren<TextSizer>())
+                sizer.Recalculate();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(group.GetComponent<RectTransform>());
+
+            if (tab.associatedContent != null) return;
             var contentParent = Utils.FindAndCheckIfObjectExists(w_settings, "WindowLayers/Content/Settings/SettingsMask");
-
-            var existingButton = Cache.FindChild(tabButtonsParent, "B_Archipelago");
-            var existingContent = Cache.FindChild(contentParent, "Archipelago");
-            if (existingButton != null && existingContent != null)
-                return;
-
-            var effectsButton = Utils.FindAndCheckIfObjectExists(tabButtonsParent, "B_Effects");
             var visuals = Utils.FindAndCheckIfObjectExists(contentParent, "Visuals");
 
             var apContent = UnityEngine.Object.Instantiate(visuals.gameObject, contentParent.transform);
@@ -126,24 +173,10 @@ namespace Bonkipelago.UI
             var sourceContent = Utils.FindAndCheckIfObjectExists(visuals, "Visual_Content");
             var targetContent = Utils.FindAndCheckIfObjectExists(apContent, "Visual_Content");
 
-            var apButton = UnityEngine.Object.Instantiate(effectsButton.gameObject, tabButtonsParent);
-            apButton.name = "B_Archipelago";
-
-            var resizeOnLoc = apButton.GetComponent<ResizeOnLocalization>();
-            if (resizeOnLoc != null) resizeOnLoc.enabled = false;
-
-            var buttonText = Cache.FindChild(apButton.transform, "Text (TMP)");
-            if (buttonText != null) Utils.SetTextAndDisableLocalization(buttonText, "Archipelago");
-
-            var myButtonTabs = apButton.GetComponent<MyButtonTabs>();
-            if (myButtonTabs != null)
-                myButtonTabs.associatedContent = apContent;
-            var resizeLocalization = tabButtonsParent.GetComponentInChildren<ResizeOnLocalization>();
+            tab.associatedContent = apContent;
 
             Utils.RunNextFrame(() =>
             {
-                Utils.RunLater(() => resizeLocalization.DelayedRefresh());
-
                 CreateSectionHeader(sourceContent, targetContent, "Archipelago");
 
                 CreateButton(w_settings, targetContent, name: "Update", label: "Check for updates!", onClick: Update.CheckForUpdatesManually);
