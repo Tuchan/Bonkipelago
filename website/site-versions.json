@@ -1,4 +1,5 @@
 {
+  "default": "0.7.1",
   "current": "0.7.2",
   "archives": [
     { "label": "0.7.1", "path": "0.7.1", "commit": "b50f83987f76fbbb81019e188508ec66843844fb" }

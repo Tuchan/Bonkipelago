@@ -5,9 +5,9 @@
 
   const response = await fetch(new URL('site-versions.json', root));
   if (!response.ok) return;
-  const { current, archives } = await response.json();
+  const versions = await response.json();
   const versionPath = location.pathname.slice(root.pathname.length).split('/')[0];
-  const active = archives.find(entry => entry.path === versionPath) ?? { label: current, path: '' };
+  const active = versions.find(entry => entry.path === versionPath) ?? versions.find(entry => !entry.path);
 
   const row = document.createElement('div');
   row.className = 'site-brand';
@@ -40,7 +40,7 @@
 
   const select = document.createElement('select');
   select.setAttribute('aria-label', 'Website version');
-  for (const entry of [{ label: current, path: '' }, ...archives]) {
+  for (const entry of versions) {
     select.add(new Option(`v.${entry.label}`, entry.path));
   }
   select.value = active.path;
