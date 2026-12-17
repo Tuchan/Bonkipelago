@@ -242,7 +242,7 @@ namespace Bonkipelago
         {
             Rewards.ChestOpened();
             ArchipelagoChestTakePatch.TakenWithoutEncounter = false;
-            ArchipelagoChestOpenButtonPatch.QuestCounted = false;
+            ArchipelagoChestOpenButtonPatch.OpenCounted = false;
             ArchipelagoChests.SkipArmed = false;
             ArchipelagoChests.PrepareOpening(__instance);
         }
@@ -481,11 +481,11 @@ namespace Bonkipelago
     [HarmonyPatch(typeof(ChestWindowUi), "OpenButton")]
     internal static class ArchipelagoChestOpenButtonPatch
     {
-        internal static bool QuestCounted { get; set; }
+        internal static bool OpenCounted { get; set; }
 
         public static bool Prefix(ChestWindowUi __instance, out bool __state)
         {
-            __state = (ArchipelagoChests.AllowVanillaOpen || !ArchipelagoChests.IsShowing()) && !QuestCounted
+            __state = (ArchipelagoChests.AllowVanillaOpen || !ArchipelagoChests.IsShowing()) && !OpenCounted
                 && __instance.b_open != null && __instance.b_open.gameObject.activeInHierarchy;
             ArchipelagoChests.PrepareOpenAttempt();
             if (!ArchipelagoChests.IsShowing() && !ArchipelagoChests.HasRollableItem())
@@ -502,8 +502,10 @@ namespace Bonkipelago
 
         public static void Postfix(bool __state)
         {
-            if (!__state || QuestCounted) return;
-            QuestCounted = true;
+            if (!__state || OpenCounted) return;
+            OpenCounted = true;
+            if (Rewards.IsFillerChest)
+                OpenChest.A_Open?.Invoke();
             if (!ArchipelagoChests.IsShowing())
                 InteractableObjectives.MarkArmedChest();
             InteractableObjectives.OnUsed("open_chest");

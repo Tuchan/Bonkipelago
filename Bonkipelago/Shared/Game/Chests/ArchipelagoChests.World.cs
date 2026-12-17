@@ -102,6 +102,7 @@ namespace Bonkipelago
             {
                 RecordingUse = false;
             }
+            InteractableChest.A_ChestOpened?.Invoke();
             RefreshTracker();
         }
 

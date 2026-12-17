@@ -32,7 +32,6 @@ namespace Bonkipelago
         static readonly List<EEncounter> Deferred = new();
         static bool _laterNoticeShown;
         static bool _openingFillerChest;
-        static bool _activeFillerChest;
         static string _activeFiller;
         static int _goldAmount = 200;
         static int _goldVariance;
@@ -47,6 +46,7 @@ namespace Bonkipelago
         static ChargeShrine _rewardShrine;
         static PauseUi _pause;
         internal static bool MapReady { get; set; }
+        internal static bool IsFillerChest { get; private set; }
 
         internal static void Configure(JToken slot)
         {
@@ -70,7 +70,7 @@ namespace Bonkipelago
         {
             MapReady = false;
             Deferred.Clear();
-            _activeFillerChest = false;
+            IsFillerChest = false;
             _activeFiller = null;
         }
 
@@ -80,7 +80,7 @@ namespace Bonkipelago
             Deferred.Clear();
             _laterNoticeShown = false;
             _openingFillerChest = false;
-            _activeFillerChest = false;
+            IsFillerChest = false;
             _activeFiller = null;
         }
 
@@ -209,7 +209,7 @@ namespace Bonkipelago
             }
             catch
             {
-                _activeFillerChest = false;
+                IsFillerChest = false;
                 _activeFiller = null;
                 throw;
             }
@@ -251,22 +251,22 @@ namespace Bonkipelago
 
         internal static void ChestOpened()
         {
-            _activeFillerChest = _openingFillerChest;
+            IsFillerChest = _openingFillerChest;
         }
 
         internal static void ChestClosed()
         {
-            _activeFillerChest = false;
+            IsFillerChest = false;
         }
 
         internal static void EmptyChest(EEncounter encounter)
         {
-            if (!_activeFillerChest)
+            if (!IsFillerChest)
             {
                 Defer(encounter);
                 return;
             }
-            _activeFillerChest = false;
+            IsFillerChest = false;
             _activeFiller = null;
             if (!_crowdFiller) ShowLaterNotice();
         }
