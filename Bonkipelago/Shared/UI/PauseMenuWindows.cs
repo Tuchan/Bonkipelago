@@ -525,6 +525,23 @@ namespace Bonkipelago.UI
         {
             return _quests != null && _quests.activeInHierarchy;
         }
+
+        [HarmonyPatch(typeof(UnlocksExtraInformation), nameof(UnlocksExtraInformation.SetCharacterInformation))]
+        private static class PauseCharacterPreviewPatch
+        {
+            public static void Finalizer(UnlocksExtraInformation __instance)
+            {
+                if (_unlocks == null || __instance == null || !__instance.transform.IsChildOf(_unlocks.transform))
+                    return;
+
+                var preview = __instance.dummyInventory;
+                if (preview == null)
+                    return;
+
+                preview.Cleanup();
+                __instance.dummyInventory = null;
+            }
+        }
     }
 
     [HarmonyPatch]
