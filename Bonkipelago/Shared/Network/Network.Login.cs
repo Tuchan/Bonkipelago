@@ -331,6 +331,7 @@ namespace Bonkipelago
             try
             {
                 totals = UnlockItemCatalog.ReadCounts(slotData);
+                Save.ConfigureSkins(totals);
             }
             catch (Exception error)
             {

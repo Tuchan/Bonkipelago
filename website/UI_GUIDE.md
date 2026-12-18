@@ -109,7 +109,7 @@ For editable game quantities, place the shared `rangeButton` beside the counter 
 
 **Enums:** `setting-enum` places the setting label on the left and the previous arrow, current option, next arrow and position dots on the right. Use for a finite list of named choices. Label hints belong on the left, not on the arrows. Keep arrows in the same place while cycling. At a setting container width of `36rem` or less, the current implementation stacks the label above a full-width control area; preserve the same choices and keyboard behavior.
 
-**Toggles:** `bonk-toggle` is a binary decision. Explain what on and off mean when it is not obvious. Use enums when the setting has several meaningful named modes. For quest Combine kills, on means sum the selected types; off means one selected type reaches the count.
+**On/off settings** in the main configuration use `setting-enum` with Off and On so the arrows match the game. Keep `bonk-toggle` for compact picker controls like Combine kills. Explain what on and off mean when it is not obvious. For quest Combine kills, on means sum the selected types and off means one selected type reaches the count.
 
 **Sliders:** use `setting-slider` when a bounded scale is useful to explore: percentages, share of a roster, and a short bounded choice such as Death Link Amnesty. Keep an editable value alongside the range for precision; clamp and snap to the declared min/max/step. Named discrete options belong in an enum; shop prices and amounts of shop checks belong in counters. The fact that a number is finite does not by itself justify a slider.
 

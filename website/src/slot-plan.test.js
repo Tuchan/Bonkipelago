@@ -203,6 +203,21 @@ test("insufficient location ranges block export at the player's upper limits", (
   assert.deepEqual(input.ranges, { chest_locations: [1, 12], shop_locations: [0, 1] });
 });
 
+test("skin pool only blocks forced skins when off and preserves the number of checks", () => {
+  const skin = `Skin - ${gameData.names.skins[gameData.skins.Fox[1]]}`;
+  const forced_items = { [skin]: 1 };
+  for (const randomize of [false, true]) {
+    const original = planSlot(settings({ forced_items }), randomize);
+    checkFit(original.summary);
+    const off = planSlot(settings({ skins_in_pool: "false" }), randomize);
+    checkFit(off.summary);
+    assert.deepEqual(off.summary.items, original.summary.items);
+    assert.deepEqual(off.summary.locations, original.summary.locations);
+    const conflict = planSlot(settings({ skins_in_pool: "false", forced_items }), randomize);
+    assert.match(conflict.summary.warnings.join(" "), /Skins in Item Pool/);
+  }
+});
+
 test("empty character selections and grants for disabled characters block export", () => {
   const roster = gameData.characters.slice(1);
   const skin = gameData.names.skins[gameData.skins.Fox[1]];

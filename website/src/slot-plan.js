@@ -121,9 +121,12 @@ export function planSlot(settings, randomize = false) {
   const forcedUpgrade = slot.forced_items["Shop - Archipelago Chest"] > 0;
   const openQuest = slot.quests.some(q => q.progression !== "exclude");
   const errors = [];
-  const disabled = disabledCharacterItems(roster);
+  const skinsInPool = slot.skins_in_pool !== "false" && slot.skins_in_pool !== false;
+  const disabled = disabledCharacterItems(roster, skinsInPool);
   for (const name of Object.keys(slot.forced_items)) {
-    if (disabled.has(name)) errors.push(`Remove ${name} from Forced Items or enable its character.`);
+    if (!disabled.has(name)) continue;
+    const setting = !skinsInPool && name.startsWith("Skin - ") ? "Skins in Item Pool" : "its character";
+    errors.push(`Remove ${name} from Forced Items or enable ${setting}.`);
   }
   if (slot.goal_characters === "specific" && !slot.goal_character_list.some(id => roster.includes(id))) {
     errors.push("Pick an enabled character for the specific character goal.");

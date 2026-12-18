@@ -31,7 +31,6 @@ from ..catalog.items import (
     SUCC_UNLOCK,
     TUMBLEWEED_UNLOCK,
     UNLOCK_FOG,
-    filler_item_names,
     item_table,
     rewardNames,
 )
@@ -56,6 +55,9 @@ def createItems(world) -> None:
     items: list[MegabonkItem] = []
     for name, data in item_table.items():
         if name in deferred or name in world.precollected:
+            continue
+        if name in world.replacedSkins:
+            items.append(world.create_item(REWARD_CHEST))
             continue
         if data["classification"] == ItemClassification.trap:
             continue
@@ -91,7 +93,7 @@ def createItems(world) -> None:
         items.append(world.create_item(name))
 
     locations = len(world.multiworld.get_unfilled_locations(world.player))
-    fillerNames = set(filler_item_names)
+    fillerNames = set(world.fillerNames)
     if len(items) > locations:
         overflow = len(items) - locations
         trimmed: list[MegabonkItem] = []

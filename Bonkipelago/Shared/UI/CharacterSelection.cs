@@ -236,6 +236,18 @@ namespace Bonkipelago.UI
             if (string.IsNullOrEmpty(SelectedCharacterInternalName))
                 return;
 
+            var skins = Cache.GetGameObject("UI/Tabs/Character/W_Character/W_Stats (1)/Content/Content/Skins (1)/Skins (1)");
+            if (skins != null)
+            {
+                for (int i = 0; i < skins.transform.childCount; i++)
+                {
+                    var child = skins.transform.GetChild(i).gameObject;
+                    var container = Cache.GetComponent<SkinContainer>(child);
+                    if (container?.skin != null)
+                        Cache.GetChild(child, "Locked")?.gameObject.SetActive(!Save.IsSkinUnlocked(container.skin.name));
+                }
+            }
+
             var descGo = Cache.GetGameObject("UI/Tabs/Character/W_Character/W_Stats (1)/Content/Content/T_Description");
             if (descGo == null)
                 return;
@@ -447,16 +459,6 @@ namespace Bonkipelago.UI
             confirmButton.SetActive(unlocked);
             CharacterSelection.SetHintButtonActive(!unlocked && !HintCache.HasHint(apItemName));
             CharacterSelection.SetFooterUnlockMessageActive(!unlocked && HintCache.HasHint(apItemName));
-
-            var skinsContainer = Cache.GetGameObject("UI/Tabs/Character/W_Character/W_Stats (1)/Content/Content/Skins (1)/Skins (1)");
-
-            for (int i = 0; i < skinsContainer.transform.childCount; i++)
-            {
-                var child = skinsContainer.transform.GetChild(i);
-                var skinContainer = Cache.GetComponent<SkinContainer>(child.gameObject);
-                bool unlockedSkin = Save.IsSkinUnlocked(skinContainer.skin.name);
-                Cache.GetChild(child.gameObject, "Locked")?.gameObject.SetActive(!unlockedSkin);
-            }
         }
     }
 

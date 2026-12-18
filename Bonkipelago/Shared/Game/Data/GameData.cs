@@ -159,7 +159,7 @@ namespace Bonkipelago
         public const string QuestIdPrefix = "bonkipelago_";
 
         public static long BaseId { get; private set; }
-        public static IReadOnlyList<string> DefaultSkinInternalNames { get; private set; }
+        public static IReadOnlyDictionary<string, string[]> Skins { get; private set; }
         public static IReadOnlyList<QuestDef> Quests { get; private set; }
         public static HashSet<string> ShadyColors { get; private set; }
         public static HashSet<string> MicrowaveTiers { get; private set; }
@@ -252,14 +252,7 @@ namespace Bonkipelago
 
             BaseId = json["base_id"].Value<long>();
             var characters = json["characters"].ToObject<List<string>>();
-            var skins = (JObject)json["skins"];
-            var defaultSkins = new List<string>();
-            foreach (var c in characters)
-            {
-                if (skins[c] is JArray skinArr && skinArr.Count > 0)
-                    defaultSkins.Add(skinArr[0].Value<string>());
-            }
-            DefaultSkinInternalNames = defaultSkins;
+            Skins = json["skins"].ToObject<Dictionary<string, string[]>>();
 
             var questDefs = new List<QuestDef>();
             if (json["quests"] is JArray questArr)

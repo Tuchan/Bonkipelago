@@ -342,10 +342,23 @@
       <trap-settings></trap-settings>
     </bonk-window>
     <bonk-window heading="FILLER">
-      <p>Choose rewards to add to the item pool. Select a reward to set its count. For gold and silver, choose a fixed
-        amount with variance, or a percentage of the current chest price. Gold uses the normal chest price; silver uses
-        the Archipelago chest price. Fixed silver is given immediately; chest-price rewards wait for a run.</p>
-      <filler-settings></filler-settings>
+      <div class="bonk-setting-stack">
+        <setting-enum id="skins-in-pool" label="Skins in Item Pool" option="skins_in_pool"
+          values="false|true" options="Off|On" initial-index="1"
+          hints="On adds skins for the characters you enabled. Off replaces skin rewards with free item chests."
+          prev-label="Previous skin pool setting" next-label="Next skin pool setting"></setting-enum>
+        <p id="skins-in-pool-on">
+          Collect each skin in the pool once to unlock the rest. If no skins fit, all skins start unlocked.
+        </p>
+        <p id="skins-in-pool-off" hidden>
+          All skins start unlocked. Skin rewards become free item chests in addition to those below.
+        </p>
+        <text-header text="Extra Rewards"></text-header>
+        <p>Select a reward to set how many to add. Gold and silver can use a fixed amount with variance or a
+          percentage of the chest price. Gold uses the normal chest price and silver uses the Archipelago chest price.
+          Fixed silver arrives immediately. Price-based rewards wait for a run.</p>
+        <filler-settings></filler-settings>
+      </div>
     </bonk-window>
     <bonk-window heading="DEATH LINK">
       <p>

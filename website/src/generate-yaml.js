@@ -262,7 +262,7 @@ function runStartYaml(slot) {
 
 function rewardYaml(slot) {
   const fillers = document.querySelector("filler-settings").selection(rolled).traps;
-  const lines = [];
+  const lines = [`  skins_in_pool: ${slot.skins_in_pool}`];
   for (const filler of fillers) {
     const key = `reward_${filler.id}`;
     lines.push(`  ${key}: ${slot[key]}`);

@@ -168,6 +168,7 @@ class MegabonkWorld(World):
             "succ_shrine",
             "traps_enabled",
             "traps",
+            "skins_in_pool",
             "reward_gold_amount",
             "reward_gold_variance",
             "reward_silver_amount",

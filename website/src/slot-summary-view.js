@@ -133,7 +133,7 @@ hintRow(
 );
 hintRow(
   "#slot-rest",
-  "Traps, extra skins and hats, and reward fillers. This number grows or shrinks so the slot has one item for every location.",
+  "Traps, hats, optional skins and filler rewards. This number grows or shrinks so the slot has one item for every location.",
 );
 
 for (const type of ["click", "input", "change", "bonk-change", "bonk-change-group", "count-change", "range-change", "quest-change", "settings-applied"]) {

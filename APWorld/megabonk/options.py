@@ -721,6 +721,10 @@ class ShopPriceVariance(Range):
     default = 15
 
 
+class SkinsInPool(DefaultOnToggle):
+    display_name = "Skins in Item Pool"
+
+
 class RewardCount(Range):
     range_start = 0
     range_end = 500
@@ -937,6 +941,7 @@ class MegabonkOptions(PerGameCommonOptions):
     chest_upgrade_steps: ChestUpgradeSteps
     chest_upgrade_chests: ChestUpgradeChests
     chest_upgrade_discount: ChestUpgradeDiscount
+    skins_in_pool: SkinsInPool
     reward_chest: RewardChest
     reward_moai: RewardMoai
     reward_shrine: RewardShrine
