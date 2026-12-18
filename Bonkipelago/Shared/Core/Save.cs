@@ -37,6 +37,7 @@ namespace Bonkipelago
         public List<string> unlockedMicrowaveTiers = new List<string>();
         public bool potsUnlocked;
         public List<string> unlockedPotTypes = new List<string>();
+        public bool tumbleweedsUnlocked;
         public bool chestsUnlocked;
         public bool cryptUnlocked;
         public List<string> unlockedChestKinds = new List<string>();
@@ -53,6 +54,8 @@ namespace Bonkipelago
     internal static class Save
     {
         public static SaveData Data { get; private set; }
+        private static readonly HashSet<string> MissingSkins = new();
+        private static readonly List<string> BonusSkins = new();
 
         static Save()
         {
@@ -62,8 +65,10 @@ namespace Bonkipelago
         public static void Reset()
         {
             Data = new SaveData();
-            foreach (var skin in GameData.DefaultSkinInternalNames)
-                Data.unlockedSkins.Add(skin);
+            MissingSkins.Clear();
+            BonusSkins.Clear();
+            foreach (var skins in GameData.Skins.Values)
+                Data.unlockedSkins.Add(skins[0]);
         }
 
         public static bool IsCharacterUnlocked(string characterName)
@@ -80,6 +85,24 @@ namespace Bonkipelago
             return true;
         }
 
+        public static void ConfigureSkins(IDictionary<string, int> totals)
+        {
+            foreach (var (character, skins) in GameData.Skins)
+            {
+                if (!CharacterRoster.Includes(character))
+                    continue;
+                foreach (var skin in skins.Skip(1))
+                {
+                    if (totals.ContainsKey(ItemNames.Skin(skin)))
+                        MissingSkins.Add(skin);
+                    else
+                        BonusSkins.Add(skin);
+                }
+            }
+            if (MissingSkins.Count == 0)
+                Data.unlockedSkins.AddRange(BonusSkins);
+        }
+
         public static bool IsSkinUnlocked(string skinName)
         {
             return !string.IsNullOrEmpty(skinName) && Data.unlockedSkins.Contains(skinName);
@@ -91,6 +114,8 @@ namespace Bonkipelago
                 return false;
 
             Data.unlockedSkins.Add(skinName);
+            if (MissingSkins.Remove(skinName) && MissingSkins.Count == 0)
+                Data.unlockedSkins.AddRange(BonusSkins);
             return true;
         }
 
@@ -350,6 +375,20 @@ namespace Bonkipelago
                 return false;
 
             Data.unlockedPotTypes.Add(type);
+            return true;
+        }
+
+        public static bool HasTumbleweeds()
+        {
+            return Data.tumbleweedsUnlocked;
+        }
+
+        public static bool UnlockTumbleweeds()
+        {
+            if (Data.tumbleweedsUnlocked)
+                return false;
+
+            Data.tumbleweedsUnlocked = true;
             return true;
         }
 

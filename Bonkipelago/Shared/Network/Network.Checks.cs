@@ -24,6 +24,18 @@ namespace Bonkipelago
             QueueCheck(locationId, LocationLabel(locationId));
         }
 
+        internal static void CompleteCharacterChecks(string character, IReadOnlyCollection<long> checks)
+        {
+            Log.Msg($"Finishing {character} with {checks.Count} remaining checks");
+            OfflineQueue.Hold(checks);
+            foreach (var id in checks)
+            {
+                SessionCache.RecordCheck(id);
+                _pendingChecks.Add(id);
+            }
+            MenuRefreshPending = true;
+        }
+
         static void QueueSavedChecks()
         {
             var queued = OfflineQueue.PeekChecks();

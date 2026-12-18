@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import gameData from "../../shared/game_data.json" with { type: "json" };
+import { canonicalItemName, isItemName } from "./item-names.js";
 import { countQuestChecks, questCheckParts, summarizeSlot } from "./slot-summary.js";
 
 function state(overrides = {}) {
@@ -39,6 +40,7 @@ test("quest checks follow the character count when a quest rolls fewer character
   assert.deepEqual(questCheckParts(quests, names), {
     total: 8,
     global: 1,
+    excluded: 0,
     character: [
       { characters: 4, quests: 1 },
       { characters: 3, quests: 1 },
@@ -94,6 +96,17 @@ test("map unlocks replace the progressive tier copies", () => {
   assert.equal(unlocks.items.total, progressive.items.total);
 });
 
+test("tumbleweed randomization adds one progression item", () => {
+  const name = "Unlock - Tumbleweeds";
+  const base = summarizeSlot(state());
+  const enabled = summarizeSlot(state({ interactables: { tumbleweeds: true } }));
+  const forced = summarizeSlot(state({ interactables: { tumbleweeds: true }, forced: { [name]: 1 } }));
+  assert.ok(isItemName(name));
+  assert.equal(enabled.items.progression, base.items.progression + 1);
+  assert.equal(enabled.items.filler, base.items.filler - 1);
+  assert.equal(forced.items.progression, base.items.progression);
+});
+
 test("a slot with no checks cannot hold the required items", () => {
   const summary = summarizeSlot(state({ chestLocations: 0 }));
   assert.equal(summary.locations.total, 0);
@@ -120,6 +133,29 @@ test("tomes move from useful to progression when the goal needs them", () => {
   const promoted = summarizeSlot(state({ questList: [{ kind: "tome_level" }] }));
   assert.equal(promoted.items.progression, base.items.progression + gameData.tomes.length);
   assert.equal(promoted.items.useful, base.items.useful - gameData.tomes.length);
-  const wins = summarizeSlot(state({ goal: { stageMode: "overall", stageWins: 1 } }));
-  assert.equal(wins.items.useful, base.items.useful - gameData.tomes.length);
+  for (const stageMode of ["overall", "total"]) {
+    const wins = summarizeSlot(state({ goal: { stageMode, stageWins: 1 } }));
+    assert.equal(wins.items.useful, base.items.useful - gameData.tomes.length);
+  }
+});
+
+test("the renamed slots and starting items are available for forced-item selection and counted once", () => {
+  for (const [legacy, current] of [
+    ["Starting Slot - Weapon", "Shop - Weapon Slot"],
+    ["Starting Slot - Tome", "Shop - Tome Slot"],
+    ...["Common", "Rare", "Epic", "Legendary"].map((rarity) => [`Starting Slot - ${rarity}`, `Starting Item - ${rarity}`]),
+  ]) {
+    assert.equal(canonicalItemName(legacy), current);
+    assert.equal(isItemName(legacy), false);
+    assert.equal(isItemName(current), true);
+  }
+  assert.equal(isItemName("Shop - Weapon Slots"), false);
+  assert.equal(isItemName("Shop - Tome Slots"), false);
+  const withItems = summarizeSlot(state({ runStart: { Common: 2 } }));
+  const forced = summarizeSlot(state({
+    runStart: { Common: 2 },
+    forced: { "Shop - Weapon Slot": 1, "Shop - Tome Slot": 1, "Starting Item - Common": 1 },
+  }));
+  assert.equal(forced.items.progression, withItems.items.progression - 2);
+  assert.equal(forced.items.useful, withItems.items.useful - 1);
 });

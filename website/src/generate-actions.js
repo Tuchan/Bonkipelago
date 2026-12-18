@@ -29,9 +29,13 @@ function blocked() {
 function bind() {
   document.querySelector("#download-yaml").addEventListener("click", () => {
     if (blocked()) return;
-    download("megabonk.yaml", buildYaml());
-    playSound("assets/Enter5.ogg");
-    setStatus("Downloaded megabonk.yaml.");
+    try {
+      download("megabonk.yaml", buildYaml());
+      playSound("assets/Enter5.ogg");
+      setStatus("Downloaded megabonk.yaml.");
+    } catch (error) {
+      setStatus(error.message);
+    }
   });
 
   if (!import.meta.env.DEV) return;

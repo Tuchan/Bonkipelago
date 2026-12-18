@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using Newtonsoft.Json;
 using UnityEngine;
@@ -27,6 +28,8 @@ namespace Bonkipelago
         public float LogOpacity { get; set; } = 0.66f;
         public bool StreamerModeEnabled { get; set; } = false;
         public bool ShowItemDescriptions { get; set; } = false;
+        public bool ShowSkinsInUnlocks { get; set; }
+        public bool ShowShopItemNames { get; set; } = true;
         public bool ItemPopupSoundEnabled { get; set; } = true;
         public PopupCorner ItemPopupCorner { get; set; } = PopupCorner.BottomRight;
         public float ItemPopupFade { get; set; } = 0.5f;
@@ -38,6 +41,7 @@ namespace Bonkipelago
         public string ServerPort { get; set; } = "";
         public string SlotName { get; set; } = "";
         public string ServerPassword { get; set; } = "";
+        public Dictionary<string, string> EquippedModHats { get; set; } = new();
         public LogWindowRect GameLogRect { get; set; }
         public LogWindowRect MenuLogRect { get; set; }
     }
@@ -49,6 +53,25 @@ namespace Bonkipelago
 
         private static BonkipelagoSettingsData _data = new BonkipelagoSettingsData();
         private static object _saveCoroutine;
+
+        internal static string GetEquippedModHat(string character) =>
+            _data.EquippedModHats?.GetValueOrDefault(character);
+
+        internal static void SetEquippedModHat(string character, string saveKey)
+        {
+            var hats = _data.EquippedModHats ??= new();
+            if (saveKey == null)
+            {
+                if (hats.Remove(character))
+                    Save();
+                return;
+            }
+
+            if (hats.GetValueOrDefault(character) == saveKey)
+                return;
+            hats[character] = saveKey;
+            Save();
+        }
 
         public static float LogOpacity
         {
@@ -96,6 +119,22 @@ namespace Bonkipelago
                 Save();
             else
                 ScheduleSave();
+        }
+
+        public static bool ShowSkinsInUnlocks => _data.ShowSkinsInUnlocks;
+
+        public static void SetShowSkinsInUnlocks(bool value)
+        {
+            _data.ShowSkinsInUnlocks = value;
+            Save();
+        }
+
+        public static bool ShowShopItemNames => _data.ShowShopItemNames;
+
+        public static void SetShowShopItemNames(bool value)
+        {
+            _data.ShowShopItemNames = value;
+            Save();
         }
 
         public static bool ItemPopupSoundEnabled

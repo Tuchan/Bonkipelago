@@ -1,3 +1,5 @@
+import { rangeButton } from "../range-picker.js";
+import { ranges } from "../random-ranges.js";
 import { LitElement, html } from "lit";
 import { buttonText } from "../button-text.js";
 import { isItemName, itemSuggestions } from "../item-names.js";
@@ -23,6 +25,7 @@ function splitLine(line) {
 export class ForcedItems extends LitElement {
   static properties = {
     _rows: { state: true },
+    disabledItems: { attribute: false },
     _draft: { state: true },
     _open: { state: true },
     _highlight: { state: true },
@@ -31,6 +34,7 @@ export class ForcedItems extends LitElement {
 
   constructor() {
     super();
+    this.disabledItems = new Set();
     this._rows = [];
     this._draft = "";
     this._open = false;
@@ -123,7 +127,7 @@ export class ForcedItems extends LitElement {
 
   _refreshSuggestions() {
     const query = splitLine(this._draft).name;
-    const matches = itemSuggestions(query);
+    const matches = itemSuggestions(query).filter(name => !this.disabledItems.has(name));
     if (query !== this._query) this._highlight = 0;
     this._query = query;
     this._matches = matches;
@@ -251,6 +255,7 @@ export class ForcedItems extends LitElement {
   }
 
   _remove(index) {
+    delete ranges[`forced.${this._rows[index].name}`];
     this._rows = this._rows.filter((_, i) => i !== index);
   }
 
@@ -307,6 +312,7 @@ export class ForcedItems extends LitElement {
           >
             ${buttonText("+")}
           </button>
+          ${rangeButton(this, `forced.${row.name}`, 1, MAX_COUNT, row.count, row.name)}
         </span>
         <button
           type="button"

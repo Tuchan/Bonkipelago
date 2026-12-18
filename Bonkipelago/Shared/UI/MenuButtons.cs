@@ -2,10 +2,13 @@
 using Il2Cpp;
 #endif
 using System;
+using System.Reflection;
 using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.Injection;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using HarmonyLib;
 
@@ -13,7 +16,36 @@ namespace Bonkipelago.UI
 {
     internal static class MenuButtons
     {
+        internal const string ConnectFirstMessage = "Connect to Archipelago server first!";
         private static Button _discordButton;
+
+        internal static void ConfigureHint(GameObject button, Transform priceLabel, string itemName, GameObject card = null)
+        {
+            var online = Network.RoomConnected;
+            var saved = OfflineQueue.Hints;
+            var points = online ? Network.session.RoomState.HintPoints : saved.Points;
+            var price = online ? RoomRules.HintCost : saved.Cost;
+            var color = online ? new Color(1f, 0.2f, 1f, 0.8f) : new Color(0.38f, 0.38f, 0.38f, 0.8f);
+            var label = points.HasValue ? $"{points}/{price} pts" : "Offline";
+            Utils.SetTextAndDisableLocalization(priceLabel, online ? label : $"<color=#BDBDBD>{label}</color>");
+            Utils.SetCustomButton(button, "Hint", "Hint", color, () =>
+            {
+                if (!online || !Network.RoomConnected)
+                {
+                    Utils.ShowPopup(ConnectFirstMessage, button.transform.position);
+                    return;
+                }
+                var cost = RoomRules.HintCost;
+                if (cost > 0 && Network.session.RoomState.HintPoints < cost)
+                {
+                    Utils.ShowPopup("Not enough points", button.transform.position);
+                    return;
+                }
+                Network.SendChat($"!hint {itemName}");
+                if (card != null && card.activeInHierarchy)
+                    Utils.SelectElement(card);
+            });
+        }
 
         public static void Initialize()
         {
@@ -96,7 +128,25 @@ namespace Bonkipelago.UI
 
         public static void CheckPlayButtonState()
         {
-            SetPlayButtonState(Network.currentLogin != null);
+            SetPlayButtonState(Network.RoomConnected);
+        }
+
+        public static void OnDisconnect()
+        {
+            if (SceneManager.GetActiveScene().name != "MainMenu") return;
+
+            var menu = Cache.FindObject<MainMenu>(true);
+            var tab = menu?.currentTab;
+            if (tab != null && (tab == menu.tabCharacters || tab == menu.tabMaps
+                || tab == menu.tabUnlocks || tab == menu.tabShop || tab == menu.quests))
+            {
+                Utils.DismissChoiceWindow();
+                menu.GoToMenu();
+                Utils.ShowDynamicWindow("Disconnected", "You were disconnected from Archipelago. Try connecting again.");
+                return;
+            }
+
+            SetPlayButtonState(false);
         }
 
         public static void SetPlayButtonState(bool enable)
@@ -127,7 +177,13 @@ namespace Bonkipelago.UI
             if (!enable)
             {
                 var tooltipObject = Cache.GetOrAddComponent<ToolTipObject>(playButton);
-                if (tooltipObject != null) tooltipObject.text = "Connect to Archipelago server first!";
+                if (tooltipObject != null) tooltipObject.text = ConnectFirstMessage;
+                Utils.RunNextFrame(() =>
+                {
+                    var arrows = SelectionArrow.Instance;
+                    if (playButton != null && playButton.activeInHierarchy && arrows != null && arrows.selectedRect == playButton.transform)
+                        arrows.Refresh();
+                });
             }
         }
 
@@ -158,6 +214,24 @@ namespace Bonkipelago.UI
         }
     }
 
+    [HarmonyPatch]
+    internal static class MainMenuConnectionPatch
+    {
+        static IEnumerable<MethodBase> TargetMethods()
+        {
+            yield return AccessTools.Method(typeof(MainMenu), nameof(MainMenu.GoToCharacterSelection));
+            yield return AccessTools.Method(typeof(MainMenu), nameof(MainMenu.GoToMapSelection));
+            yield return AccessTools.Method(typeof(MainMenu), nameof(MainMenu.GoToUnlocks));
+            yield return AccessTools.Method(typeof(MainMenu), nameof(MainMenu.GoToShop));
+            yield return AccessTools.Method(typeof(MainMenu), nameof(MainMenu.GoToQuests));
+        }
+
+        public static bool Prefix()
+        {
+            return Network.RoomConnected;
+        }
+    }
+
     [HarmonyPatch(typeof(MainMenu), "GoToMenu")]
     internal static class MainMenuGoToMenuPatch
     {
@@ -184,6 +258,17 @@ namespace Bonkipelago.UI
         public PlayButtonOverlayChecker() : base(ClassInjector.DerivedConstructorPointer<PlayButtonOverlayChecker>())
         {
             ClassInjector.DerivedConstructorBody(this);
+        }
+
+        private void LateUpdate()
+        {
+            var events = EventSystem.current;
+            var selected = events?.currentSelectedGameObject;
+            if (selected == null || selected.activeInHierarchy) return;
+
+            var play = transform.parent;
+            if (selected.transform.parent == play.parent)
+                events.SetSelectedGameObject(play.gameObject);
         }
 
         private void OnDisable()

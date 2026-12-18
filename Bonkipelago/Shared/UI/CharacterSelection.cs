@@ -28,6 +28,46 @@ namespace Bonkipelago.UI
 
         internal static GameObject SelectedCharacterGameObject { get; set; }
 
+        internal static void ApplyRoster(CharacterMenu menu)
+        {
+            var buttons = menu.characterButtons;
+            var grid = menu.characterGridParent;
+            if (buttons == null || grid == null)
+                return;
+
+            var visible = new List<MyButtonCharacter>();
+            for (int i = 0; i < grid.childCount; i++)
+            {
+                var button = grid.GetChild(i).GetComponent<MyButtonCharacter>();
+                if (button == null || button.characterData == null)
+                    continue;
+                var enabled = CharacterRoster.Includes(button.characterData.GetInternalName());
+                if (button.gameObject.activeSelf != enabled)
+                    button.gameObject.SetActive(enabled);
+                if (enabled)
+                    visible.Add(button);
+            }
+            if (visible.Count == 0)
+                return;
+
+            buttons.Clear();
+            foreach (var button in visible)
+                buttons.Add(button);
+            menu.SetupButtonNavigation();
+            if (menu.startBtn == null || !menu.startBtn.gameObject.activeSelf)
+                menu.startBtn = visible[0];
+            if (menu.savedBtn != null && !menu.savedBtn.gameObject.activeSelf)
+                menu.savedBtn = null;
+            if (menu.selectedButton != null && !menu.selectedButton.gameObject.activeSelf)
+            {
+                menu.selectedButton = null;
+                SelectedCharacterGameObject = null;
+                SelectedCharacterInternalName = "";
+            }
+            if (!CharacterRoster.Includes(CharacterMenu.selectedCharacter.ToString()))
+                CharacterMenu.selectedCharacter = visible[0].characterData.eCharacter;
+        }
+
         public static void Refresh()
         {
             if (Time.time - _lastSetupTime < 0.05f)
@@ -102,7 +142,7 @@ namespace Bonkipelago.UI
             for (int i = 0; i < characterSelection.transform.childCount; i++)
             {
                 var characterPrefab = characterSelection.transform.GetChild(i).gameObject;
-                if (characterPrefab.name == "UnlockContainer") continue; //skip the random leftover
+                if (!characterPrefab.activeSelf || characterPrefab.name == "UnlockContainer") continue; //skip the random leftover
 
                 var internalName = "";
                 var myButtonCharacter = Cache.GetComponent<MyButtonCharacter>(characterPrefab);
@@ -196,6 +236,18 @@ namespace Bonkipelago.UI
             if (string.IsNullOrEmpty(SelectedCharacterInternalName))
                 return;
 
+            var skins = Cache.GetGameObject("UI/Tabs/Character/W_Character/W_Stats (1)/Content/Content/Skins (1)/Skins (1)");
+            if (skins != null)
+            {
+                for (int i = 0; i < skins.transform.childCount; i++)
+                {
+                    var child = skins.transform.GetChild(i).gameObject;
+                    var container = Cache.GetComponent<SkinContainer>(child);
+                    if (container?.skin != null)
+                        Cache.GetChild(child, "Locked")?.gameObject.SetActive(!Save.IsSkinUnlocked(container.skin.name));
+                }
+            }
+
             var descGo = Cache.GetGameObject("UI/Tabs/Character/W_Character/W_Stats (1)/Content/Content/T_Description");
             if (descGo == null)
                 return;
@@ -239,7 +291,7 @@ namespace Bonkipelago.UI
                     continue;
 
                 var hatId = hatButtonScript.hatData.eHat.ToString();
-                var isUnlocked = Save.IsHatUnlocked(hatId);
+                var isUnlocked = ModHats.IsAlwaysUnlocked(hatButtonScript.hatData) || Save.IsHatUnlocked(hatId);
 
                 var uiButton = Cache.GetComponent<Button>(hatButton);
                 if (uiButton != null)
@@ -350,14 +402,36 @@ namespace Bonkipelago.UI
         }
     }
 
+    [HarmonyPatch(typeof(CharacterMenu), "TryInit")]
+    internal static class CharacterMenuInitPatch
+    {
+        public static void Postfix(CharacterMenu __instance)
+        {
+            CharacterSelection.ApplyRoster(__instance);
+        }
+    }
+
+    [HarmonyPatch(typeof(CharacterMenu), "OnEnable")]
+    internal static class CharacterMenuEnablePatch
+    {
+        public static void Prefix(CharacterMenu __instance)
+        {
+            CharacterSelection.ApplyRoster(__instance);
+        }
+    }
+
+    [HarmonyPatch(typeof(CharacterMenu), "OnConfirmCharacter")]
+    internal static class CharacterMenuConfirmPatch
+    {
+        public static bool Prefix(MyButtonCharacter __0)
+        {
+            return __0 != null && __0.characterData != null && CharacterRoster.Includes(__0.characterData.GetInternalName());
+        }
+    }
+
     [HarmonyPatch(typeof(MainMenu), "GoToCharacterSelection")]
     internal static class MainMenuGoToCharacterSelectionPatch
     {
-        public static bool Prefix()
-        {
-            if (Network.session == null) return false;
-            return true;
-        }
         public static void Postfix()
         {
             CharacterSelection.Refresh();
@@ -385,16 +459,6 @@ namespace Bonkipelago.UI
             confirmButton.SetActive(unlocked);
             CharacterSelection.SetHintButtonActive(!unlocked && !HintCache.HasHint(apItemName));
             CharacterSelection.SetFooterUnlockMessageActive(!unlocked && HintCache.HasHint(apItemName));
-
-            var skinsContainer = Cache.GetGameObject("UI/Tabs/Character/W_Character/W_Stats (1)/Content/Content/Skins (1)/Skins (1)");
-
-            for (int i = 0; i < skinsContainer.transform.childCount; i++)
-            {
-                var child = skinsContainer.transform.GetChild(i);
-                var skinContainer = Cache.GetComponent<SkinContainer>(child.gameObject);
-                bool unlockedSkin = Save.IsSkinUnlocked(skinContainer.skin.name);
-                Cache.GetChild(child.gameObject, "Locked")?.gameObject.SetActive(!unlockedSkin);
-            }
         }
     }
 
@@ -414,11 +478,16 @@ namespace Bonkipelago.UI
     }
 
     [HarmonyPatch(typeof(UnlockableBase), nameof(UnlockableBase.GetName))]
-    internal static class HeadpotNamePatch
+    internal static class HatDisplayNamePatch
     {
         public static bool Prefix(UnlockableBase __instance, ref string __result)
         {
             var hat = __instance?.TryCast<HatData>();
+            if (ModHats.TryGetDisplayName(hat, out var name))
+            {
+                __result = name;
+                return false;
+            }
             if (hat == null || hat.eHat.ToString() != "Pot")
                 return true;
             __result = "Head Pot";

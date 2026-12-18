@@ -106,7 +106,7 @@ namespace Bonkipelago.UI
             EnsureGrid(window, content);
         }
 
-        public static void Refresh(QuestsWindowNew window)
+        private static void Refresh(QuestsWindowNew window)
         {
             if (window == null || !window.gameObject.activeInHierarchy)
                 return;
@@ -126,7 +126,7 @@ namespace Bonkipelago.UI
             PatchRows(state);
             UpdateChestProgress(window, content);
             UpdateProgress(window, groups, grid);
-            ShowSelectedQuest(window, _perCharacter ? state.CharacterDefs : state.GlobalDefs);
+            ShowSelectedQuest(window, _perCharacter ? state.CharacterGroups : state.GlobalGroups);
             Utils.RunNextFrame(() => HideStockRows(window));
         }
 
@@ -276,7 +276,7 @@ namespace Bonkipelago.UI
             var source = Cache.FindChild(ui, "Tabs/Character/W_Character/WindowLayers/Content/ScrollRect/CharacterGrid");
             var existing = Cache.FindChild(content, "BonkipelagoCharacterGrid");
             int ready = source == null ? 0 : CountPortraits(source);
-            if (existing != null && ready > 0 && existing.childCount == ready)
+            if (existing != null && ready > 0 && existing.childCount == ready && MatchesRoster(existing))
             {
                 existing.SetAsFirstSibling();
                 existing.gameObject.SetActive(_perCharacter);
@@ -356,12 +356,24 @@ namespace Bonkipelago.UI
             return count;
         }
 
+        private static bool MatchesRoster(Transform grid)
+        {
+            for (int i = 0; i < grid.childCount; i++)
+            {
+                var button = grid.GetChild(i).GetChild(0).GetComponent<MyButtonCharacter>();
+                if (!CharacterRoster.Includes(button.characterData.GetInternalName()))
+                    return false;
+            }
+            return true;
+        }
+
         private static bool IsPortrait(Transform child)
         {
             var button = child.GetComponent<MyButtonCharacter>();
             return (child.name == "CharacterPrefabUI" || child.name == "CharacterPrefabUI(Clone)")
                 && button != null
-                && button.characterData != null;
+                && button.characterData != null
+                && CharacterRoster.Includes(button.characterData.GetInternalName());
         }
 
         private static (int columns, Vector2 spacing) FitCells(Transform content, float spacingX, float spacingY)
@@ -469,7 +481,7 @@ namespace Bonkipelago.UI
         {
             if (grid == null || grid.childCount == 0)
                 return;
-            if (string.IsNullOrEmpty(SelectedCharacter))
+            if (string.IsNullOrEmpty(SelectedCharacter) || !CharacterRoster.Includes(SelectedCharacter))
             {
                 var card = grid.GetChild(0).GetChild(0);
                 SelectedCharacter = card.GetComponent<MyButtonCharacter>().characterData.GetInternalName();
@@ -558,12 +570,24 @@ namespace Bonkipelago.UI
             bar.GetComponent<RawImage>().color = new Color(1f, 0f, 0f, 1f);
         }
 
+        internal static void Tick()
+        {
+            foreach (var state in _windows.Values)
+                state.Previews.Tick(state.Window != null && state.Window.isActiveAndEnabled);
+        }
+
+        internal static void Release(QuestsWindowNew window)
+        {
+            if (_windows.Remove(window.GetInstanceID(), out var state))
+                Reset(state);
+        }
+
         private static WindowQuests State(QuestsWindowNew window)
         {
             int id = window.GetInstanceID();
             if (_windows.TryGetValue(id, out var state))
                 return state;
-            state = new WindowQuests();
+            state = new WindowQuests { Window = window };
             _windows[id] = state;
             return state;
         }
@@ -579,7 +603,7 @@ namespace Bonkipelago.UI
                 EnsureCharacterRows(window, content, state);
 
             UpdateChestProgress(window, content);
-            SetListActive(state.CharacterRows, state.CharacterDefs.Count, _perCharacter);
+            SetListActive(state.CharacterRows, state.CharacterGroups.Count, _perCharacter);
             SetListActive(state.GlobalRows, state.GlobalRows.Count, !_perCharacter);
 
             if (!_perCharacter)
@@ -588,7 +612,7 @@ namespace Bonkipelago.UI
             if (scanButtons)
                 window.FindAllButtonsInWindow();
 
-            ShowSelectedQuest(window, _perCharacter ? state.CharacterDefs : state.GlobalDefs);
+            ShowSelectedQuest(window, _perCharacter ? state.CharacterGroups : state.GlobalGroups);
         }
 
         private static void UpdateChestProgress(QuestsWindowNew window, Transform content)
@@ -651,23 +675,19 @@ namespace Bonkipelago.UI
             if (state.Character == SelectedCharacter)
                 return;
 
-            CollectQuests(state.CharacterDefs, true, SelectedCharacter);
+            state.CharacterGroups.Clear();
+            state.CharacterGroups.AddRange(QuestGroup.Collect(GameData.Quests, SelectedCharacter));
             CacheQuestCheck(window);
-            var hints = HintCache.IndexLocationHints();
-            while (state.CharacterRows.Count < state.CharacterDefs.Count)
+            while (state.CharacterRows.Count < state.CharacterGroups.Count)
                 state.CharacterRows.Add(CreateQuestRow(window, content, CharacterRowName));
 
             for (int i = 0; i < state.CharacterRows.Count; i++)
             {
-                bool show = i < state.CharacterDefs.Count;
+                bool show = i < state.CharacterGroups.Count;
                 state.CharacterRows[i].gameObject.SetActive(show && _perCharacter);
                 if (!show)
                     continue;
-                var def = state.CharacterDefs[i];
-                BindQuestClick(state.CharacterRows[i], def);
-                var (shown, goal, completed) = Quests.GetProgress(def, SelectedCharacter);
-                FillQuestRow(state.CharacterRows[i], def, shown, goal, completed);
-                SetHintMarker(state.CharacterRows[i], def, completed, SelectedCharacter, hints);
+                BindGroup(state, state.CharacterRows[i], state.CharacterGroups[i], SelectedCharacter);
             }
 
             state.Character = SelectedCharacter;
@@ -679,10 +699,10 @@ namespace Bonkipelago.UI
                 return;
             if (!state.GlobalCollected)
             {
-                CollectQuests(state.GlobalDefs, false, null);
+                state.GlobalGroups.AddRange(QuestGroup.Collect(GameData.Quests, null));
                 state.GlobalCollected = true;
             }
-            if (state.GlobalBuilt >= state.GlobalDefs.Count || state.GlobalBuildQueued)
+            if (state.GlobalBuilt >= state.GlobalGroups.Count || state.GlobalBuildQueued)
                 return;
             state.GlobalBuildQueued = true;
             int generation = state.Generation;
@@ -695,7 +715,7 @@ namespace Bonkipelago.UI
             if (generation != state.Generation || window == null || !window.gameObject.activeInHierarchy)
                 return;
             var content = Cache.FindChild(window.transform, "WindowLayers/Content/ScrollRect/Content");
-            if (content == null || state.GlobalBuilt >= state.GlobalDefs.Count)
+            if (content == null || state.GlobalBuilt >= state.GlobalGroups.Count)
                 return;
 
             var layout = content.GetComponent<VerticalLayoutGroup>();
@@ -704,16 +724,11 @@ namespace Bonkipelago.UI
                 layout.enabled = false;
 
             CacheQuestCheck(window);
-            var hints = HintCache.IndexLocationHints();
-            int end = Mathf.Min(state.GlobalBuilt + GlobalBatch, state.GlobalDefs.Count);
+            int end = Mathf.Min(state.GlobalBuilt + GlobalBatch, state.GlobalGroups.Count);
             for (int i = state.GlobalBuilt; i < end; i++)
             {
                 var row = CreateQuestRow(window, content, GlobalRowName);
-                var def = state.GlobalDefs[i];
-                BindQuestClick(row, def);
-                var (shown, goal, completed) = Quests.GetProgress(def, null);
-                FillQuestRow(row, def, shown, goal, completed);
-                SetHintMarker(row, def, completed, null, hints);
+                BindGroup(state, row, state.GlobalGroups[i], null);
                 row.gameObject.SetActive(!_perCharacter);
                 state.GlobalRows.Add(row);
             }
@@ -727,7 +742,7 @@ namespace Bonkipelago.UI
                 window.FindAllButtonsInWindow();
             }
 
-            if (state.GlobalBuilt < state.GlobalDefs.Count)
+            if (state.GlobalBuilt < state.GlobalGroups.Count)
                 EnsureGlobalBuild(window, state);
         }
 
@@ -735,38 +750,54 @@ namespace Bonkipelago.UI
         {
             if (state.CharacterRows.Count == 0 && state.GlobalRows.Count == 0)
                 return;
-            var hints = HintCache.IndexLocationHints();
-            PatchList(state.CharacterRows, state.CharacterDefs, SelectedCharacter, hints);
-            PatchList(state.GlobalRows, state.GlobalDefs, null, hints);
+            PatchList(state, state.CharacterRows, state.CharacterGroups, SelectedCharacter);
+            PatchList(state, state.GlobalRows, state.GlobalGroups, null);
         }
 
-        private static void PatchList(List<Transform> rows, List<QuestDef> defs, string character, Dictionary<long, string> hints)
+        private static void PatchList(WindowQuests state, List<Transform> rows, List<QuestGroup> groups, string character)
         {
-            int count = rows.Count < defs.Count ? rows.Count : defs.Count;
+            int count = Math.Min(rows.Count, groups.Count);
             for (int i = 0; i < count; i++)
             {
                 if (rows[i] == null)
                     continue;
-                var def = defs[i];
+                var group = groups[i];
+                var previous = group.Current;
+                if (group.Count > 1)
+                    group.SelectNextIncomplete(character);
+                if (previous != group.Current)
+                {
+                    if (_selectedQuestId == previous.Id)
+                        _selectedQuestId = group.Current.Id;
+                    DisplayStep(state, rows[i], group, character);
+                    continue;
+                }
+                var def = group.Current;
                 var (shown, goal, completed) = Quests.GetProgress(def, character);
                 PatchQuestRow(rows[i], shown, goal, completed);
-                SetHintMarker(rows[i], def, completed, character, hints);
             }
         }
 
-        private static void CollectQuests(List<QuestDef> dest, bool character, string characterName)
+        private static void BindGroup(WindowQuests state, Transform row, QuestGroup group, string character)
         {
-            dest.Clear();
-            var quests = GameData.Quests;
-            for (int i = 0; i < quests.Count; i++)
+            var questButton = row.GetComponent<MyButtonQuest>();
+            questButton.SetInteractable(true);
+            QuestControls.BindPages(row, group, (direction, arrow) =>
             {
-                var def = quests[i];
-                if (string.IsNullOrEmpty(def.Id) || def.Character != character)
-                    continue;
-                if (character && !def.AssignedTo(characterName))
-                    continue;
-                dest.Add(def);
-            }
+                group.Move(direction);
+                DisplayStep(state, row, group, character);
+                SelectRow(questButton, arrow);
+            });
+            DisplayStep(state, row, group, character);
+        }
+
+        private static void DisplayStep(WindowQuests state, Transform row, QuestGroup group, string character)
+        {
+            var def = group.Current;
+            BindQuestClick(row, def);
+            QuestControls.UpdatePage(row, group);
+            var (shown, goal, completed) = Quests.GetProgress(def, character);
+            FillQuestRow(state, row, def, shown, goal, completed);
         }
 
         private static Transform CreateQuestRow(QuestsWindowNew window, Transform content, string name)
@@ -790,11 +821,12 @@ namespace Bonkipelago.UI
         private static void Reset(WindowQuests state)
         {
             state.Generation++;
+            state.Previews.Dispose();
             state.GlobalBuildQueued = false;
             DestroyRows(state.GlobalRows);
             DestroyRows(state.CharacterRows);
-            state.GlobalDefs.Clear();
-            state.CharacterDefs.Clear();
+            state.GlobalGroups.Clear();
+            state.CharacterGroups.Clear();
             state.GlobalBuilt = 0;
             state.GlobalCollected = false;
             state.Character = null;
@@ -825,7 +857,6 @@ namespace Bonkipelago.UI
             var questButton = row.GetComponent<MyButtonQuest>();
             int id = questButton.GetInstanceID();
             _rowQuests[id] = def;
-            questButton.SetInteractable(true);
             if (_boundRows.Contains(id))
                 return;
             _boundRows.Add(id);
@@ -836,7 +867,7 @@ namespace Bonkipelago.UI
             button.onClick.AddListener((UnityAction)(() => SelectRow(questButton)));
         }
 
-        internal static bool SelectRow(MyButtonQuest questButton)
+        internal static bool SelectRow(MyButtonQuest questButton, GameObject focus = null)
         {
             if (!_rowQuests.TryGetValue(questButton.GetInstanceID(), out var def))
                 return false;
@@ -845,7 +876,7 @@ namespace Bonkipelago.UI
             _selectedQuestId = def.Id;
             if (!already)
                 questButton.PlaySfx();
-            Utils.SelectElement(questButton.gameObject);
+            Utils.SelectElement(focus ?? questButton.gameObject);
             ShowQuest(questButton.GetComponentInParent<QuestsWindowNew>(), def);
             return true;
         }
@@ -871,7 +902,7 @@ namespace Bonkipelago.UI
                 UpdateChestProgress(window, content);
                 SetListActive(state.GlobalRows, state.GlobalRows.Count, false);
                 window.FindAllButtonsInWindow();
-                ShowSelectedQuest(window, state.CharacterDefs);
+                ShowSelectedQuest(window, state.CharacterGroups);
                 HideStockRows(content);
                 return;
             }
@@ -879,15 +910,15 @@ namespace Bonkipelago.UI
             ShowCharacter(window, characterName);
         }
 
-        private static void ShowSelectedQuest(QuestsWindowNew window, List<QuestDef> defs)
+        private static void ShowSelectedQuest(QuestsWindowNew window, List<QuestGroup> groups)
         {
             if (!string.IsNullOrEmpty(_selectedQuestId))
             {
-                for (int i = 0; i < defs.Count; i++)
+                for (int i = 0; i < groups.Count; i++)
                 {
-                    if (defs[i].Id != _selectedQuestId)
+                    if (groups[i].Current.Id != _selectedQuestId)
                         continue;
-                    ShowQuest(window, defs[i]);
+                    ShowQuest(window, groups[i].Current);
                     return;
                 }
             }
@@ -945,7 +976,7 @@ namespace Bonkipelago.UI
             SetFooterText(Cache.FindChild(footer, "Content/T_Description"), name, new Color(0.877f, 0.877f, 0.877f, 1f));
             SetFooterText(Cache.FindChild(footer, "Content/T_Reward"), detail, new Color(0.42f, 0.42f, 0.42f, 1f));
             SetFooterProgress(footer, done, total);
-            SetFooterIcon(footer, portrait.texture);
+            SetFooterIcon(window, footer, null, portrait.texture);
             Cache.FindChild(footer, "Checkmark (1)/RawImage").gameObject.SetActive(done >= total && total > 0);
         }
 
@@ -968,7 +999,7 @@ namespace Bonkipelago.UI
             SetFooterText(Cache.FindChild(footer, "Content/T_Description"), "", new Color(0.877f, 0.877f, 0.877f, 1f));
             SetFooterText(Cache.FindChild(footer, "Content/T_Reward"), "", new Color(0.42f, 0.42f, 0.42f, 1f));
             SetFooterProgress(footer, 0, 0);
-            SetFooterIcon(footer, null);
+            SetFooterIcon(window, footer, null);
             Cache.FindChild(footer, "Checkmark (1)/RawImage").gameObject.SetActive(false);
         }
 
@@ -1025,11 +1056,11 @@ namespace Bonkipelago.UI
             questId.color = new Color(0.42f, 0.42f, 0.42f, 1f);
 
             SetFooterProgress(footer, done, total);
-            SetFooterIcon(footer, QuestIcons.QuestIcon(def));
+            SetFooterIcon(window, footer, def);
             Cache.FindChild(footer, "Checkmark (1)/RawImage").gameObject.SetActive(completed);
         }
 
-        private static void SetFooterIcon(Transform footer, Texture texture)
+        private static void SetFooterIcon(QuestsWindowNew window, Transform footer, QuestDef def, Texture portrait = null)
         {
             var slot = Cache.FindChild(footer, "UnlockContainer (2)");
             Cache.FindChild(slot, "BackgroundLocked").gameObject.SetActive(true);
@@ -1038,51 +1069,7 @@ namespace Bonkipelago.UI
             icon.GetComponent<Mask>().enabled = false;
             icon.material = null;
             icon.color = Color.white;
-            icon.texture = texture;
-        }
-
-        private static void SetHintMarker(Transform row, QuestDef def, bool completed, string character, Dictionary<long, string> hints)
-        {
-            var reward = FindNamed(row, "Reward");
-            var marker = Cache.FindChild(reward, "I_Hint");
-            if (marker == null)
-            {
-                var source = Cache.FindChild(row, "ClaimOverlay/Alert (2)");
-                marker = UnityEngine.Object.Instantiate(source.gameObject, reward).transform;
-                marker.name = "I_Hint";
-                UnityEngine.Object.Destroy(marker.GetComponent<AlertIcon>());
-                var animate = marker.gameObject.AddComponent<AnimateUi>();
-                animate.rotationAmount = 4f;
-                animate.rotationSpeed = 3f;
-                animate.scaleAmount = 0.05f;
-                animate.scaleSpeed = 6f;
-                animate.animateScale = true;
-                animate.enabled = true;
-
-                var rect = marker.GetComponent<RectTransform>();
-                rect.anchorMin = new Vector2(0.5f, 0.5f);
-                rect.anchorMax = new Vector2(0.5f, 0.5f);
-                rect.pivot = new Vector2(0.5f, 0.5f);
-                rect.sizeDelta = new Vector2(32f, 32f);
-                rect.anchoredPosition = new Vector2(-36f, 14f);
-                rect.localScale = Vector3.one;
-
-                var image = marker.GetComponent<RawImage>();
-                image.raycastTarget = true;
-                var tip = marker.gameObject.AddComponent<ToolTipObject>();
-                tip.hoverTimeForShow = 0.15f;
-            }
-
-            string hint = null;
-            if (!completed && def.TryLocationId(character, out var locationId))
-                hints.TryGetValue(locationId, out hint);
-
-            marker.gameObject.SetActive(!string.IsNullOrEmpty(hint));
-            if (string.IsNullOrEmpty(hint))
-                return;
-
-            marker.SetAsLastSibling();
-            marker.GetComponent<ToolTipObject>().text = hint;
+            State(window).Previews.Bind(icon, def, portrait, selected: true);
         }
 
         private static void PrepareQuestRow(Transform row)
@@ -1111,11 +1098,11 @@ namespace Bonkipelago.UI
             _questCheckColor = icon.color;
         }
 
-        private static void FillQuestRow(Transform row, QuestDef def, int done, int total, bool completed)
+        private static void FillQuestRow(WindowQuests state, Transform row, QuestDef def, int done, int total, bool completed)
         {
             Utils.SetTextAndDisableLocalization(FindNamed(row, "Text (TMP)"), def.Description);
             var icon = Cache.FindChild(row, "Content/Icon").GetComponent<RawImage>();
-            icon.texture = QuestIcons.QuestIcon(def);
+            state.Previews.Bind(icon, def);
             icon.color = Color.white;
             var bar = FindNamed(row, "ProgressBar");
             var barRect = bar.GetComponent<RectTransform>();
@@ -1186,10 +1173,12 @@ namespace Bonkipelago.UI
 
         private sealed class WindowQuests
         {
+            public QuestsWindowNew Window;
+            public readonly QuestPreviews Previews = new();
             public readonly List<Transform> GlobalRows = new();
-            public readonly List<QuestDef> GlobalDefs = new();
+            public readonly List<QuestGroup> GlobalGroups = new();
             public readonly List<Transform> CharacterRows = new();
-            public readonly List<QuestDef> CharacterDefs = new();
+            public readonly List<QuestGroup> CharacterGroups = new();
             public int GlobalBuilt;
             public int Generation;
             public bool GlobalCollected;
@@ -1276,6 +1265,15 @@ namespace Bonkipelago.UI
         public static void Postfix(QuestsWindowNew __instance)
         {
             QuestTabs.Setup(__instance);
+        }
+    }
+
+    [HarmonyPatch(typeof(QuestsWindowNew), "OnDestroy")]
+    internal static class QuestsWindowDestroyPatch
+    {
+        public static void Prefix(QuestsWindowNew __instance)
+        {
+            QuestTabs.Release(__instance);
         }
     }
 

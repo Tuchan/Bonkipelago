@@ -1,0 +1,116 @@
+@font-face {
+  font-family: "Alsina Ultrajada";
+  src: url("./alsina-ultrajada.ttf") format("truetype");
+  font-display: swap;
+}
+
+header .site-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(.45rem, 2vw, .9rem);
+}
+
+header:has(> .site-brand):not(:has(> .site-nav a[href])) {
+  padding-bottom: 0;
+}
+
+header > .site-nav:not(:has(a[href])) {
+  display: none;
+}
+
+header .site-brand img {
+  flex: 0 1 360px;
+  min-width: 0;
+  margin: 0;
+}
+
+.site-version-selector {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: .2em;
+  color: #fff;
+  font: 2.45rem/1 "Alsina Ultrajada", Alagard, sans-serif;
+}
+
+.site-version-selector .site-version-label {
+  font: inherit;
+  paint-order: stroke fill;
+  -webkit-text-stroke: .23em #000;
+  display: flex;
+  align-items: center;
+  gap: .25em;
+}
+
+.site-version-label .site-version-number {
+  font: inherit;
+  clip-path: inset(-.15em -.2em .015em);
+}
+
+.site-version-number .site-version-prefix,
+.site-version-number .site-version-digits {
+  display: inline-block;
+  font: inherit;
+}
+
+.site-version-number .site-version-prefix {
+  background: linear-gradient(#000, #000) right .385em / calc(100% - .09em) .52em no-repeat;
+}
+
+.site-version-number .site-version-digits {
+  background: linear-gradient(#000, #000) left .175em / calc(100% - .09em) .72em no-repeat;
+}
+
+.site-version-number .site-version-dot {
+  font: inherit;
+  -webkit-text-stroke-width: 0;
+}
+
+@supports (-moz-appearance: none) {
+  .site-version-number .site-version-dot {
+    -webkit-text-stroke-width: .23em;
+  }
+}
+
+.site-version-label::after {
+  content: "";
+  width: .23em;
+  height: .23em;
+  border: solid currentColor;
+  border-width: 0 .055em .055em 0;
+  transform: translateY(-.1em) rotate(45deg);
+  filter: drop-shadow(0 0 .045em #000) drop-shadow(0 0 .055em #000);
+}
+
+.site-version-selector select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.site-version-selector:has(select:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  border-radius: .2em;
+}
+
+@media (max-width: 720px) {
+  header .site-brand {
+    flex-direction: column;
+    gap: .25rem;
+  }
+
+  header .site-brand img {
+    flex: none;
+  }
+
+  .site-version-selector {
+    font-size: clamp(1.225rem, calc(10.15vw - .315rem), 2.1875rem);
+  }
+}

@@ -61,7 +61,7 @@ def generate_case(index, scenario='solo', overrides=None):
         worlds.append(AutoWorldRegister.world_types['Celeste (Open World)'])
         settings.append({})
     if len(worlds)>1 and index%4 == 1:
-        settings[0] = settings[0] | dict(local_items=['Starting Slot - Weapon'], non_local_items=['Character - Ninja'])
+        settings[0] = settings[0] | dict(local_items=['Shop - Weapon Slot'], non_local_items=['Character - Ninja'])
     mw = setup_multiworld(worlds, seed=seed, options=settings)
     if len(worlds)>1:
         locality_rules(mw)

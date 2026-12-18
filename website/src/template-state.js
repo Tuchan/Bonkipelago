@@ -1,10 +1,12 @@
+import { loadRanges, ranges, validRanges } from "./random-ranges.js";
 import { mapGateValue, setMapGate } from "./map-settings.js";
 import { DEFAULT_FORMULA, MAX_PRICE } from "./chest-price.js";
 import { loadChestSilver, readChestSilver } from "./components/chest-silver.js";
 import { deathLinkDeaths } from "./death-link.js";
 import { characterWeaponMode } from "./weapon-settings.js";
-import { syncGoal } from "./goal-settings.js";
+import { syncCompletion, syncGoal } from "./goal-settings.js";
 import { sanitizePowerups } from "./components/powerup-settings.js";
+import { canonicalItemName, disabledCharacterItems } from "./item-names.js";
 import gameData from "../../shared/game_data.json";
 
 const CHARACTER_IDS = new Set(gameData.characters);
@@ -23,6 +25,10 @@ const KEYS = [
   "fogged_map",
   "fog_vision",
   "fog_steps",
+  "enabled_characters",
+  "character_completion",
+  "character_completion_quests",
+  "character_completion_chests",
   "starting_characters",
   "starting_character_count",
   "starting_items",
@@ -34,13 +40,25 @@ const KEYS = [
   "starting_item_legendary",
   "item_stack_caps",
   "run_start_items",
+  "run_start_item_timing",
   "run_start_common",
   "run_start_rare",
   "run_start_epic",
   "run_start_legendary",
+  "skins_in_pool",
   "reward_chest",
   "reward_moai",
   "reward_shrine",
+  "reward_gold",
+  "reward_silver",
+  "reward_gold_amount",
+  "reward_gold_variance",
+  "reward_silver_amount",
+  "reward_silver_variance",
+  "reward_gold_mode",
+  "reward_gold_percent",
+  "reward_silver_mode",
+  "reward_silver_percent",
   "randomize_character_weapons",
   "starting_weapon_slots",
   "max_weapon_slots",
@@ -76,6 +94,7 @@ const KEYS = [
   "shady_guys",
   "microwave",
   "pots",
+  "tumbleweed_unlock",
   "chests",
   "crypt_unlock",
   "chest_silver_prices",
@@ -148,15 +167,16 @@ function fogSteps(value) {
 }
 
 const TRACKS = ["off", "separate", "progress"];
-const STAGE_MODES = ["off", "overall", "per_tier"];
-const COUNT_MODES = ["off", "every_character", "per_character"];
+const STAGE_MODES = ["off", "total", "overall", "per_tier"];
+const COUNT_MODES = ["off", "each_character", "per_character", "random_group"];
 
 function stageMode(value) {
   return STAGE_MODES.includes(value) ? value : "overall";
 }
 
 function countMode(value) {
-  return COUNT_MODES.includes(value) ? value : "every_character";
+  if (value === "every_character") return "each_character";
+  return COUNT_MODES.includes(value) ? value : "each_character";
 }
 
 function legacyGoal(raw) {
@@ -254,8 +274,9 @@ function shopNamesMode(value) {
 }
 
 function flag(value, fallback) {
-  if (value === false || value === "false" || value === 0 || value === "0") return "false";
-  if (value === true || value === "true" || value === 1 || value === "1") return "true";
+  const text = value == null ? "" : String(value).trim().toLowerCase();
+  if (["off", "0", "false", "none", "null", "no", "disabled"].includes(text)) return "false";
+  if (["on", "1", "true", "yes", "enabled"].includes(text)) return "true";
   return fallback ? "true" : "false";
 }
 
@@ -298,18 +319,23 @@ export function sanitizeSettings(raw) {
     4,
   );
   return {
+    ranges: validRanges(raw.ranges),
     progression_balancing: balancing(raw.progression_balancing),
     accessibility: accessibilityMode(raw.accessibility),
     map_progression:
       raw.map_progression === "map_unlocks" ? "map_unlocks" : "progressive_tiers",
     map_gate: raw.map_gate === "both" ? "items_progress" : ["none", "items", "progress", "characters", "items_progress", "items_characters", "progress_characters", "all"].includes(raw.map_gate) ? raw.map_gate : "items",
-    map_desert_characters: countBetween(raw.map_desert_characters, 3, 0, 21),
-    map_graveyard_characters: countBetween(raw.map_graveyard_characters, 6, 0, 21),
+    map_desert_characters: countBetween(raw.map_desert_characters, 3, 0, CHARACTER_TOTAL),
+    map_graveyard_characters: countBetween(raw.map_graveyard_characters, 6, 0, CHARACTER_TOTAL),
     map_desert_progress: countBetween(raw.map_desert_progress, 20, 0, 100),
     map_graveyard_progress: countBetween(raw.map_graveyard_progress, 40, 0, 100),
     fogged_map: fogMode(raw.fogged_map),
     fog_vision: fogVision(raw.fog_vision),
     fog_steps: fogSteps(raw.fog_steps),
+    enabled_characters: raw.enabled_characters == null ? gameData.characters : characterList(raw.enabled_characters),
+    character_completion: ["quests", "chests", "both"].includes(raw.character_completion) ? raw.character_completion : "off",
+    character_completion_quests: countBetween(raw.character_completion_quests, 80, 1, 100),
+    character_completion_chests: countBetween(raw.character_completion_chests, 80, 1, 100),
     starting_characters:
       characters === "all" || Array.isArray(characters) ? characters : "all",
     starting_character_count: numberOr(raw.starting_character_count, 1),
@@ -325,13 +351,25 @@ export function sanitizeSettings(raw) {
     starting_item_legendary: slotCount(raw.starting_item_legendary),
     item_stack_caps: flag(raw.item_stack_caps, true),
     run_start_items: raw.run_start_items === true || raw.run_start_items === "true" ? "true" : "false",
+    run_start_item_timing: raw.run_start_item_timing === "once_per_run" || raw.run_start_item_timing === 1 ? "once_per_run" : "per_tier",
     run_start_common: slotCount(raw.run_start_common),
     run_start_rare: slotCount(raw.run_start_rare),
     run_start_epic: slotCount(raw.run_start_epic),
     run_start_legendary: slotCount(raw.run_start_legendary),
+    skins_in_pool: flag(raw.skins_in_pool, true),
     reward_chest: countBetween(raw.reward_chest, 0, 0, 500),
     reward_moai: countBetween(raw.reward_moai, 0, 0, 500),
     reward_shrine: countBetween(raw.reward_shrine, 0, 0, 500),
+    reward_gold: countBetween(raw.reward_gold, 0, 0, 500),
+    reward_silver: countBetween(raw.reward_silver, 0, 0, 500),
+    reward_gold_amount: countBetween(raw.reward_gold_amount, 200, 0, 99999),
+    reward_gold_variance: countBetween(raw.reward_gold_variance, 0, 0, 99999),
+    reward_silver_amount: countBetween(raw.reward_silver_amount, 20, 0, 99999),
+    reward_silver_variance: countBetween(raw.reward_silver_variance, 0, 0, 99999),
+    reward_gold_mode: raw.reward_gold_mode === "chest_price" || raw.reward_gold_mode === 1 || raw.reward_gold_mode === "1" ? "chest_price" : "fixed",
+    reward_gold_percent: countBetween(raw.reward_gold_percent, 100, 0, 1000),
+    reward_silver_mode: raw.reward_silver_mode === "chest_price" || raw.reward_silver_mode === 1 || raw.reward_silver_mode === "1" ? "chest_price" : "fixed",
+    reward_silver_percent: countBetween(raw.reward_silver_percent, 100, 0, 1000),
     randomize_character_weapons: characterWeaponMode(raw.randomize_character_weapons),
     starting_weapon_slots: weaponStart,
     max_weapon_slots: weaponMax,
@@ -354,9 +392,13 @@ export function sanitizeSettings(raw) {
     goal_desert_tier_2: countBetween(raw.goal_desert_tier_2, 0, 0, 999),
     goal_desert_tier_3: countBetween(raw.goal_desert_tier_3, 0, 0, 999),
     goal_graveyard_wins: countBetween(raw.goal_graveyard_wins, 0, 0, 999),
+    goal_win_size: countBetween(raw.goal_win_size, 5, 1, gameData.characters.length),
+    goal_win_target: countBetween(raw.goal_win_target, 1, 1, 999),
     goal_win_mode: countMode(raw.goal_win_mode),
     goal_character_wins: countBetween(raw.goal_character_wins, 0, 0, 999),
     goal_wins: characterCounts(raw.goal_wins),
+    goal_level_size: countBetween(raw.goal_level_size, 5, 1, gameData.characters.length),
+    goal_level_target: countBetween(raw.goal_level_target, 20, 1, 999),
     goal_level_mode: countMode(raw.goal_level_mode),
     goal_character_levels: countBetween(raw.goal_character_levels, 0, 0, 999),
     goal_levels: characterCounts(raw.goal_levels),
@@ -367,6 +409,7 @@ export function sanitizeSettings(raw) {
     shady_guys: choiceMode(raw.shady_guys, "rarities"),
     microwave: choiceMode(raw.microwave, "tiers"),
     pots: choiceMode(raw.pots, "types"),
+    tumbleweed_unlock: flag(raw.tumbleweed_unlock, true),
     chests: choiceMode(raw.chests, "types"),
     crypt_unlock: flag(raw.crypt_unlock, false),
     chest_silver_prices: silverPrices(raw.chest_silver_prices),
@@ -429,6 +472,7 @@ export function normalizeTemplate(data) {
 export function currentSettings() {
   const start = document.querySelector("starting-loadout").selection();
   const traps = document.querySelector("trap-settings").selection();
+  const fillers = document.querySelector("filler-settings").selection().traps;
   const map = document.querySelector('setting-enum[option="map_progression"]');
   const values = (map.getAttribute("values") || "")
     .split("|")
@@ -452,6 +496,7 @@ export function currentSettings() {
       const entry = {
         scope: quest.scope,
         kind: quest.kind,
+        ...(quest.ranges ? { ranges: quest.ranges } : {}),
         ...(quest.weapons?.length ? { weapons: quest.weapons } : {}),
         ...(quest.enemies?.length ? { enemies: quest.enemies } : {}),
         ...(quest.count_mode ? { count_mode: quest.count_mode } : {}),
@@ -505,6 +550,7 @@ export function currentSettings() {
   }
   const silver = readChestSilver();
   return {
+    ...(Object.keys(ranges).length ? { ranges: { ...ranges } } : {}),
     progression_balancing: balancing(
       document.querySelector('setting-slider[option="progression_balancing"]')._sliderValue,
     ),
@@ -513,8 +559,8 @@ export function currentSettings() {
     map_gate: mapGateValue(),
     map_desert_progress: counterCount("map_desert_progress", 20, 0, 100),
     map_graveyard_progress: counterCount("map_graveyard_progress", 40, 0, 100),
-    map_desert_characters: counterCount("map_desert_characters", 3, 0, 21),
-    map_graveyard_characters: counterCount("map_graveyard_characters", 6, 0, 21),
+    map_desert_characters: counterCount("map_desert_characters", 3, 0, CHARACTER_TOTAL),
+    map_graveyard_characters: counterCount("map_graveyard_characters", 6, 0, CHARACTER_TOTAL),
     fogged_map: enumValue("fogged_map"),
     shrine_randomization: shrineMode(enumValue("shrine_randomization")),
     moai_unlock: flag(enumValue("moai_unlock"), false),
@@ -522,6 +568,7 @@ export function currentSettings() {
     shady_guys: choiceMode(enumValue("shady_guys"), "rarities"),
     microwave: choiceMode(enumValue("microwave"), "tiers"),
     pots: choiceMode(enumValue("pots"), "types"),
+    tumbleweed_unlock: flag(enumValue("tumbleweed_unlock"), true),
     chests: choiceMode(enumValue("chests"), "types"),
     crypt_unlock: flag(enumValue("crypt_unlock"), false),
     chest_silver_prices: silver.prices,
@@ -546,6 +593,10 @@ export function currentSettings() {
     succ_shrine: flag(enumValue("succ_shrine"), false),
     fog_vision: fogVision(document.querySelector('run-start-count[option="fog_vision"]').value),
     fog_steps: fogSteps(document.querySelector('run-start-count[option="fog_steps"]').value),
+    enabled_characters: document.querySelector("character-pool").roster.map(({ id }) => id),
+    character_completion: enumValue("character_completion"),
+    character_completion_quests: percent(document.getElementById("completion-quests")._sliderValue),
+    character_completion_chests: percent(document.getElementById("completion-chests")._sliderValue),
     starting_characters: start.characters,
     starting_character_count: start.characterCount,
     starting_items: start.items,
@@ -557,13 +608,16 @@ export function currentSettings() {
     starting_item_legendary: start.rarityCounts.legendary,
     item_stack_caps: enumValue("item_stack_caps"),
     run_start_items: enumValue("run_start_items"),
+    run_start_item_timing: enumValue("run_start_item_timing"),
     run_start_common: slotValue("run_start_common"),
     run_start_rare: slotValue("run_start_rare"),
     run_start_epic: slotValue("run_start_epic"),
     run_start_legendary: slotValue("run_start_legendary"),
-    reward_chest: counterCount("reward_chest", 0, 0, 500),
-    reward_moai: counterCount("reward_moai", 0, 0, 500),
-    reward_shrine: counterCount("reward_shrine", 0, 0, 500),
+    skins_in_pool: enumValue("skins_in_pool"),
+    ...Object.fromEntries(fillers.flatMap((filler) => [
+      [`reward_${filler.id}`, filler.on ? filler.count : 0],
+      ...Object.entries(filler.fields).map(([field, value]) => [`reward_${filler.id}_${field}`, value]),
+    ])),
     randomize_character_weapons: enumValue("randomize_character_weapons"),
     starting_weapon_slots: weaponStart,
     max_weapon_slots: weaponMax,
@@ -593,9 +647,13 @@ export function currentSettings() {
     goal_desert_tier_2: countBetween(countValue("goal_desert_tier_2"), 0, 0, 999),
     goal_desert_tier_3: countBetween(countValue("goal_desert_tier_3"), 0, 0, 999),
     goal_graveyard_wins: countBetween(countValue("goal_graveyard_wins"), 0, 0, 999),
+    goal_win_size: countValue("goal_win_size"),
+    goal_win_target: countValue("goal_win_target"),
     goal_win_mode: enumValue("goal_win_mode"),
     goal_character_wins: countBetween(countValue("goal_character_wins"), 0, 0, 999),
     goal_wins: document.getElementById("goal-win-characters").selection(),
+    goal_level_size: countValue("goal_level_size"),
+    goal_level_target: countValue("goal_level_target"),
     goal_level_mode: enumValue("goal_level_mode"),
     goal_character_levels: countBetween(countValue("goal_character_levels"), 0, 0, 999),
     goal_levels: document.getElementById("goal-level-characters").selection(),
@@ -639,7 +697,7 @@ function forcedItems(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const next = {};
   for (const [name, count] of Object.entries(raw)) {
-    const item = String(name).trim();
+    const item = canonicalItemName(String(name).trim());
     const copies = Math.round(Number(count));
     if (!item || !Number.isFinite(copies) || copies < 1) continue;
     next[item] = Math.min(999, (next[item] || 0) + copies);
@@ -668,14 +726,60 @@ function enumValue(option) {
   return values[el._i] ?? values[0];
 }
 
+const preferredCounts = new Map();
+
+function syncForcedItems() {
+  const roster = document.querySelector("character-pool").roster.map(({ id }) => id);
+  const skins = enumValue("skins_in_pool") === "true";
+  document.querySelector("forced-items").disabledItems = disabledCharacterItems(roster, skins);
+}
+
+document.getElementById("skins-in-pool").addEventListener("bonk-change", event => {
+  document.getElementById("skins-in-pool-on").hidden = event.detail !== "true";
+  document.getElementById("skins-in-pool-off").hidden = event.detail === "true";
+  syncForcedItems();
+});
+
+function applyRoster(roster) {
+  for (const host of document.querySelectorAll("starting-loadout, goal-character-picks, goal-character-counts, quest-objectives")) {
+    host.roster = roster;
+  }
+  document.querySelector("chest-silver").characterCount = roster.length;
+  syncForcedItems();
+  for (const key of ["goal_character_amount", "goal_win_size", "goal_level_size", "map_desert_characters", "map_graveyard_characters"]) {
+    const control = document.querySelector(`[option="${key}"]`);
+    const previous = preferredCounts.get(key);
+    const preferred = previous && control.value === previous.capped ? previous.value : control.value;
+    control.max = Math.max(1, roster.length);
+    control.setValue(preferred);
+    preferredCounts.set(key, { value: preferred, capped: control.value });
+  }
+}
+
+document.addEventListener("roster-change", event => {
+  applyRoster(event.detail);
+  syncGoal();
+});
+
 export function applySettings(settings) {
   const next = sanitizeSettings(settings);
+  loadRanges(next.ranges);
+  for (const host of document.querySelectorAll("run-start-count, setting-slider")) host.requestUpdate();
+  const pool = document.querySelector("character-pool");
+  pool.load(next.enabled_characters);
+  applyRoster(pool.roster);
+  preferredCounts.clear();
   document.querySelector("starting-loadout").load(next);
   document.getElementById("goal-win-characters").load(next.goal_wins);
   document.getElementById("goal-level-characters").load(next.goal_levels);
   document.getElementById("goal-character-picks").load(next.goal_character_list);
   document.querySelector("powerup-settings").load(next.powerups);
   document.querySelector("trap-settings").load(next.traps);
+  document.querySelector("filler-settings").load(["chest", "moai", "shrine", "gold", "silver"].map((id) => ({
+    id, count: next[`reward_${id}`], enabled: next[`reward_${id}`] > 0,
+    amount: next[`reward_${id}_amount`], variance: next[`reward_${id}_variance`],
+    mode: next[`reward_${id}_mode`], percent: next[`reward_${id}_percent`],
+  })));
   for (const el of document.querySelectorAll("quest-objectives")) {
     el.load(next.quests);
   }
@@ -691,7 +795,12 @@ export function applySettings(settings) {
   document.querySelector('setting-slider[option="death_link_deaths"]').setValue(
     next.death_link_deaths > 0 ? next.death_link_deaths : 1,
   );
-  for (const key of ["goal_checks", "goal_items", "goal_progress", "goal_character_percent", "goal_character_amount", "progression_balancing", "map_desert_progress", "map_graveyard_progress", "map_desert_characters", "map_graveyard_characters"]) {
+  for (const key of [
+    "character_completion_quests", "character_completion_chests",
+    "goal_checks", "goal_items", "goal_progress", "goal_character_percent", "goal_character_amount",
+    "progression_balancing", "map_desert_progress", "map_graveyard_progress",
+    "map_desert_characters", "map_graveyard_characters",
+  ]) {
     document.querySelector(`setting-slider[option="${key}"]`).setValue(next[key]);
   }
   for (const key of [
@@ -699,15 +808,16 @@ export function applySettings(settings) {
     "run_start_rare",
     "run_start_epic",
     "run_start_legendary",
-    "reward_chest",
-    "reward_moai",
-    "reward_shrine",
     "fog_vision",
     "fog_steps",
     "starting_weapon_slots",
     "max_weapon_slots",
     "starting_tome_slots",
     "max_tome_slots",
+    "goal_win_size",
+    "goal_win_target",
+    "goal_level_size",
+    "goal_level_target",
     "goal_stage_wins",
     "goal_forest_tier_1",
     "goal_forest_tier_2",
@@ -735,6 +845,7 @@ export function applySettings(settings) {
     document.querySelector(`run-start-count[option="${key}"]`).setValue(next[key]);
   }
   document.querySelector('text-box[option="death_link_message"]').value = next.death_link_message;
+  syncCompletion();
   syncGoal();
   document.dispatchEvent(new CustomEvent("settings-applied"));
 }

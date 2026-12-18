@@ -96,6 +96,53 @@ namespace Bonkipelago.UI
             }
         }
 
+        public static void PrepareInMainMenu()
+        {
+            var menu = Cache.FindObject<MainMenu>(true);
+            if (menu != null) PrepareButton(menu.settings);
+        }
+
+        public static void PrepareInGame()
+        {
+            var pause = Cache.FindObject<PauseUi>(true);
+            if (pause != null) PrepareButton(pause.options);
+        }
+
+        private static MyButtonTabs PrepareButton(GameObject window)
+        {
+            if (window == null) return null;
+            var group = Cache.FindChild(window.transform, "WindowLayers/TabButtons/ButtonGroups");
+            var existing = Cache.FindChild(group, "B_Archipelago");
+            if (existing != null) return existing.GetComponent<MyButtonTabs>();
+
+            var effects = Cache.FindChild(group, "B_Effects");
+            if (effects == null) return null;
+            var button = UnityEngine.Object.Instantiate(effects.gameObject, group, false);
+            button.name = "B_Archipelago";
+            var tab = button.GetComponent<MyButtonTabs>();
+            tab.associatedContent = null;
+            Utils.SetTextAndDisableLocalization(tab.text.transform, "Archipelago");
+
+            var resize = button.GetComponent<ResizeOnLocalization>();
+            resize.enabled = false;
+            var host = group;
+            while (host.parent != null && !host.gameObject.activeInHierarchy)
+                host = host.parent;
+            try
+            {
+                button.transform.SetParent(host, false);
+                resize.DelayedRefresh();
+                resize.textSizer.Refresh();
+                resize.textSizer.Recalculate();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(button.GetComponent<RectTransform>());
+            }
+            finally
+            {
+                button.transform.SetParent(group, false);
+            }
+            return tab;
+        }
+
         public static void SetupBonkipelagoSettingsTab(GameObject w_settings)
         {
             if (w_settings == null) return;
@@ -108,16 +155,15 @@ namespace Bonkipelago.UI
             if (syncProgressButton != null)
                 syncProgressButton.enabled = false;
 
-            // Archipelago setup
-            var tabButtonsParent = Utils.FindAndCheckIfObjectExists(w_settings, "WindowLayers/TabButtons/ButtonGroups");
+            var tab = PrepareButton(w_settings);
+            if (tab == null) return;
+            var group = tab.transform.parent;
+            foreach (var sizer in group.GetComponentsInChildren<TextSizer>())
+                sizer.Recalculate();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(group.GetComponent<RectTransform>());
+
+            if (tab.associatedContent != null) return;
             var contentParent = Utils.FindAndCheckIfObjectExists(w_settings, "WindowLayers/Content/Settings/SettingsMask");
-
-            var existingButton = Cache.FindChild(tabButtonsParent, "B_Archipelago");
-            var existingContent = Cache.FindChild(contentParent, "Archipelago");
-            if (existingButton != null && existingContent != null)
-                return;
-
-            var effectsButton = Utils.FindAndCheckIfObjectExists(tabButtonsParent, "B_Effects");
             var visuals = Utils.FindAndCheckIfObjectExists(contentParent, "Visuals");
 
             var apContent = UnityEngine.Object.Instantiate(visuals.gameObject, contentParent.transform);
@@ -127,24 +173,10 @@ namespace Bonkipelago.UI
             var sourceContent = Utils.FindAndCheckIfObjectExists(visuals, "Visual_Content");
             var targetContent = Utils.FindAndCheckIfObjectExists(apContent, "Visual_Content");
 
-            var apButton = UnityEngine.Object.Instantiate(effectsButton.gameObject, tabButtonsParent);
-            apButton.name = "B_Archipelago";
-
-            var resizeOnLoc = apButton.GetComponent<ResizeOnLocalization>();
-            if (resizeOnLoc != null) resizeOnLoc.enabled = false;
-
-            var buttonText = Cache.FindChild(apButton.transform, "Text (TMP)");
-            if (buttonText != null) Utils.SetTextAndDisableLocalization(buttonText, "Archipelago");
-
-            var myButtonTabs = apButton.GetComponent<MyButtonTabs>();
-            if (myButtonTabs != null)
-                myButtonTabs.associatedContent = apContent;
-            var resizeLocalization = tabButtonsParent.GetComponentInChildren<ResizeOnLocalization>();
+            tab.associatedContent = apContent;
 
             Utils.RunNextFrame(() =>
             {
-                Utils.RunLater(() => resizeLocalization.DelayedRefresh());
-
                 CreateSectionHeader(sourceContent, targetContent, "Archipelago");
 
                 CreateButton(w_settings, targetContent, name: "Update", label: "Check for updates!", onClick: Update.CheckForUpdatesManually);
@@ -229,6 +261,49 @@ namespace Bonkipelago.UI
                 CreateEnum(
                     w_settings,
                     targetContent,
+                    label: "Item Descriptions",
+                    tooltip: "Off replaces an unlock's description with who found it. On keeps the description and adds that line underneath.",
+                    options: new string[] { "Off", "On" },
+                    initialIndex: BonkipelagoSettings.ShowItemDescriptions ? 1 : 0,
+                    onValueChanged: v =>
+                    {
+                        BonkipelagoSettings.SetShowItemDescriptions(v == 1, true);
+                        UnlocksTab.RefreshFooter();
+                    });
+
+                CreateEnum(
+                    w_settings,
+                    targetContent,
+                    label: "Shop Item Names",
+                    tooltip: "Shows known item names under shop check icons.",
+                    options: new string[] { "Off", "On" },
+                    initialIndex: BonkipelagoSettings.ShowShopItemNames ? 1 : 0,
+                    onValueChanged: v =>
+                    {
+                        BonkipelagoSettings.SetShowShopItemNames(v == 1);
+                        ShopTab.RefreshOpen();
+                    });
+
+                CreateSectionHeader(sourceContent, targetContent, "Unlocks");
+
+                CreateEnum(
+                    w_settings,
+                    targetContent,
+                    label: "Show Skins in Unlocks",
+                    tooltip: "Show skin status and request skin hints in the Unlocks menu. Off by default to save space.",
+                    options: new string[] { "Off", "On" },
+                    initialIndex: BonkipelagoSettings.ShowSkinsInUnlocks ? 1 : 0,
+                    onValueChanged: v =>
+                    {
+                        BonkipelagoSettings.SetShowSkinsInUnlocks(v == 1);
+                        UnlocksTab.RefreshItems();
+                    });
+
+                CreateSectionHeader(sourceContent, targetContent, "Streamer");
+
+                CreateEnum(
+                    w_settings,
+                    targetContent,
                     label: "Streamer Mode",
                     tooltip: "Turns off sensitive data such as server ip, port and slot name.",
                     options: new string[] { "Off", "On" },
@@ -239,18 +314,14 @@ namespace Bonkipelago.UI
                         ArchipelagoWindow.RefreshStreamerFieldPrivacy();
                     });
 
-                CreateEnum(
-                    w_settings,
-                    targetContent,
-                    label: "Item Descriptions",
-                    tooltip: "Off replaces an unlock's description with who found it. On keeps the description and adds that line underneath.",
-                    options: new string[] { "Off", "On" },
-                    initialIndex: BonkipelagoSettings.ShowItemDescriptions ? 1 : 0,
-                    onValueChanged: v =>
-                    {
-                        BonkipelagoSettings.SetShowItemDescriptions(v == 1, true);
-                        UnlocksTab.RefreshFooter();
-                    });
+                var crowdControl = CreateEnum(w_settings, targetContent, "Crowd Control",
+                    "Let Twitch viewers vote on rewards and traps. Request host approval in Crowd Control Configuration.",
+                    new[] { "Off", "On" }, TwitchAuth.Current.Enabled ? 1 : 0,
+                    value => TwitchAuth.SetEnabled(value == 1), RoomRules.CanUseCrowdControl,
+                    () => TwitchAuth.Current.Enabled ? 1 : 0);
+                CrowdControlWindow.TrackToggle(crowdControl);
+
+                CreateButton(w_settings, targetContent, "CrowdControl", "Crowd Control Configuration", () => CrowdControlWindow.Open(w_settings));
 
                 CreateSectionHeader(sourceContent, targetContent, "Other");
 
@@ -271,6 +342,8 @@ namespace Bonkipelago.UI
                     options: new string[] { "Block", "Allow" },
                     initialIndex: BonkipelagoSettings.AllowSteamAchievements ? 1 : 0,
                     onValueChanged: v => BonkipelagoSettings.SetAllowSteamAchievements(v == 1, true));
+
+                CreateButton(w_settings, targetContent, name: "ExportLogs", label: "Export Logs", onClick: LogExport.Start);
             });
         }
 
@@ -308,7 +381,7 @@ namespace Bonkipelago.UI
             return header;
         }
 
-        private static GameObject CreateFloatSliderWithInput(
+        internal static GameObject CreateFloatSliderWithInput(
             GameObject w_settings,
             Transform parent,
             string label,
@@ -468,14 +541,16 @@ namespace Bonkipelago.UI
             }
         }
 
-        private static GameObject CreateEnum(
+        internal static GameObject CreateEnum(
             GameObject w_settings,
             Transform parent,
             string label,
             string tooltip,
             string[] options,
             int initialIndex,
-            Action<int> onValueChanged)
+            Action<int> onValueChanged,
+            Func<bool> canChange = null,
+            Func<int> currentValue = null)
         {
             if (options == null || options.Length == 0) return null;
 
@@ -538,6 +613,8 @@ namespace Bonkipelago.UI
                 buttonComponent.onClick.AddListener(new Action(() =>
                 {
                     // Cache.GetComponent<MyButtonSetting>(root).PlaySfx();
+                    if (canChange != null && !canChange()) return;
+                    if (currentValue != null) currentIdx = Mathf.Clamp(currentValue(), 0, options.Length - 1);
                     currentIdx = (currentIdx + delta + options.Length) % options.Length;
                     RefreshStatus();
                     onValueChanged?.Invoke(currentIdx);
@@ -557,7 +634,7 @@ namespace Bonkipelago.UI
             tip.hoverTimeForShow = 0.25f;
         }
 
-        private static void AddHitboxToolTip(GameObject content, string tooltip)
+        internal static void AddHitboxToolTip(GameObject content, string tooltip)
         {
             GameObject hitbox = null;
             for (var i = 0; i < content.transform.childCount; i++)

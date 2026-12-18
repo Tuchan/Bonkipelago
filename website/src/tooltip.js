@@ -39,7 +39,7 @@ function place() {
   const half = node.offsetWidth / 2;
   const margin = 12;
   const clamped = Math.min(
-    window.innerWidth - margin - half,
+    (document.documentElement.clientWidth || window.innerWidth) - margin - half,
     Math.max(margin + half, x),
   );
   node.style.left = `${clamped + window.scrollX}px`;
@@ -71,37 +71,58 @@ function startHide() {
   }, ANIM_MS);
 }
 
-function show(el, text, clientX, clientY, below) {
+function pin(node, el, image, scalable) {
+  const label = el.getBoundingClientRect();
+  const row = image && el.closest(".bonk-setting-row");
+  const rect = row ? row.getBoundingClientRect() : label;
+  const gap = 10;
+  const above = rect.top - gap - 8;
+  const below = window.innerHeight - rect.bottom - gap - 8;
+  const useBelow = above < node.offsetHeight && below > above;
+  node.classList.toggle("is-below", useBelow);
+  const stacked = rect.height > label.height;
+  x = row && !stacked ? rect.left + node.offsetWidth / 2 : label.left + label.width / 2;
+  y = useBelow ? rect.bottom + gap : rect.top - gap;
+  if (image) {
+    const available = Math.max(above, below) - node.offsetHeight + image.offsetHeight;
+    if (available < 64 || (!scalable && available < image.offsetHeight)) image.remove();
+    else if (available < image.offsetHeight) image.style.width = `${100 * available / image.offsetHeight}%`;
+  }
+}
+
+function makeIllustration({ src, alt, second, layout, ratio }) {
+  const frame = document.createElement("div");
+  frame.className = "hint-illustration";
+  frame.setAttribute("role", "img");
+  frame.setAttribute("aria-label", alt);
+  if (second) frame.setAttribute("data-layout", layout || "pair");
+  if (ratio) frame.style.aspectRatio = ratio;
+  for (const url of second ? [src, second] : [src]) {
+    const image = document.createElement("img");
+    image.alt = "";
+    image.addEventListener("error", () => frame.remove(), { once: true });
+    image.src = url;
+    frame.appendChild(image);
+  }
+  return frame;
+}
+
+function show(el, text, illustration, pinned) {
   currentEl = el;
-  x = clientX;
-  y = clientY;
   clearTimeout(showTimer);
   clearTimeout(hideTimer);
   const node = ensure();
   reveal(node);
+  node.classList.remove("is-in", "is-out", "is-below");
+  node.classList.toggle("is-illustrated", Boolean(illustration));
   node.textContent = text;
-  node.classList.remove("is-out");
-  node.classList.toggle("is-below", Boolean(below));
+  const custom = typeof illustration === "function";
+  const image = custom ? illustration() : illustration && makeIllustration(illustration);
+  if (image) node.prepend(image);
+  if (pinned || illustration) pin(node, el, image, !custom);
   place();
   node.classList.add("is-in");
   shown = true;
-}
-
-function showPinned(el, text) {
-  const node = ensure();
-  reveal(node);
-  node.classList.remove("is-in", "is-out", "is-below");
-  node.textContent = text;
-  const rect = el.getBoundingClientRect();
-  const gap = 10;
-  const below = rect.top < node.offsetHeight + gap + 8;
-  show(
-    el,
-    text,
-    rect.left + rect.width / 2,
-    below ? rect.bottom + gap : rect.top - gap,
-    below,
-  );
 }
 
 document.addEventListener("click", (event) => {
@@ -110,9 +131,18 @@ document.addEventListener("click", (event) => {
   startHide();
 });
 
-export function attachTooltip(el, getText) {
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && currentEl) startHide();
+});
+
+window.addEventListener("resize", () => {
+  if (shown && root.classList.contains("is-illustrated")) startHide();
+});
+
+export function attachTooltip(el, getText, illustration) {
   if (getText()) {
     el.classList.add("has-hint");
+    if (illustration?.alt) el.setAttribute("aria-description", `${illustration.alt} ${getText()}`.trim());
     // The badge only advertises help; the existing label remains the hit area.
     if (!el.classList.contains("chest-price-help")) {
       const badge = document.createElement("img");
@@ -132,15 +162,12 @@ export function attachTooltip(el, getText) {
     // Touch focuses before click; only the click should toggle pointer-triggered help.
     if (pointerFocus) return;
     const text = getText();
-    if (text) showPinned(el, text);
+    if (text) show(el, text, illustration, true);
   });
   el.addEventListener("focusout", () => {
     if (currentEl === el) startHide();
   });
-  el.addEventListener("keydown", (event) => {
-    pointerFocus = false;
-    if (event.key === "Escape" && currentEl === el) startHide();
-  });
+  el.addEventListener("keydown", () => { pointerFocus = false; });
 
   el.addEventListener("pointerenter", (event) => {
     if (!canHover()) return;
@@ -154,12 +181,12 @@ export function attachTooltip(el, getText) {
     if (shown) hideNow();
     showTimer = window.setTimeout(() => {
       if (currentEl !== el) return;
-      show(el, getText(), x, y);
+      show(el, getText(), illustration, false);
     }, SHOW_DELAY);
   });
 
   el.addEventListener("pointermove", (event) => {
-    if (!canHover() || currentEl !== el) return;
+    if (illustration || !canHover() || currentEl !== el) return;
     x = event.clientX;
     y = event.clientY;
     if (shown) place();
@@ -179,6 +206,6 @@ export function attachTooltip(el, getText) {
       startHide();
       return;
     }
-    showPinned(el, text);
+    show(el, text, illustration, true);
   });
 }

@@ -94,11 +94,6 @@ namespace Bonkipelago.UI
         [HarmonyPatch(typeof(MainMenu), "GoToMapSelection")]
         internal static class MainMenuGoToMapSelectionPatch
         {
-            public static bool Prefix()
-            {
-                return Network.session != null;
-            }
-
             public static void Postfix()
             {
                 Utils.RunNextFrame(() =>

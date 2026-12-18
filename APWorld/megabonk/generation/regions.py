@@ -18,6 +18,8 @@ def createRegions(world, location_class) -> None:
     regions = [menu]
     chest_count = int(world.options.chest_locations)
     for character_index, character in enumerate(CHARACTERS):
+        if character not in world.characters:
+            continue
         if not chest_count:
             break
         chests = Region(f"Chests - {character}", player, world.multiworld)
@@ -123,7 +125,7 @@ def tierRule(world, map_name: str, index: int):
     def rule(state):
         if items and item_rule is not None and not item_rule(state):
             return False
-        if characters and sum(state.has(characterItem(c), player) for c in CHARACTERS) < int(getattr(world.options, prefix + "characters")):
+        if characters and sum(state.has(name, player) for name in world.characterItems) < int(getattr(world.options, prefix + "characters")):
             return False
         names = world.mapProgressItems
         return not progress or not names or sum(state.has(name, player) for name in names) * 100 >= int(getattr(world.options, prefix + "progress")) * len(names)

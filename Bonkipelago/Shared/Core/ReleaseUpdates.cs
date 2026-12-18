@@ -57,7 +57,9 @@ namespace Bonkipelago
 
     internal sealed class UpdateRelease
     {
-        public string Version;
+        public string Tag;
+        public string Version => Tag.TrimStart('v');
+        public string ReleaseUrl => "https://github.com/Tuchan/Bonkipelago/releases/tag/" + Uri.EscapeDataString(Tag);
         public ReleaseVersion ParsedVersion;
         public bool IsBeta;
         public string DownloadUrl;
@@ -89,7 +91,7 @@ namespace Bonkipelago
                 var url = asset.Value<string>("browser_download_url");
                 var comparison = best == null ? 1 : version.CompareTo(best.ParsedVersion);
                 if (comparison < 0 || (comparison == 0 && (!best.IsBeta || beta))) continue;
-                best = new UpdateRelease { Version = normalized, ParsedVersion = version, IsBeta = beta,
+                best = new UpdateRelease { Tag = tag, ParsedVersion = version, IsBeta = beta,
                     DownloadUrl = url, IsZip = false };
             }
             return best;

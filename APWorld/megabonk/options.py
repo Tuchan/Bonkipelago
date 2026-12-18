@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from Options import Choice, DefaultOnToggle, FreeText, OptionDict, OptionError, OptionList, PerGameCommonOptions, Range, Toggle, Visibility
 
-from .catalog.items import item_table
+from .catalog.items import LEGACY_STARTING_SLOT_NAMES, item_table
 from .catalog.ids import CHESTS_PER_CHARACTER_LIMIT, SHOP_LOCATION_LIMIT
 from .catalog.load import (
     CHARACTERS,
@@ -145,8 +145,8 @@ class Quests(OptionList):
             raise OptionError(str(error)) from error
 
 
-class StartingCharacters(OptionList):
-    display_name = "Starting Characters"
+class EnabledCharacters(OptionList):
+    display_name = "Enabled Characters"
     default = tuple(CHARACTERS)
 
     def verify(self, world, player_name: str, plando_options) -> None:
@@ -155,12 +155,39 @@ class StartingCharacters(OptionList):
         for entry in self.value:
             name = str(entry).strip()
             if name not in CHARACTERS:
-                raise OptionError(f"Unknown starting character {name!r}")
+                raise OptionError(f"Unknown character {name!r} in {self.display_name}")
             if name not in values:
                 values.append(name)
         if not values:
-            raise OptionError("Pick at least one starting character")
+            raise OptionError(f"Pick at least one character in {self.display_name}")
         self.value = values
+
+
+class CharacterCompletion(Choice):
+    display_name = "Character Completion"
+    option_off = 0
+    option_quests = 1
+    option_chests = 2
+    option_both = 3
+    default = 0
+
+
+class CharacterCompletionQuests(Range):
+    display_name = "Character Quests Required (%)"
+    range_start = 1
+    range_end = 100
+    default = 80
+
+
+class CharacterCompletionChests(Range):
+    display_name = "Character Chest Checks Required (%)"
+    range_start = 1
+    range_end = 100
+    default = 80
+
+
+class StartingCharacters(EnabledCharacters):
+    display_name = "Starting Characters"
 
 
 class StartingCharacterCount(Range):
@@ -242,6 +269,13 @@ class ItemStackCaps(DefaultOnToggle):
 
 class RunStartItems(Toggle):
     display_name = "Run Start Items"
+
+
+class RunStartItemTiming(Choice):
+    display_name = "Run Start Item Timing"
+    option_per_tier = 0
+    option_once_per_run = 1
+    default = 0
 
 
 class RunStartCommon(Range):
@@ -430,6 +464,7 @@ class GoalStageMode(Choice):
     option_overall = 0
     option_per_tier = 1
     option_off = 2
+    option_total = 3
     default = 0
 
 
@@ -449,7 +484,8 @@ class GoalTierWins(Range):
 
 class GoalWinMode(Choice):
     display_name = "Goal Win Mode"
-    option_every_character = 0
+    option_each_character = 0
+    alias_every_character = 0
     option_per_character = 1
     option_off = 2
     default = 0
@@ -457,7 +493,8 @@ class GoalWinMode(Choice):
 
 class GoalLevelMode(Choice):
     display_name = "Goal Rank Mode"
-    option_every_character = 0
+    option_each_character = 0
+    alias_every_character = 0
     option_per_character = 1
     option_off = 2
     default = 0
@@ -560,6 +597,10 @@ class Pots(Choice):
     option_unlock = 1
     option_types = 2
     default = 0
+
+
+class TumbleweedUnlock(DefaultOnToggle):
+    display_name = "Tumbleweed Unlock"
 
 
 class Chests(Choice):
@@ -704,6 +745,10 @@ class ShopPriceVariance(Range):
     default = 15
 
 
+class SkinsInPool(DefaultOnToggle):
+    display_name = "Skins in Item Pool"
+
+
 class RewardCount(Range):
     range_start = 0
     range_end = 500
@@ -720,6 +765,70 @@ class RewardMoai(RewardCount):
 
 class RewardShrine(RewardCount):
     display_name = "Reward Shrine"
+
+
+class RewardGold(RewardCount):
+    display_name = "Reward Gold"
+
+
+class RewardSilver(RewardCount):
+    display_name = "Reward Silver"
+
+
+class RewardAmount(Range):
+    range_start = 0
+    range_end = 99999
+    default = 100
+
+
+class RewardVariance(RewardAmount):
+    default = 0
+
+
+class RewardGoldAmount(RewardAmount):
+    display_name = "Gold Reward Amount"
+    default = 200
+
+
+class RewardGoldVariance(RewardVariance):
+    display_name = "Gold Reward Variance"
+
+
+class RewardSilverAmount(RewardAmount):
+    display_name = "Silver Reward Amount"
+    default = 20
+
+
+class RewardSilverVariance(RewardVariance):
+    display_name = "Silver Reward Variance"
+
+
+class RewardCurrencyMode(Choice):
+    option_fixed = 0
+    option_chest_price = 1
+    default = 0
+
+
+class RewardGoldMode(RewardCurrencyMode):
+    display_name = "Gold Reward Mode"
+
+
+class RewardSilverMode(RewardCurrencyMode):
+    display_name = "Silver Reward Mode"
+
+
+class RewardPercent(Range):
+    range_start = 0
+    range_end = 1000
+    default = 100
+
+
+class RewardGoldPercent(RewardPercent):
+    display_name = "Gold Reward Chest Price Percent"
+
+
+class RewardSilverPercent(RewardPercent):
+    display_name = "Silver Reward Chest Price Percent"
 
 
 class ShopNames(Choice):
@@ -748,6 +857,7 @@ class ForcedItems(OptionDict):
         cleaned = {}
         for name, count in self.value.items():
             item_name = str(name).strip()
+            item_name = LEGACY_STARTING_SLOT_NAMES.get(item_name, item_name)
             if item_name not in item_table:
                 raise OptionError(f"Unknown forced item {item_name!r}")
             try:
@@ -779,6 +889,10 @@ class MegabonkOptions(PerGameCommonOptions):
     fogged_map: FoggedMap
     fog_vision: FogVision
     fog_steps: FogSteps
+    enabled_characters: EnabledCharacters
+    character_completion: CharacterCompletion
+    character_completion_quests: CharacterCompletionQuests
+    character_completion_chests: CharacterCompletionChests
     starting_characters: StartingCharacters
     starting_character_count: StartingCharacterCount
     starting_items: StartingItems
@@ -790,6 +904,7 @@ class MegabonkOptions(PerGameCommonOptions):
     starting_item_legendary: StartingItemLegendary
     item_stack_caps: ItemStackCaps
     run_start_items: RunStartItems
+    run_start_item_timing: RunStartItemTiming
     run_start_common: RunStartCommon
     run_start_rare: RunStartRare
     run_start_epic: RunStartEpic
@@ -832,6 +947,7 @@ class MegabonkOptions(PerGameCommonOptions):
     shady_guys: ShadyGuys
     microwave: Microwave
     pots: Pots
+    tumbleweed_unlock: TumbleweedUnlock
     chests: Chests
     crypt_unlock: CryptUnlock
     chest_silver_prices: ChestSilverPrices
@@ -852,9 +968,20 @@ class MegabonkOptions(PerGameCommonOptions):
     chest_upgrade_steps: ChestUpgradeSteps
     chest_upgrade_chests: ChestUpgradeChests
     chest_upgrade_discount: ChestUpgradeDiscount
+    skins_in_pool: SkinsInPool
     reward_chest: RewardChest
     reward_moai: RewardMoai
     reward_shrine: RewardShrine
+    reward_gold: RewardGold
+    reward_silver: RewardSilver
+    reward_gold_amount: RewardGoldAmount
+    reward_gold_variance: RewardGoldVariance
+    reward_silver_amount: RewardSilverAmount
+    reward_silver_variance: RewardSilverVariance
+    reward_gold_mode: RewardGoldMode
+    reward_gold_percent: RewardGoldPercent
+    reward_silver_mode: RewardSilverMode
+    reward_silver_percent: RewardSilverPercent
     difficulty_shrines: DifficultyShrines
     succ_shrine: SuccShrineUnlock
     traps_enabled: TrapsEnabled

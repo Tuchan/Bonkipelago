@@ -17,6 +17,18 @@ def setup(**options):
 
 
 class TestGoals(unittest.TestCase):
+    def test_each_character_and_legacy_name_use_same_slot_value(self):
+        for name in ('each_character', 'every_character'):
+            with self.subTest(name=name):
+                mw = setup(goal_win_mode=name, goal_level_mode=name)
+                world = mw.worlds[1]
+                self.assertEqual(world.options.goal_win_mode.value, 0)
+                self.assertEqual(world.options.goal_level_mode.value, 0)
+                self.assertEqual(world.options.goal_win_mode.current_key, 'each_character')
+                self.assertEqual(world.options.goal_level_mode.current_key, 'each_character')
+                self.assertEqual(world.fill_slot_data()['goal_win_mode'], 0)
+                self.assertEqual(world.fill_slot_data()['goal_level_mode'], 0)
+
     def test_no_goal_rejected(self):
         with self.assertRaisesRegex(OptionError, 'No active victory'):
             setup(goal_characters='off', goal_stage_mode='off', goal_win_mode='off', goal_level_mode='off')
@@ -34,6 +46,41 @@ class TestGoals(unittest.TestCase):
         self.assertTrue(w.goalMet(full))
         full.remove(w.create_item('Progressive Tier - Graveyard'))
         self.assertFalse(w.goalMet(full))
+
+    def test_total_wins_allow_repeats_and_ignore_individual_tiers(self):
+        mw = setup(goal_characters='off', goal_stage_mode='total', goal_stage_wins=5, goal_graveyard_wins=9)
+        world = mw.worlds[1]
+        self.assertEqual(world.goalSpec.totalWins, 5)
+        self.assertEqual(world.goalSpec.stages, ())
+        self.assertTrue(world.clientGoal())
+        self.assertTrue(world.promoteTomes)
+        self.assertFalse(world.goalMet(CollectionState(mw)))
+        full = mw.get_all_state(False)
+        full.remove(world.create_item('Progressive Tier - Graveyard'))
+        self.assertTrue(world.goalMet(full))
+        slot = world.fill_slot_data()
+        self.assertEqual((slot['goal_stage_mode'], slot['goal_stage_wins']), (3, 5))
+
+    def test_overall_still_requires_each_tier(self):
+        mw = setup(goal_characters='off', goal_stage_mode='overall', goal_stage_wins=2)
+        world = mw.worlds[1]
+        self.assertEqual(world.goalSpec.totalWins, 0)
+        self.assertEqual(len(world.goalSpec.stages), 7)
+        full = mw.get_all_state(False)
+        full.remove(world.create_item('Progressive Tier - Graveyard'))
+        self.assertFalse(world.goalMet(full))
+
+    def test_character_completion_is_optional_and_never_a_goal(self):
+        with self.assertRaisesRegex(OptionError, 'No active victory'):
+            setup(goal_characters='off', goal_stage_mode='total', goal_stage_wins=0, character_completion='both')
+        for index, name in enumerate(('off', 'quests', 'chests', 'both')):
+            with self.subTest(name=name):
+                settings = {} if index == 0 else dict(character_completion=name)
+                world = setup(**settings, character_completion_quests=75, character_completion_chests=90).worlds[1]
+                slot = world.fill_slot_data()
+                self.assertEqual(slot['character_completion'], index)
+                self.assertEqual(slot['character_completion_quests'], 75)
+                self.assertEqual(slot['character_completion_chests'], 90)
 
     def test_combined_goal_does_not_ignore_characters(self):
         mw = setup(goal_characters='specific', goal_character_list=['Ninja'], goal_stage_mode='per_tier', goal_forest_tier_1=1)

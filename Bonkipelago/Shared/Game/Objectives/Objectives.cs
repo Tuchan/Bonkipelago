@@ -41,10 +41,8 @@ namespace Bonkipelago
                     continue;
                 }
 
-                Data.Initialize();
-                foreach (var id in Data.CharacterData.Keys)
+                foreach (var character in CharacterRoster.Names())
                 {
-                    var character = id.ToString();
                     if (def.AssignedTo(character))
                         Quests.CompleteFromProgress(def, character);
                 }
@@ -253,7 +251,6 @@ namespace Bonkipelago
     {
         public static void Postfix()
         {
-            GreedShrineObjectives.CloseStage();
             GreedShrineObjectives.CheckStage();
             Objectives.SampleRunLevel();
         }

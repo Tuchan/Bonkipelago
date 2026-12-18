@@ -15,7 +15,6 @@ from .names import characterItem, hatItem, mapItem, passiveItem, progressiveTier
 CHESTS_PER_CHARACTER_LIMIT = 100
 SHOP_LOCATION_LIMIT = 100
 CHEST_LOCATION_LIMIT = CHESTS_PER_CHARACTER_LIMIT * len(CHARACTERS)
-COMPLETION_CHARACTER_ITEMS: list[str] = [characterItem(c) for c in CHARACTERS]
 
 def menuQuestCount() -> int:
     from .quests import QUEST_LOCATION_NAMES
@@ -57,7 +56,7 @@ def nonShopNames() -> list[str]:
 
 def buildUniqueItemNames() -> list[str]:
     names = nonShopNames()
-    names.extend(shopItem(n) for n in SHOP_ITEMS)
+    names.extend(shopItem(name) for name, count in SHOP_ITEMS.items() if count > 0)
     names.extend(hatItem(n) for n in HATS)
     names.extend(mapProgressionItemNames())
     if len(names) != len(set(names)):

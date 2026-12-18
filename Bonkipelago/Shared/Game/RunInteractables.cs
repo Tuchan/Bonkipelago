@@ -33,10 +33,12 @@ namespace Bonkipelago
         public static bool BalanceOn { get; private set; }
         public static bool SuccOn { get; private set; }
         public static bool CryptOn { get; private set; }
+        static bool _tumbleweedsOn;
 
         public static void Reset()
         {
             DifficultyMode = InteractableMode.Off;
+            _tumbleweedsOn = false;
         }
 
         public static void Configure(object slotData)
@@ -45,6 +47,7 @@ namespace Bonkipelago
             BalanceOn = false;
             SuccOn = false;
             CryptOn = false;
+            _tumbleweedsOn = false;
             ShadyMode = InteractableMode.Off;
             MicrowaveMode = InteractableMode.Off;
             PotMode = InteractableMode.Off;
@@ -61,6 +64,7 @@ namespace Bonkipelago
                 ShadyMode = ReadChoice(slot["shady_guys"], "unlock", "rarities");
                 MicrowaveMode = ReadChoice(slot["microwave"], "unlock", "tiers");
                 PotMode = ReadChoice(slot["pots"], "unlock", "types");
+                _tumbleweedsOn = Utils.IsOn(slot["tumbleweed_unlock"]);
                 ChestMode = ReadChoice(slot["chests"], "unlock", "types");
                 DifficultyMode = ReadChoice(slot["difficulty_shrines"], "unlock", "types");
                 CryptOn = Utils.IsOn(slot["crypt_unlock"]);
@@ -102,11 +106,21 @@ namespace Bonkipelago
             return Permitted(PotMode, Save.HasPots(), Save.HasPotType(silver ? "Silver" : "Pot"));
         }
 
+        public static bool AllowsTumbleweeds()
+        {
+            return !_tumbleweedsOn || Save.HasTumbleweeds();
+        }
+
         public static bool AllowsChest(InteractableChest chest)
         {
             if (chest == null || ChestMode == InteractableMode.Off || ArchipelagoChests.Is(chest))
                 return true;
-            var kind = ChestKind(chest.chestType);
+            return AllowsChest(chest.chestType);
+        }
+
+        internal static bool AllowsChest(EChest type)
+        {
+            var kind = ChestKind(type);
             if (kind == null)
                 return true;
             return Permitted(ChestMode, Save.HasChests(), Save.HasChestKind(kind));
@@ -157,6 +171,11 @@ namespace Bonkipelago
         public static bool UnlockMicrowave()
         {
             return Refresh(Save.UnlockMicrowave());
+        }
+
+        public static bool UnlockTumbleweeds()
+        {
+            return Refresh(Save.UnlockTumbleweeds());
         }
 
         public static bool UnlockPots()
@@ -241,6 +260,8 @@ namespace Bonkipelago
             var microwave = current.GetComponent<InteractableMicrowave>();
             if (microwave != null)
                 return MicrowaveMessage(microwave.rarity);
+            if (current.GetComponent<InteractableTumbleWeed>() != null)
+                return TumbleweedMessage();
             var pot = current.GetComponent<InteractablePot>();
             if (pot != null)
                 return PotMessage(pot.isSilver);
@@ -256,6 +277,11 @@ namespace Bonkipelago
             if (current.GetComponent<InteractableShrineChallenge>() != null)
                 return DifficultyMessage("Challenge");
             return null;
+        }
+
+        public static string TumbleweedMessage()
+        {
+            return AllowsTumbleweeds() ? null : "Tumbleweeds locked";
         }
 
         public static string PotMessage(bool silver)
@@ -389,6 +415,20 @@ namespace Bonkipelago
             __result = false;
             Utils.ShowPopup("Succ locked");
             Log.Msg("Succ locked on " + __instance.name);
+            return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(InteractableTumbleWeed), "Interact")]
+    internal static class TumbleweedInteractPatch
+    {
+        public static bool Prefix(ref bool __result)
+        {
+            var message = RunInteractables.TumbleweedMessage();
+            if (message == null)
+                return true;
+            __result = false;
+            Utils.ShowPopup(message);
             return false;
         }
     }

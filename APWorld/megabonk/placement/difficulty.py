@@ -2,7 +2,7 @@ import json
 import math
 import pkgutil
 
-from ..catalog.load import CHARACTERS, MICROWAVE_TIERS, STARTER_WEAPONS, TOMES, WEAPONS
+from ..catalog.load import MICROWAVE_TIERS, STARTER_WEAPONS, TOMES, WEAPONS
 from ..catalog.names import characterItem
 
 def loadData(name):
@@ -156,8 +156,7 @@ def questDifficulty(quest, weights=WEIGHTS, equipment=None, character=None):
             if tier not in weights['tiers']:
                 continue
             stages = stageCount(tier)
-            shrineBase = spec['base'] if kind == 'greed_shrines' else 0
-            extra = (stages - 1) * (clearBase + shrineBase)
+            extra = (stages - 1) * clearBase
             choices.append((extra + weights['tiers'][tier], extra, weights['tiers'][tier]))
         if choices:
             picked = min(choices)
@@ -258,7 +257,7 @@ def equipmentContext(world):
     owned = set(world.precollected)
     inventory = world.options.start_inventory.value
     starting = []
-    for name in CHARACTERS:
+    for name in world.characters:
         item = characterItem(name)
         if item in owned or int(inventory.get(item, 0) or 0) >= 1:
             starting.append(name)

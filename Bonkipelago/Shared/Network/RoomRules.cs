@@ -10,6 +10,7 @@ namespace Bonkipelago
         static readonly HashSet<long> ConfirmedChecks = new();
         static bool? _race;
         static int _locationCount;
+        static bool _crowdControlAllowed;
 
         public static bool GoalConfirmed { get; private set; }
         public static bool Casual => Network.RoomConnected && _race == false;
@@ -81,6 +82,7 @@ namespace Bonkipelago
             if (!Network.RoomConnected || target != Network.session || status != ArchipelagoClientState.ClientGoal)
                 return;
             GoalConfirmed = true;
+            Network.MenuRefreshPending = true;
         }
 
         public static void StartChecks(long[] checkedLocations, long[] missingLocations)
@@ -99,6 +101,7 @@ namespace Bonkipelago
 
         public static void Reset()
         {
+            _crowdControlAllowed = false;
             _race = null;
             GoalConfirmed = false;
             _locationCount = 0;
@@ -117,6 +120,23 @@ namespace Bonkipelago
                 default:
                     return false;
             }
+        }
+
+        public static bool CanUseCrowdControl()
+        {
+            return _crowdControlAllowed && Network.RoomConnected;
+        }
+
+        public static bool HandleServerChat(string message)
+        {
+            if (!Network.RoomConnected || string.IsNullOrEmpty(Network.playerName)) return false;
+            if (message == "bonkcc approve " + Network.playerName)
+                _crowdControlAllowed = true;
+            else if (message == "bonkcc revoke " + Network.playerName)
+                _crowdControlAllowed = false;
+            else
+                return false;
+            return true;
         }
     }
 }

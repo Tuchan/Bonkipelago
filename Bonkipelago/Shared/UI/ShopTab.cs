@@ -73,7 +73,8 @@ namespace Bonkipelago.UI
             var description = data.GetDescription();
             if (ShopUnlocks.IsSlotShopItem(data))
             {
-                SlotProgress(data, out itemName, out _, out _, out var pendingHints);
+                itemName = SlotHintItemName(data);
+                var pendingHints = HintCache.PendingHintTexts(itemName);
                 for (int i = 0; i < pendingHints.Count; i++)
                     description += "\n" + pendingHints[i];
                 finished = false;
@@ -90,7 +91,12 @@ namespace Bonkipelago.UI
 
             Utils.SetTextAndDisableLocalization(footer.t_description.transform, description);
 
-            footer.buy.SetActive(!finished);
+            ShowHint(window, itemName, finished, hinted);
+        }
+
+        internal static void ShowHint(ShopWindow window, string itemName, bool finished, bool hinted)
+        {
+            window.shopFooter.buy.SetActive(!finished);
             if (finished)
                 return;
 
@@ -101,21 +107,7 @@ namespace Bonkipelago.UI
                 return;
 
             button.SetInteractable(true);
-            Utils.SetCustomButton(button.gameObject, "Hint", "Hint", new Color(1f, 0.2f, 1f, 0.8f), () =>
-            {
-                var currentPoints = Network.session?.RoomState.HintPoints ?? 0;
-                var currentCost = RoomRules.HintCost;
-                if (currentCost > 0 && currentPoints < currentCost)
-                {
-                    Utils.ShowPopup("Not enough points", button.transform.position);
-                    return;
-                }
-                Network.SendChat($"!hint {itemName}");
-            });
-
-            var points = Network.session?.RoomState.HintPoints ?? 0;
-            var cost = RoomRules.HintCost;
-            Utils.SetTextAndDisableLocalization(window.t_buy.transform, $"{points}/{cost} pts");
+            MenuButtons.ConfigureHint(button.gameObject, window.t_buy.transform, itemName);
         }
 
         static void RefreshRows(ShopWindow window)
@@ -163,7 +155,7 @@ namespace Bonkipelago.UI
 
             bool show;
             if (ShopUnlocks.IsSlotShopItem(data))
-                show = HintCache.PendingHintTexts(data.eShopItem == EShopItem.Weapons ? "Starting Slot - Weapon" : "Starting Slot - Tome").Count > 0;
+                show = HintCache.PendingHintTexts(SlotHintItemName(data)).Count > 0;
             else
                 show = data.GetLevel() < data.maxLevel && HintCache.HasHint(ItemNames.Shop(data.GetInternalName()));
 
@@ -188,11 +180,8 @@ namespace Bonkipelago.UI
             }
 
             SlotCounts(data, out var filled, out var upgrades);
+            parent.gameObject.SetActive(true);
             if (parent.childCount == 0)
-                return;
-
-            parent.gameObject.SetActive(upgrades > 0);
-            if (upgrades < 1)
                 return;
 
             while (parent.childCount < upgrades)
@@ -267,12 +256,10 @@ namespace Bonkipelago.UI
                 filled = upgrades;
         }
 
-        static void SlotProgress(ShopItemData data, out string itemName, out int available, out int max, out List<string> pending)
+        static string SlotHintItemName(ShopItemData data)
         {
             var weapons = data.eShopItem == EShopItem.Weapons;
-            itemName = weapons ? "Starting Slot - Weapon" : "Starting Slot - Tome";
-            SlotCounts(data, out available, out max);
-            pending = HintCache.PendingHintTexts(itemName);
+            return weapons ? ItemNames.WeaponSlot : ItemNames.TomeSlot;
         }
     }
 

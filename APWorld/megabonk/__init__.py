@@ -1,4 +1,6 @@
-from BaseClasses import Item, ItemClassification, Location, Tutorial
+from collections import Counter
+
+from BaseClasses import Item, ItemClassification, Location, MultiWorld, Tutorial
 from worlds.AutoWorld import WebWorld, World
 
 from .catalog.items import filler_item_names, item_name_to_id, item_table
@@ -7,6 +9,7 @@ from .generation.early import prepareEarly
 from .generation.pool import createItems
 from .generation.regions import createRegions
 from .generation.rules import LOGIC_VERSION, ORDINARY_CHEST_PRICE, applyQuestProgress, setRules
+from .generation.updates import warnAboutApworldUpdate
 from .options import GoalLevelMode, GoalStageMode, GoalTrack, GoalWinMode, MegabonkOptions
 from .placement.report import buildReport, writeReport
 from .placement.rewards import preferRewards
@@ -50,6 +53,10 @@ class MegabonkWorld(World):
     def generate_early(self) -> None:
         prepareEarly(self)
 
+    @classmethod
+    def stage_generate_early(cls, multiworld: MultiWorld) -> None:
+        warnAboutApworldUpdate(cls.world_version)
+
     def create_regions(self) -> None:
         createRegions(self, MegabonkLocation)
         applyQuestProgress(self)
@@ -91,6 +98,10 @@ class MegabonkWorld(World):
             "fogged_map",
             "fog_vision",
             "fog_steps",
+            "enabled_characters",
+            "character_completion",
+            "character_completion_quests",
+            "character_completion_chests",
             "starting_characters",
             "starting_character_count",
             "starting_items",
@@ -102,6 +113,7 @@ class MegabonkWorld(World):
             "starting_item_legendary",
             "item_stack_caps",
             "run_start_items",
+            "run_start_item_timing",
             "run_start_common",
             "run_start_rare",
             "run_start_epic",
@@ -142,6 +154,7 @@ class MegabonkWorld(World):
             "shady_guys",
             "microwave",
             "pots",
+            "tumbleweed_unlock",
             "chests",
             "crypt_unlock",
             "chest_silver_prices",
@@ -158,6 +171,15 @@ class MegabonkWorld(World):
             "succ_shrine",
             "traps_enabled",
             "traps",
+            "skins_in_pool",
+            "reward_gold_amount",
+            "reward_gold_variance",
+            "reward_silver_amount",
+            "reward_silver_variance",
+            "reward_gold_mode",
+            "reward_gold_percent",
+            "reward_silver_mode",
+            "reward_silver_percent",
             "death_link_deaths",
             "death_link_message",
             "death_link_reset_on_receive",
@@ -173,10 +195,19 @@ class MegabonkWorld(World):
         data["goal_check_total"] = self.goalCheckTotal
         data["quests"] = self.quests
         data["shop_offers"] = shopOfferData(self)
+        recipients = self.multiworld.get_player_groups(self.player) | {self.player}
+        counts = Counter(
+            location.item.name for location in self.multiworld.get_filled_locations()
+            if isinstance(location.address, int) and location.item.player in recipients
+        )
+        counts.update(item.name for item in self.multiworld.precollected_items[self.player] if item.code is not None)
+        data["unlock_item_counts"] = dict(sorted(counts.items()))
         return data
 
+    fillerNames = filler_item_names
+
     def get_filler_item_name(self) -> str:
-        return self.random.choice(filler_item_names)
+        return self.random.choice(self.fillerNames)
 
     def progressiveCount(self, name: str) -> int:
         from .generation.pool import progressiveCount
@@ -204,7 +235,7 @@ class MegabonkWorld(World):
         if self.options.goal_track.value != GoalTrack.option_off:
             return True
         stage_mode = self.options.goal_stage_mode.value
-        if stage_mode == GoalStageMode.option_overall:
+        if stage_mode in (GoalStageMode.option_overall, GoalStageMode.option_total):
             if int(self.options.goal_stage_wins.value) > 0:
                 return True
         elif stage_mode == GoalStageMode.option_per_tier and any(
@@ -221,7 +252,7 @@ class MegabonkWorld(World):
         ):
             return True
         win_mode = self.options.goal_win_mode.value
-        if win_mode == GoalWinMode.option_every_character:
+        if win_mode == GoalWinMode.option_each_character:
             if int(self.options.goal_character_wins.value) > 0:
                 return True
         elif win_mode == GoalWinMode.option_per_character and any(
@@ -229,7 +260,7 @@ class MegabonkWorld(World):
         ):
             return True
         level_mode = self.options.goal_level_mode.value
-        if level_mode == GoalLevelMode.option_every_character:
+        if level_mode == GoalLevelMode.option_each_character:
             if int(self.options.goal_character_levels.value) > 0:
                 return True
         elif level_mode == GoalLevelMode.option_per_character and any(

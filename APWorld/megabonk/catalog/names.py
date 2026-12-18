@@ -36,5 +36,5 @@ def mapItem(name: str) -> str:
 def trapItem(name: str) -> str:
     return f"Trap - {name}"
 
-def startingSlotItem(rarity: str) -> str:
-    return f"Starting Slot - {rarity}"
+def startingItem(rarity: str) -> str:
+    return f"Starting Item - {rarity}"

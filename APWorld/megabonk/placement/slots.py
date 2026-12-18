@@ -1,22 +1,19 @@
 from ..catalog.ids import isChestLocation
-from ..catalog.items import PROGRESSIVE_TOME_SLOT, PROGRESSIVE_WEAPON_SLOT
+from ..catalog.items import PROGRESSIVE_TOME_SLOT, PROGRESSIVE_WEAPON_SLOT, SLOT_ITEMS
 from .shops import swapItems
 from .simulation import allGoalsMet, checkRanks, simulate
 
-SLOT_ITEMS = (PROGRESSIVE_WEAPON_SLOT, PROGRESSIVE_TOME_SLOT)
-
 def preferSlotPacing(world):
     multiworld = world.multiworld
-    baseline = simulate(multiworld)
-    preserve = baseline.reachable
-    allState = multiworld.get_all_state()
+    result = simulate(multiworld)
+    preserve = result.reachable
+    placementState = result.state
     attempts = 0
     accepted = 0
     for itemName, start, cap in (
         (PROGRESSIVE_WEAPON_SLOT, world.weaponSlotStart, world.weaponSlotMax),
         (PROGRESSIVE_TOME_SLOT, world.tomeSlotStart, world.tomeSlotMax),
     ):
-        result = simulate(multiworld)
         schedule = acquisitionSchedule(world, result, itemName, start, cap)
         score = 0
         for entry in schedule:
@@ -52,7 +49,7 @@ def preferSlotPacing(world):
             for candidate in ordered[:32]:
                 if attempts >= 128:
                     break
-                if not candidate.can_fill(allState, source.item, False) or not source.can_fill(allState, candidate.item, False):
+                if not candidate.can_fill(placementState, source.item, False) or not source.can_fill(placementState, candidate.item, False):
                     continue
                 attempts += 1
                 swapItems(source, candidate)

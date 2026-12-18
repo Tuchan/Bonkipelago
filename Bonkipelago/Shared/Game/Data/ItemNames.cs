@@ -6,6 +6,9 @@ namespace Bonkipelago
 {
     internal static class ItemNames
     {
+        internal const string WeaponSlot = "Shop - Weapon Slot";
+        internal const string TomeSlot = "Shop - Tome Slot";
+
         static readonly Dictionary<string, Dictionary<string, string>> Labels = new();
         static readonly Dictionary<string, Dictionary<string, string>> Ids = new();
 
@@ -92,6 +95,12 @@ namespace Bonkipelago
         public static bool Has(string group, string id)
         {
             return Labels.TryGetValue(group, out var labels) && labels.ContainsKey(id);
+        }
+
+        public static IEnumerable<string> SkinNames()
+        {
+            foreach (var label in Labels["skins"].Values)
+                yield return "Skin - " + label;
         }
 
         public static string Resolve(string group, string label)

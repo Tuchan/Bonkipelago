@@ -1,5 +1,6 @@
 import { LitElement, html } from "lit";
 import premades from "../templates.json";
+import { everyQuest } from "../every-quest.js";
 import { refreshButtons } from "../site-shell.js";
 import {
   applySettings,
@@ -16,7 +17,7 @@ function fileName(title) {
   return `${slug || "bonkipelago-preset"}.bonk`;
 }
 
-const PAGE_EDIT_EVENTS = ["click", "input", "change", "focusout", "keydown", "bonk-change"];
+const PAGE_EDIT_EVENTS = ["click", "input", "change", "focusout", "keydown", "bonk-change", "range-change"];
 
 function download(name, text) {
   const blob = new Blob([text], { type: "application/x-bonk" });
@@ -50,7 +51,7 @@ export class TemplatePicker extends LitElement {
 
   constructor() {
     super();
-    this._templates = premades.map((template) => ({
+    this._templates = [...premades, everyQuest].map((template) => ({
       title: template.title,
       credit: template.credit,
       description: template.description || "",

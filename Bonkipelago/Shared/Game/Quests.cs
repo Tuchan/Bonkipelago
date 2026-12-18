@@ -174,11 +174,10 @@ namespace Bonkipelago
                 if (def.Character)
                     return (Goals.CharacterLevel(character), def.Count);
 
-                Data.Initialize();
                 int reachedRank = 0;
-                foreach (var id in Data.CharacterData.Keys)
+                foreach (var name in CharacterRoster.Names())
                 {
-                    if (Goals.CharacterLevel(id.ToString()) >= def.Count)
+                    if (Goals.CharacterLevel(name) >= def.Count)
                         reachedRank++;
                 }
                 return (reachedRank, def.Amount);
@@ -189,7 +188,7 @@ namespace Bonkipelago
             return (Save.QuestCount(character, def.Id), def.Count);
         }
 
-        static bool IsCompleted(QuestDef def, string character)
+        internal static bool IsCompleted(QuestDef def, string character)
         {
             return def.Character
                 ? Save.IsCharacterQuestCompleted(character, def.Id)

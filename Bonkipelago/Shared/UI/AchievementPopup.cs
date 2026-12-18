@@ -61,29 +61,13 @@ namespace Bonkipelago
             SilenceAchievementSound();
             if (_trapSounds == 0)
             {
-                var clip = GreedLaugh();
-                if (clip != null && AudioManager.Instance != null)
-                    AudioManager.Instance.PlaySfx(clip);
+                if (_greedLaugh == null)
+                    _greedLaugh = Array.Find(Cache.FindAllObjects<AudioClip>(), clip => clip != null && clip.name == "GreedActivate");
+                if (_greedLaugh != null && AudioManager.Instance != null)
+                    AudioManager.Instance.PlaySfx(_greedLaugh);
             }
             _trapSounds++;
             Loader.StartCoroutine(RestoreAchievementSound(BonkipelagoSettings.ItemPopupFade));
-        }
-
-        static AudioClip GreedLaugh()
-        {
-            if (_greedLaugh != null)
-                return _greedLaugh;
-            var clips = Cache.FindAllObjects<AudioClip>();
-            for (int i = 0; i < clips.Length; i++)
-            {
-                var clip = clips[i];
-                if (clip != null && clip.name == "GreedActivate")
-                {
-                    _greedLaugh = clip;
-                    break;
-                }
-            }
-            return _greedLaugh;
         }
 
         static void SilenceAchievementSound()

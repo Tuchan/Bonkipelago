@@ -1,16 +1,12 @@
 #if MELONLOADER
 using Il2Cpp;
-using Il2CppTMPro;
-#else
-using TMPro;
 #endif
 using System;
 using System.Collections;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using Bonkipelago;
-using Il2CppInterop.Runtime.Injection;
+using Bonkipelago.UI;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -27,6 +23,7 @@ namespace Bonkipelago
         private static float _nextCheckAt;
         private const float CheckCooldown = 10f;
         private const string ReleasesUrl = "https://api.github.com/repos/Tuchan/Bonkipelago/releases";
+        private const string ThunderstorePackageUrl = "https://thunderstore.io/api/experimental/package/Tuchan/Bonkipelago/";
         private const string VersionsUrl = "https://bonkipelago.tuchan.fun/versions.json";
 
         private sealed class RequestHandle : IDisposable
@@ -40,6 +37,7 @@ namespace Bonkipelago
         {
             if (checkedForUpdates) return;
             checkedForUpdates = true;
+            RemoveOldVersions();
             BeginCheck(false);
         }
 
@@ -99,19 +97,35 @@ namespace Bonkipelago
         {
             try
             {
-                if (!manual)
+                JObject metadata = null;
+                using (var handle = new RequestHandle(VersionsUrl))
                 {
-                    using var compatibilityHandle = new RequestHandle(VersionsUrl);
-                    var compatibility = compatibilityHandle.Request;
-                    compatibility.SendWebRequest();
-                    while (!compatibility.isDone) yield return null;
-                    if (compatibility.result == UnityWebRequest.Result.Success &&
-                        !IsVersionCompatible(compatibility.downloadHandler.text, Utils.GetModVersion(), Utils.GetGameVersion()))
+                    var request = handle.Request;
+                    request.timeout = 5;
+                    request.SendWebRequest();
+                    while (!request.isDone) yield return null;
+                    if (request.result == UnityWebRequest.Result.Success)
                     {
-                        Utils.ShowDynamicWindow("Version Mismatch", $"Bonkipelago {Utils.GetModVersion()} is not compatible with Megabonk {Utils.GetGameVersion()}. Please install the correct game version.");
-                        Utils.RunLater(() => Loader.StartCoroutine(AttachQuitOnDestroyCoroutine()));
-                        yield break;
+                        try { metadata = JObject.Parse(request.downloadHandler.text ?? ""); }
+                        catch (Newtonsoft.Json.JsonException error) { Log.Warning("Invalid version metadata: " + error.Message); }
                     }
+                }
+                if (!manual && metadata != null && !IsVersionCompatible(metadata, Utils.GetModVersion(), Utils.GetGameVersion()))
+                {
+                    Utils.ShowDynamicWindow("Version Mismatch", $"Bonkipelago {Utils.GetModVersion()} is not compatible with Megabonk {Utils.GetGameVersion()}. Please install the correct game version.");
+                    Utils.RunLater(() => Loader.StartCoroutine(AttachQuitOnDestroyCoroutine()));
+                    yield break;
+                }
+
+                var messages = metadata?["update_messages"] as JObject;
+                if (Loader.UpdatesViaModManager)
+                {
+                    using var packageHandle = new RequestHandle(ThunderstorePackageUrl);
+                    var package = packageHandle.Request;
+                    package.SendWebRequest();
+                    while (!package.isDone) yield return null;
+                    ShowThunderstoreUpdateStatus(package, manual, messages);
+                    yield break;
                 }
 
                 var releases = new System.Collections.Generic.List<JObject>();
@@ -147,13 +161,51 @@ namespace Bonkipelago
                         : "No newer stable release is available for your mod loader.");
                     yield break;
                 }
-                var kind = release.IsBeta ? "beta version" : "version";
-                Utils.ShowChoiceWindow(release.IsBeta ? "Beta update available" : "New version available",
-                    $"Bonkipelago {release.Version} is available. You have {Utils.GetModVersion()}." +
-                    (release.IsBeta ? " This is a beta release." : "") + $" Install this {kind}?",
-                    "Yes", Color.green, () => StartDownloadAndInstall(release), "No", Color.red, () => { });
+                ShowUpdateAvailable(release, messages);
             }
             finally { checking = false; }
+        }
+
+        private static void ShowThunderstoreUpdateStatus(UnityWebRequest request, bool manual, JObject messages)
+        {
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                Log.Warning($"Thunderstore update check failed: {request.error}");
+                if (manual) Utils.ShowDynamicWindow("Update check failed", "Could not check Thunderstore for updates. Please try again later.");
+                return;
+            }
+
+            string latestVersion = null;
+            try { latestVersion = JObject.Parse(request.downloadHandler.text).SelectToken("latest.version_number")?.ToString(); }
+            catch (Newtonsoft.Json.JsonException error) { Log.Warning("Invalid Thunderstore package response: " + error.Message); }
+
+            var installedVersion = Utils.GetModVersion();
+            if (!ReleaseVersion.TryParse(latestVersion, out var latest) || !ReleaseVersion.TryParse(installedVersion, out var installed))
+            {
+                Log.Warning("Could not compare the installed Bonkipelago version with Thunderstore.");
+                if (manual) Utils.ShowDynamicWindow("Update check failed", "Could not compare your version with the latest version on Thunderstore.");
+                return;
+            }
+
+            if (latest.CompareTo(installed) > 0)
+                ShowUpdateAvailable(new UpdateRelease { Tag = latestVersion, ParsedVersion = latest }, messages);
+            else if (manual)
+                Utils.ShowDynamicWindow("No updates available", "No newer version of Bonkipelago is available on Thunderstore.");
+        }
+
+        private static void ShowUpdateAvailable(UpdateRelease release, JObject messages)
+        {
+            var title = release.IsBeta ? "Beta update available" : "New version available";
+            var message = $"Bonkipelago {release.Version} is available. You have {Utils.GetModVersion()}.";
+            if (release.IsBeta) message += " This is a beta release.";
+            var note = messages?[release.Version] is JValue { Value: string text } ? text.Trim() : null;
+            var managed = Loader.UpdatesViaModManager;
+            var instructions = managed ? "Close Megabonk and install the update through your mod manager."
+                : release.IsBeta ? "Install this beta version?" : "Install this version?";
+            Utils.ShowChoiceWindow(title, message,
+                "Yes", Color.green, managed ? null : () => StartDownloadAndInstall(release),
+                managed ? "Close" : "No", Color.red, () => { },
+                update: new UpdatePrompt(note, instructions, () => Application.OpenURL(release.ReleaseUrl)));
         }
 
         private static void StartDownloadAndInstall(UpdateRelease release)
@@ -190,14 +242,29 @@ namespace Bonkipelago
                     }
                     else
                     {
-                        var target = Loader.UpdateZipName == "Bonkipelago-BepInEx.zip"
-                            ? Path.Combine(Loader.ModDirectory, "Bonkipelago.dll")
-                            : Path.Combine(Loader.GameRoot, "Mods", "Bonkipelago.dll");
+                        var target = InstalledModPath();
                         var staged = target + ".download";
+                        var previous = target + ".oldversion";
+                        var movedAside = false;
                         try
                         {
                             File.WriteAllBytes(staged, download.downloadHandler.data);
-                            File.Move(staged, target, true);
+                            RemoveOldVersions();
+                            if (File.Exists(previous))
+                                previous = target + ".oldversion-" + Guid.NewGuid().ToString("N");
+                            if (File.Exists(target))
+                            {
+                                File.Move(target, previous);
+                                movedAside = true;
+                            }
+                            File.Move(staged, target);
+                            movedAside = false;
+                        }
+                        catch
+                        {
+                            if (movedAside && !File.Exists(target) && File.Exists(previous))
+                                File.Move(previous, target);
+                            throw;
                         }
                         finally { if (File.Exists(staged)) File.Delete(staged); }
                     }
@@ -212,12 +279,11 @@ namespace Bonkipelago
             finally { downloading = false; }
         }
 
-        private static bool IsVersionCompatible(string versionsJson, string modVersion, string gameVersion)
+        private static bool IsVersionCompatible(JObject root, string modVersion, string gameVersion)
         {
             Log.Msg($"Checking if version {modVersion} is compatible with game version {gameVersion}");
             try
             {
-                var root = JObject.Parse(versionsJson);
                 var versions = root["versions"] as JArray;
                 if (versions == null) return true;
 
@@ -347,6 +413,25 @@ namespace Bonkipelago
             }
             Log.Warning("Window is closed, quitting. This is not a bug. You shouldn't play with an incompatible version of the game.");
             Application.Quit();
+        }
+
+        private static string InstalledModPath()
+        {
+            if (Loader.UpdateZipName == "Bonkipelago-BepInEx.zip")
+                return Path.Combine(Loader.ModDirectory, "Bonkipelago.dll");
+            return Path.Combine(Loader.GameRoot, "Mods", "Bonkipelago.dll");
+        }
+
+        private static void RemoveOldVersions()
+        {
+            var directory = Path.GetDirectoryName(InstalledModPath());
+            if (!Directory.Exists(directory)) return;
+            foreach (var path in Directory.GetFiles(directory, Path.GetFileName(InstalledModPath()) + ".oldversion*"))
+            {
+                try { File.Delete(path); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
         }
     }
 }

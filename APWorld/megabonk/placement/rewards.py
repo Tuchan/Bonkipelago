@@ -1,7 +1,11 @@
 from ..catalog.ids import isChestLocation
+from ..catalog.items import SLOT_ITEMS
 from .difficulty import equipmentContext, questDifficulty
 from .shops import swapItems
 from .simulation import allGoalsMet, simulate
+
+MAX_REWARD_SWAP_ATTEMPTS = 32
+
 
 def preferRewards(world):
     multiworld = world.multiworld
@@ -14,7 +18,7 @@ def preferRewards(world):
             quests[entry['location_name']] = questDifficulty(
                 quest, equipment=context, character=entry.get('character'))['score']
     baseline = simulate(multiworld)
-    allState = multiworld.get_all_state()
+    placementState = baseline.state
     ranks = {}
     for wave, sphere in enumerate(baseline.spheres):
         for location in sphere:
@@ -52,13 +56,13 @@ def preferRewards(world):
     accepted = 0
     for index, left in enumerate(locations):
         for right in locations[index + 1:index + 33]:
-            if attempts >= 128:
+            if attempts >= MAX_REWARD_SWAP_ATTEMPTS:
                 break
             leftImportance = itemImportance(left.item, world.player)
             rightImportance = itemImportance(right.item, world.player)
             if (rightImportance - leftImportance) * (locationValue(left) - locationValue(right)) <= 0.01:
                 continue
-            if not left.can_fill(allState, right.item, False) or not right.can_fill(allState, left.item, False):
+            if not left.can_fill(placementState, right.item, False) or not right.can_fill(placementState, left.item, False):
                 continue
             attempts += 1
             swapItems(left, right)
@@ -73,7 +77,7 @@ def preferRewards(world):
                 baseline = proposal
             else:
                 swapItems(left, right)
-        if attempts >= 128:
+        if attempts >= MAX_REWARD_SWAP_ATTEMPTS:
             break
     world.rewardPacingStats = dict(attempts=attempts, accepted=accepted, preference=world.options.reward_preference.current_key)
 
@@ -82,6 +86,6 @@ def itemImportance(item, player):
         if item.useful:
             return 0.25
         return 0.0
-    if item.player == player and (item.name.startswith('Character - ') or item.name in ('Starting Slot - Weapon', 'Starting Slot - Tome')):
+    if item.player == player and (item.name.startswith('Character - ') or item.name in SLOT_ITEMS):
         return 3.0
     return 1.0

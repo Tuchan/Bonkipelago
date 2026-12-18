@@ -103,7 +103,7 @@ export function questDifficulty(quest, weights = defaults, equipment = null, cha
   if (kind === 'survive_swarm' || (kind === 'greed_shrines' && quest.live)) {
     const choices = selectedTiers.filter(t => t in weights.tiers).map(t => {
       const stages = /^(Forest|Desert) [123]$/.test(t) ? Number(t.at(-1)) : 1;
-      const extra = (stages - 1) * (weights.kinds.complete_tier.base + (kind === 'greed_shrines' ? spec.base : 0));
+      const extra = (stages - 1) * weights.kinds.complete_tier.base;
       return [extra + weights.tiers[t], extra, weights.tiers[t]];
     });
     choices.sort((a,b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);

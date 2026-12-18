@@ -25,7 +25,8 @@ Separate three kinds of state: the saved configuration, transient editing values
 | `setting-enum.js` | Labeled discrete option selector with previous/next arrows and position dots. |
 | `setting-slider.js` | Labeled bounded range plus editable numeric value, clamping, step snapping, and optional hint. |
 | `run-start-count.js` | Labeled minus/value/plus counter; reusable beyond run-start settings. |
-| `starting-loadout.js` | Character/item selection pools, starting counts, rarity groups and bulk actions. |
+| `character-pool.js` | Intro roster for the entire playthrough. Shares the selection grid with Start. |
+| `starting-loadout.js` | Starting characters from the enabled roster, starting items, counts, rarity groups and bulk actions. |
 | `powerup-settings.js` | Toggleable powerup grid; reuse the common icon-selection treatment. |
 | `trap-settings.js` | Trap grid and settings for selected traps only. |
 | `goal-character-picks.js` | Specific-character goal selection grid. |
@@ -78,6 +79,14 @@ Every help-enabled label displays a small decorative `?` badge on desktop and mo
 
 Use `attachTooltip` from `tooltip.js`: desktop pointer hints, keyboard focus support, and tap access on touch devices. Current desktop delay is 300ms. Pointer-driven focus must not open a tooltip before its click handler: a first tap opens help and a second tap closes it, without a focus/click double toggle. Keyboard focus still opens help. Never rely on hover alone for essential instructions.
 
+For an example that depends on the current settings, pass a function as the third argument to `attachTooltip`. Return a fresh element on open or `null` for text alone. Give the trigger a matching accessible description. Pricing shows up to three base costs beside the rainbow chest. Only Advanced shows `n` and `prev`. Keep the explanation useful when a short screen leaves no room for the example.
+
+Use `hint-image` on `setting-enum` for a 12:5 game screenshot. Add `hint-second` for a side-by-side comparison. Use `hint-layout="detail"` to show an object beside a wider menu or `hint-layout="rows"` to stack two images. Set `hint-ratio` to the combined width / height when the crops need a different aspect ratio. Keep the four regular chests in one row without captions and name them in the image description. Keep labels and rewards legible at phone widths.
+
+Use Fox for character examples. Capture UI panels at high resolution in the game and save tight, lossless WebP crops. Aim for three source pixels per displayed pixel on phones. For world objects, move the camera close enough to show the full silhouette with a small margin. Use a taller 7:4 frame for a single object and wider frames for groups.
+
+Describe the full example in reading order with one `hint-alt`. Keep the hint text useful on its own. Load both images only when the hint opens and omit the whole comparison if either fails. Anchor hints above or below the whole row and give text priority on short screens. Keep the normal and Archipelago chest comparison visible above Spawns and Checks. In wide windows, center the small image between the Gold and Silver descriptions. In narrow windows, place the descriptions below their respective chests.
+
 The tooltip target is the label and its adjacent explanatory space. **Exclude the active control area**: enum arrows/value area, sliders, number inputs, and toggle switches. Moving onto a switch must dismiss the label hint rather than display it over the action. The progression label in quest Filters follows this split. Preserve an accessible description on the switch without adding a visual tooltip to the switch itself.
 
 ## 5. Buttons and text fields
@@ -100,13 +109,15 @@ Prefer at most **four counters per row**. Reuse `.run-start-settings` and `.run-
 
 On phones, chest spawn/check descriptions use `0.9rem` and their counter titles `0.95rem`. Keep the pair in two columns when the chest container reaches `19rem`, falling back to one column below that. All shared counter groups, including Upgrades, Rewards, rarity counts, slots and Shop, use `0.4rem` row gaps, compact `0.45rem` vertical card padding, and natural-flow `1rem` titles instead of reserved absolute-label space. Centered counter groups use a two-column threshold of `20rem` of container width. Keep this behavior in shared selectors, without per-window opt-in classes. Preserve the minus/value/plus controls and stack when they cannot fit.
 
-Use counters for exact quantities, prices, number of shop checks, slot counts and similar amounts. Do not replace these with sliders just because they have a maximum.
+Use counters for exact quantities, prices, number of shop checks, slot counts and similar amounts. Do not replace these with sliders just because they have a maximum. The single overall Goal counters keep their labels above the stepper within a short sentence; the sentence explains what the number applies to and wraps on narrow screens.
+
+For editable game quantities, place the shared `rangeButton` beside the counter or slider. Center the minus, value and plus controls within counter cards, with the die extending to their right. Pass the same bounds as the fixed input. Create one compact `bonk-window` for all dice at page startup so the first visible frame includes the border and title bar. Keep both `run-start-count` controls mounted without an option or die. On each open, reset validation and supply the selected setting’s inclusive integer limits, current values and save action. Apply saves the pair, or sets a fixed value when both limits match. Use fixed restores the previous number, and Escape or Close discards the draft. Display a question mark in place of randomized values. Store ranges in presets and resolve them only when generating YAML. Keep quest ranges on their own row so copying and removing rows preserves independent settings.
 
 ## 7. Enums, toggles and sliders
 
 **Enums:** `setting-enum` places the setting label on the left and the previous arrow, current option, next arrow and position dots on the right. Use for a finite list of named choices. Label hints belong on the left, not on the arrows. Keep arrows in the same place while cycling. At a setting container width of `36rem` or less, the current implementation stacks the label above a full-width control area; preserve the same choices and keyboard behavior.
 
-**Toggles:** `bonk-toggle` is a binary decision. Explain what on and off mean when it is not obvious. Use enums when the setting has several meaningful named modes. For quest Combine kills, on means sum the selected types; off means one selected type reaches the count.
+**On/off settings** in the main configuration use `setting-enum` with Off and On so the arrows match the game. Keep `bonk-toggle` for compact picker controls like Combine kills. Explain what on and off mean when it is not obvious. For quest Combine kills, on means sum the selected types and off means one selected type reaches the count.
 
 **Sliders:** use `setting-slider` when a bounded scale is useful to explore: percentages, share of a roster, and a short bounded choice such as Death Link Amnesty. Keep an editable value alongside the range for precision; clamp and snap to the declared min/max/step. Named discrete options belong in an enum; shop prices and amounts of shop checks belong in counters. The fact that a number is finite does not by itself justify a slider.
 
@@ -125,6 +136,12 @@ Biome presets in enemy grids are Forest, Desert, Graveyard and All maps (shared 
 At phone widths (720px and below), descriptions and helper/warning text use `1rem` with `1.3` line height and left alignment. Setting and dropdown labels use `1.05rem`. Keep buttons comfortably tappable and editable input text at least `1rem`; reduce reading text before reducing controls.
 
 All selection grids (characters, items, powerups, traps and quest targets) use compact `0.88rem` name labels on phones (`0.82rem` at 360px and below to accommodate longer item names). Starting-style grids use `0.45rem` horizontal and `0.5rem` vertical gaps. Below 360px, non-character grids tighten horizontal gaps to `0.25rem` and side padding to `0.35rem` so long item names still fit. Wrap at spaces, not arbitrary letters: Megachad, Robinette and Spaceman must remain whole; Sir Oofie and Tony McZoom can use two lines. Never clip names or force them into a fixed-height label. Reduce column count when available container width cannot fit the names. Test Starting and Goal grids at 320px and 390px, including the longest names. Item rarity and other selectable group headers remain a single horizontal button on phones: group name left, Select all/Unselect all right, with flexible empty space and a minimum `0.75rem` gap between them. Do not stack these labels vertically. Item rarity headers specifically use `1.1rem` side padding on phones to inset both labels from the frame; other group headers keep their shared padding. Apply these conventions to shared grid classes, not only character-specific selectors. Desktop typography and spacing are independent of these phone overrides.
+
+Keep the whole-playthrough character pool in Intro, before Start. Explain the effect of removing a character before the grid. For a reduced roster, show a titleless reminder on a dark amber background below the grid. Highlight the advice to finish choosing settings first. Link to the controls and keep the exact shortage in Finish. Players choose their own location counts and ranges. Never add checks automatically or offer a button that balances the pool for them. A shortage alone for a reduced roster blocks YAML generation without raising the floating error count.
+
+Keep Character Completion below the roster in Intro. Default it to Off. Show just the chosen percentages and keep their values when switching modes. Explain the manual Finish action in Unlocks and the room’s release permission. Missing chest or quest checks get a link to the relevant setting. Leave the counts unchanged.
+
+In Goal, Total wins counts repeats across any tiers. Each tier applies one count to every tier, and Per tier offers a separate count for each. Keep the existing `overall` preset value for Each tier.
 
 ## 9. Conditional content and stable interaction
 
@@ -213,3 +230,6 @@ Short click effects use the shared decoded-buffer player in `sounds.js`/`click-a
 Call `refreshButtons(this)` after a component renders. Refreshes coalesce into one animation frame, read only the requested component's buttons, and update attributes/styles only when changed. Reserve document-wide refresh for initial setup. Do not rebuild the complete button stylesheet twice on every input.
 
 When comparing a local development server with public hosting, test the same production build (`npm run build`, then `npm run preview -- --host 0.0.0.0`) on the same phone. Development-module loading, network conditions and cached versions differ; a fast desktop alone does not establish mobile performance. Check repeated input updates and stale sound buildup separately, and run the sound/refresh regression tests with `node --test src/*.test.js`.
+## Website versions
+
+The published site adds a version selector to the header of each archived release and the current page. Keep the selector usable at phone widths. Release configuration and publishing instructions are in [VERSIONS.md](VERSIONS.md).

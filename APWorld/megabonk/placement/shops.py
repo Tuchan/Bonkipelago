@@ -1,5 +1,6 @@
 import logging
 
+from ..catalog.items import SLOT_ITEMS
 from .simulation import allGoalsMet, simulate
 
 def preferMiddleShopRewards(world):
@@ -10,10 +11,8 @@ def preferMiddleShopRewards(world):
     if not shops:
         return
     shopSet = set(shops)
-    spheres = reachableSpheres(multiworld)
-    originallyReachable = set()
-    for sphere in spheres:
-        originallyReachable.update(sphere)
+    baseline = simulate(multiworld)
+    originallyReachable = baseline.reachable
     localChecks = set()
     for location in originallyReachable:
         if location.player == world.player and location not in shopSet:
@@ -22,7 +21,7 @@ def preferMiddleShopRewards(world):
         return
     ranks = {}
     count = 0
-    for sphere in spheres:
+    for sphere in baseline.spheres:
         checks = sphere & localChecks
         midpoint = (count + len(checks) / 2) / len(localChecks)
         for location in checks:
@@ -34,33 +33,30 @@ def preferMiddleShopRewards(world):
             continue
         if location.item.player != world.player or not location.item.advancement:
             continue
-        if location.item.name in ("Starting Slot - Weapon", "Starting Slot - Tome"):
+        if location.item.name in SLOT_ITEMS:
             continue
         if 0.4 <= ranks[location] <= 0.6:
             candidates.append(location)
     candidates.sort(key=lambda location: (location.player, location.name))
     world.random.shuffle(candidates)
-    from .slots import SLOT_ITEMS
     changed = 0
     attempts = 0
-    allState = multiworld.get_all_state()
+    placementState = baseline.state
     for shop in shops:
         if shop.locked or shop.item is None or not shop.item.advancement or shop.item.name in SLOT_ITEMS:
             continue
         for candidate in candidates[:32]:
             if attempts >= 128:
                 break
-            if not shop.can_fill(allState, candidate.item, False):
+            if not shop.can_fill(placementState, candidate.item, False):
                 continue
-            if not candidate.can_fill(allState, shop.item, False):
+            if not candidate.can_fill(placementState, shop.item, False):
                 continue
             attempts += 1
             swapItems(shop, candidate)
             try:
-                reachable = set()
-                for sphere in reachableSpheres(multiworld):
-                    reachable.update(sphere)
-                valid = originallyReachable <= reachable and allGoalsMet(multiworld, simulate(multiworld))
+                proposal = simulate(multiworld)
+                valid = originallyReachable <= proposal.reachable and allGoalsMet(multiworld, proposal)
             except Exception:
                 swapItems(shop, candidate)
                 raise

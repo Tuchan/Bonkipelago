@@ -1,7 +1,10 @@
+import { rangeButton } from "../range-picker.js";
+import { bounds } from "../random-ranges.js";
 import { LitElement, html } from "lit";
 import { buttonText } from "../button-text.js";
 import gameData from "../../../shared/game_data.json";
-import { characterLabel, itemLabel } from "../display-names.js";
+import { CHARACTERS, itemLabel } from "../display-names.js";
+import { bulkButton, characterGrid, pickButton } from "../selection-grid.js";
 import { refreshButtons } from "../site-shell.js";
 
 const OFF = "118, 122, 118";
@@ -13,11 +16,6 @@ const RARITIES = [
   { id: "epic", label: "Epic", color: "225, 94, 200" },
   { id: "legendary", label: "Legendary", color: "230, 193, 74" },
 ];
-
-const CHARACTERS = gameData.characters.map((id) => ({
-  id,
-  label: characterLabel(id),
-}));
 
 const ITEMS = Object.entries(gameData.items)
   .map(([id, rarity]) => ({ id, rarity, label: itemLabel(id) }))
@@ -35,6 +33,7 @@ const DEFAULT_ITEMS = ITEMS.filter((item) => item.rarity !== "legendary").map(
 export class StartingLoadout extends LitElement {
   static properties = {
     _characters: { state: true },
+    roster: { attribute: false },
     _count: { state: true },
     _items: { state: true },
     _itemCount: { state: true },
@@ -44,7 +43,8 @@ export class StartingLoadout extends LitElement {
 
   constructor() {
     super();
-    this._characters = new Set(CHARACTERS.map((character) => character.id));
+    this.roster = CHARACTERS;
+    this._characters = new Set(gameData.characters);
     this._count = 1;
     this._items = new Set(DEFAULT_ITEMS);
     this._itemCount = 1;
@@ -66,10 +66,10 @@ export class StartingLoadout extends LitElement {
 
   selection() {
     return {
-      characters: CHARACTERS.filter((character) =>
+      characters: this.roster.filter((character) =>
         this._characters.has(character.id),
       ).map((character) => character.id),
-      characterCount: this._count,
+      characterCount: this._countValue("characters"),
       items: ITEMS.filter((item) => this._items.has(item.id)).map(
         (item) => item.id,
       ),
@@ -121,7 +121,7 @@ export class StartingLoadout extends LitElement {
   }
 
   _maxCount(kind) {
-    return kind === "items" ? ITEMS.length : CHARACTERS.length;
+    return kind === "items" ? ITEMS.length : Math.max(1, this.roster.length);
   }
 
   _clampCount(count, kind) {
@@ -175,11 +175,11 @@ export class StartingLoadout extends LitElement {
   }
 
   _selectedSize(kind) {
-    return kind === "items" ? this._items.size : this._characters.size;
+    return kind === "items" ? this._items.size : this.selection().characters.length;
   }
 
   _countValue(kind) {
-    return kind === "items" ? this._itemCount : this._count;
+    return kind === "items" ? this._itemCount : this._clampCount(this._count, kind);
   }
 
   _applyCount(kind, count) {
@@ -261,6 +261,7 @@ export class StartingLoadout extends LitElement {
         >
           ${buttonText("+")}
         </button>
+        ${rangeButton(this, `starting_${noun}_count`, 1, max, count, `Starting ${noun}s`)}
       </span>
     `;
   }
@@ -272,11 +273,12 @@ export class StartingLoadout extends LitElement {
       }
       return "All items start locked. The items you select below, will be added to the pool and chosen at random from. If you start with 1 item and select 3, you will choose a random one from these 3. If you want to guarantee a specific item, only select that one.";
     }
-    return "All characters start locked. The ones you select below, will be chosen at random from. If you start with 1 character and select 3, you will choose a random one from these 3. If you want to guarantee a specific character, only select that one.";
+    return "Choose who can start unlocked. The game draws the starting characters at random from this selection. Everyone else in the pool can be unlocked during play.";
   }
 
   _shortage(kind) {
-    const count = this._countValue(kind);
+    const key = kind === "items" ? "starting_item_count" : "starting_character_count";
+    const count = bounds(key, this._countValue(kind), 1, this._maxCount(kind))[1];
     const selected = this._selectedSize(kind);
     if (selected >= count) return "";
     const noun = kind === "items" ? "items" : "characters";
@@ -293,8 +295,8 @@ export class StartingLoadout extends LitElement {
     const warnings = [];
     let total = 0;
     for (const rarity of RARITIES) {
-      const count = this._rarityCounts[rarity.id];
-      total += count;
+      const [low, count] = bounds(`starting_item_${rarity.id}`, this._rarityCounts[rarity.id], 0, this._rarityItems(rarity.id).length);
+      total += low;
       const selected = this._rarityItems(rarity.id).filter((item) =>
         this._items.has(item.id),
       ).length;
@@ -309,7 +311,7 @@ export class StartingLoadout extends LitElement {
         `You haven't selected enough ${rarity.label.toLowerCase()} items. You asked for ${count}, but ${checked}.`,
       );
     }
-    if (total === 0) warnings.push("Set at least one rarity above 0.");
+    if (total === 0) warnings.push("Set at least one rarity or its minimum above 0.");
     return warnings;
   }
 
@@ -356,7 +358,7 @@ export class StartingLoadout extends LitElement {
 
   _everythingSelected(kind) {
     if (kind === "items") return ITEMS.every((item) => this._items.has(item.id));
-    return CHARACTERS.every((character) => this._characters.has(character.id));
+    return this.roster.every((character) => this._characters.has(character.id));
   }
 
   _toggleEverything(kind) {
@@ -370,37 +372,7 @@ export class StartingLoadout extends LitElement {
   }
 
   _bulk(kind) {
-    const noun = kind === "items" ? "items" : "characters";
-    const label = this._everythingSelected(kind) ? "Unselect all" : "Select all";
-    return html`
-      <button
-        type="button"
-        class="starting-rarity starting-bulk"
-        style=${`--button-color: ${ON}`}
-        aria-label=${`${label} ${noun}`}
-        @click=${() => this._toggleEverything(kind)}
-      >
-        ${buttonText(label)}
-      </button>
-    `;
-  }
-
-  _pick(entry, selected, icons, toggle) {
-    return html`
-      <button
-        type="button"
-        class="starting-pick ${selected.has(entry.id) ? "is-on" : ""}"
-        aria-pressed=${selected.has(entry.id) ? "true" : "false"}
-        aria-label=${entry.label}
-        @click=${() => toggle(entry.id)}
-      >
-        <span class="starting-pick-square">
-          <img src="${icons}/${entry.id}.png" alt="" />
-          <span class="starting-pick-frame" aria-hidden="true"></span>
-        </span>
-        <span class="starting-pick-name">${entry.label}</span>
-      </button>
-    `;
+    return bulkButton(kind, this._everythingSelected(kind), () => this._toggleEverything(kind));
   }
 
   _itemGrid() {
@@ -425,7 +397,7 @@ export class StartingLoadout extends LitElement {
               ${buttonText(action)}
             </button>
             ${items.map((entry) =>
-              this._pick(entry, this._items, "assets/items", (id) =>
+              pickButton(entry, this._items, "assets/items", (id) =>
                 this._toggleItem(id),
               ),
             )}
@@ -438,20 +410,14 @@ export class StartingLoadout extends LitElement {
   render() {
     return html`
       <div class="starting-loadout">
-        <div class="starting-block bonk-setting-stack">
+        <div class="starting-block bonk-setting-stack" ?hidden=${!this.roster.length}>
           <text-header text="Starting Characters"></text-header>
           <div class="starting-toolbar">
             <div class="starting-toolbar-start">${this._countField("characters")}</div>
             ${this._bulk("characters")}
           </div>
           ${this._copy("characters")}
-          <div class="starting-grid character-grid">
-            ${CHARACTERS.map((entry) =>
-              this._pick(entry, this._characters, "assets/characters", (id) =>
-                this._toggleCharacter(id),
-              ),
-            )}
-          </div>
+          ${characterGrid("Starting characters", this.roster, this._characters, id => this._toggleCharacter(id))}
         </div>
         <div class="starting-block bonk-setting-stack">
           <text-header text="Starting Items"></text-header>
@@ -470,6 +436,7 @@ export class StartingLoadout extends LitElement {
                     ${RARITIES.map(
                       (rarity) => html`
                         <run-start-count
+                          option=${`starting_item_${rarity.id}`}
                           label=${rarity.label}
                           color=${rarity.color}
                           .value=${this._rarityCounts[rarity.id]}
@@ -477,6 +444,7 @@ export class StartingLoadout extends LitElement {
                           dec-label=${`Remove one starting ${rarity.label} item`}
                           inc-label=${`Add one starting ${rarity.label} item`}
                           value-label=${`How many ${rarity.label} items to start with`}
+                          @range-change=${() => this.requestUpdate()}
                           @count-change=${(event) =>
                             this._setRarityCount(rarity.id, event.detail)}
                         ></run-start-count>

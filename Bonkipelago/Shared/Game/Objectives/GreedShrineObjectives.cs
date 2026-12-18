@@ -14,78 +14,45 @@ namespace Bonkipelago
 {
     internal static class GreedShrineObjectives
     {
-        private static int _spawned;
-        private static int _activated;
-        private static bool _stageOpen;
-        private static bool _runMissed;
-        private static bool _runHadShrines;
+        static bool _clearedStage;
 
         internal static void StartRun()
         {
-            _spawned = 0;
-            _activated = 0;
-            _stageOpen = false;
-            _runMissed = false;
-            _runHadShrines = false;
-            Utils.RunNextFrame(() =>
-            {
-                if (_stageOpen || !IsInRun())
-                    return;
-                RefreshStage();
-            });
+            _clearedStage = false;
         }
 
         internal static void CheckStage()
         {
-            RefreshStage();
-            if (_stageOpen && _spawned > 0 && _activated >= _spawned)
-                Complete(false);
+            if (_clearedStage || !IsInRun() || !AllShrinesActivated())
+                return;
+            _clearedStage = true;
+            Complete(false);
         }
 
         internal static void OnVictory()
         {
-            var shrines = Cache.FindObjects<InteractableShrineGreed>(true);
-            if (shrines != null && shrines.Length > 0)
-                RefreshStage(false);
-            CloseStage();
-            if (_runMissed || !_runHadShrines)
+            if (!_clearedStage && !AllShrinesActivated())
                 return;
+            if (!_clearedStage)
+                Complete(false);
             Complete(true);
         }
 
-        internal static void CloseStage()
+        static bool AllShrinesActivated()
         {
-            if (!_stageOpen)
-                return;
-            _stageOpen = false;
-            if (_spawned > 0 && _activated < _spawned)
-                _runMissed = true;
-        }
-
-        static void RefreshStage(bool requirePlaying = true)
-        {
-            if (requirePlaying && !IsInRun())
-                return;
             var shrines = Cache.FindObjects<InteractableShrineGreed>(true);
-            int spawned = 0;
-            int activated = 0;
-            if (shrines != null)
+            var found = false;
+            if (shrines == null)
+                return false;
+            foreach (var shrine in shrines)
             {
-                for (int i = 0; i < shrines.Length; i++)
-                {
-                    var shrine = shrines[i];
-                    if (shrine == null)
-                        continue;
-                    spawned++;
-                    if (shrine.done)
-                        activated++;
-                }
+                if (shrine == null)
+                    continue;
+                if (!shrine.done)
+                    return false;
+                found = true;
             }
-            _spawned = spawned;
-            _activated = activated;
-            _stageOpen = true;
-            if (spawned > 0)
-                _runHadShrines = true;
+            return found;
         }
 
         static bool IsInRun()

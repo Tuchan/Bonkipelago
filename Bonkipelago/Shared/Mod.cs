@@ -10,11 +10,13 @@ namespace Bonkipelago
         public static void Initialize()
         {
             GameSaves.InitializeStorage();
+            DebugLogHistory.StartSession(PlayDump.Folder());
             OfflineQueue.Load();
 
             BonkipelagoSettings.Load();
             Network.RestoreLastConnection();
             Streamer.ApplyAutoStreamerMode();
+            TwitchAuth.Initialize();
 
             ClassInjector.RegisterTypeInIl2Cpp<PlayButtonOverlayChecker>();
             ClassInjector.RegisterTypeInIl2Cpp<ChoiceWindowWatcher>();
@@ -22,14 +24,21 @@ namespace Bonkipelago
 
         public static void Update()
         {
+            RunStartupDiagnostics.Tick();
             DeathDiagnostics.Tick();
             PauseMenuWindows.Tick();
             MenuVisibility.Tick();
             Utils.DrainMainThreadQueue();
+            Network.TickDeathLink();
             Network.TickConnection();
             UnlocksRelease.Tick();
+            UnlocksOther.Tick();
+            QuestTabs.Tick();
             Objectives.SampleTomeLevels();
             Funfacts.Tick();
+            TwitchAuth.Tick();
+            CrowdControlWindow.Tick();
+            TwitchPolls.Tick();
             Traps.Tick();
             Rewards.Tick();
             LogWindow.UpdatePlacement();
@@ -38,6 +47,7 @@ namespace Bonkipelago
 
         public static void LateUpdate()
         {
+            ChatVoteOverlay.AlignToObjective();
             Utils.KeepScores();
             MainMenuIntro.KeepCovered();
             LogWindow.KeepResizeCursor();
@@ -46,7 +56,11 @@ namespace Bonkipelago
 
         public static void SceneLoaded(int buildIndex, string sceneName)
         {
+            RunStartupDiagnostics.SceneLoaded(sceneName);
             DeathDiagnostics.Scene("scene loaded", sceneName);
+            CrowdControlWindow.Close();
+            TwitchPolls.Stop();
+            ChatVoteOverlay.Objective = null;
             Rewards.SuspendDelivery();
             Traps.ClearWarp();
             if (sceneName == "MainMenu")
@@ -64,6 +78,7 @@ namespace Bonkipelago
                 MapFog.Clear();
                 Data.Initialize();
                 Items.RegisterCustomItems();
+                ModHats.Preload();
                 Quests.Register();
                 Log.Msg("Menu steps starting");
                 RunMenuStep("Main menu", MainMenuOther.Initialize);
@@ -72,6 +87,7 @@ namespace Bonkipelago
                 RunMenuStep("Fun facts", Funfacts.Initialize);
                 RunMenuStep("Archipelago window", ArchipelagoWindow.Initialize);
                 RunMenuStep("Menu buttons", MenuButtons.Initialize);
+                RunMenuStep("Settings tab", SettingsTab.PrepareInMainMenu);
                 RunMenuStep("Log window", LogWindow.Initialize);
                 RunMenuStep("Map selection", MapSelection.Initialize);
                 LogWindow.UpdatePlacement();
@@ -90,14 +106,9 @@ namespace Bonkipelago
             }
             if (sceneName != "MainMenu")
                 MainMenuIntro.Dismiss();
-            if (sceneName == "GeneratedMap")
+            if (sceneName == "GeneratedMap" || sceneName == "FinalBossMap")
             {
-                LogWindow.UpdatePlacement();
-                PauseMenuWindows.Prepare();
-                MainMenuOther.PlaceInRun();
-            }
-            if (sceneName == "FinalBossMap")
-            {
+                RunMenuStep("Pause settings tab", SettingsTab.PrepareInGame);
                 LogWindow.UpdatePlacement();
                 PauseMenuWindows.Prepare();
                 MainMenuOther.PlaceInRun();

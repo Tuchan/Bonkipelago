@@ -144,8 +144,8 @@
         "Refresh": 6,
         "Skip": 6,
         "Banish": 6,
-        "Weapons": 1,
-        "Tomes": 1,
+        "Weapons": 0,
+        "Tomes": 0,
         "Silver": 20,
         "Boombox": 1,
         "Toggler": 1

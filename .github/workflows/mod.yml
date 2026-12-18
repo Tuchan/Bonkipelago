@@ -17,6 +17,8 @@ jobs:
   build:
     name: ${{ matrix.loader }}
     runs-on: ubuntu-latest
+    env:
+      THUNDERSTORE_NAMESPACE: Tuchan
     strategy:
       fail-fast: false
       matrix:
@@ -62,3 +64,49 @@ jobs:
           path: Bonkipelago/build/artifacts/Bonkipelago-${{ matrix.loader }}-${{ steps.version.outputs.value }}.dll
           archive: false
           if-no-files-found: error
+
+      - name: Check whether to publish to Thunderstore
+        id: thunderstore
+        if: matrix.loader == 'BepInEx' && github.ref == 'refs/heads/main' && !contains(steps.version.outputs.value, '-')
+        env:
+          THUNDERSTORE_SECRET_SET: ${{ secrets.THUNDERSTORE_SECRET != '' }}
+          MOD_VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          if [[ "$THUNDERSTORE_SECRET_SET" != true ]]; then
+            echo "::notice::Set THUNDERSTORE_SECRET to enable Thunderstore publishing."
+            exit 0
+          fi
+
+          url="https://thunderstore.io/api/experimental/package/$THUNDERSTORE_NAMESPACE/Bonkipelago/$MOD_VERSION/"
+          status="$(curl --silent --show-error --retry 3 --max-time 30 --output /dev/null --write-out '%{http_code}' "$url")"
+          case "$status" in
+            200) echo "Bonkipelago $MOD_VERSION is already on Thunderstore." ;;
+            404) echo "publish=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::Thunderstore version check failed (HTTP $status)."; exit 1 ;;
+          esac
+
+      - name: Prepare Thunderstore package
+        if: steps.thunderstore.outputs.publish == 'true'
+        run: |
+          package="Bonkipelago/build/thunderstore"
+          mkdir -p "$package"
+          cp Bonkipelago/build/BepInEx/Release/Bonkipelago.dll "$package/"
+          cp Bonkipelago/BepInEx/Thunderstore/README.md "$package/"
+          cp assets/full_icon.png "$package/icon.png"
+          touch "$package/Bonkipelago.Thunderstore"
+
+      - name: Upload Thunderstore Package
+        if: steps.thunderstore.outputs.publish == 'true'
+        uses: GreenTF/upload-thunderstore-package@v4.3
+        with:
+          path: Bonkipelago/build/thunderstore
+          wrap: BepInEx/plugins/Bonkipelago
+          namespace: ${{ env.THUNDERSTORE_NAMESPACE }}
+          token: ${{ secrets.THUNDERSTORE_SECRET }}
+          name: Bonkipelago
+          description: Archipelago randomizer integration for Megabonk.
+          version: ${{ steps.version.outputs.value }}
+          community: megabonk
+          repo: https://thunderstore.io
+          categories: mods
+          deps: BepInEx-BepInExPack_IL2CPP@6.0.788

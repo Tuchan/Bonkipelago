@@ -94,7 +94,6 @@ namespace Bonkipelago
                             var anyNewUnlocks = false;
                             foreach (var itemName in names)
                             {
-                                // Log.Msg($"Received {itemName}");
                                 if (ArchipelagoItemApplication.TryApplyItem(itemName))
                                     anyNewUnlocks = true;
                             }
@@ -121,7 +120,21 @@ namespace Bonkipelago
                 if (message == null) return;
                 RunAfterLogin(generation, () =>
                 {
-                    if (message is ReleaseLogMessage)
+                    if (message is ServerChatLogMessage server)
+                    {
+                        var wasAllowed = RoomRules.CanUseCrowdControl();
+                        if (RoomRules.HandleServerChat(server.Message))
+                        {
+                            var allowed = RoomRules.CanUseCrowdControl();
+                            if (wasAllowed && !allowed)
+                                TwitchPolls.Stop();
+                            if (allowed)
+                                SendChat("Crowd Control approved for this connection. Revoke with 'bonkcc revoke " + Network.playerName + "'");
+                            else
+                                SendChat("Crowd Control approval revoked. Approve with 'bonkcc approve " + Network.playerName + "'");
+                        }
+                    }
+                    else if (message is ReleaseLogMessage)
                         BeginReleaseBurst();
                     else if (message is CollectLogMessage collect && collect.IsActivePlayer)
                         BeginCollectBurst();
@@ -179,16 +192,20 @@ namespace Bonkipelago
                 return;
             }
 
-            if (!IsSupportedLogic(((LoginSuccessful)result).SlotData))
+            var login = (LoginSuccessful)result;
+            var slotData = login.SlotData;
+            if (!IsSupportedLogic(slotData))
             {
                 Log.Error("Rejected seed logic version");
                 ArchipelagoWindow.SetConnectionStatus("This seed uses unsupported logic", Color.red);
-                ReportConnectFailure("Unsupported seed logic version", "Regenerate this seed with the matching APWorld and mod.");
+                ReportConnectFailure("Unsupported seed logic version", "Use a mod version that supports this seed's APWorld.");
                 return;
             }
+            slotData.TryGetValue("enabled_characters", out var characters);
+            CharacterRoster.Configure(characters);
             ResetRunProgress();
             _linkState = LinkState.Connected;
-            currentLogin = (LoginSuccessful)result;
+            currentLogin = login;
             _serverBannerIndex = session.Items.Index;
             LogWindow.ClearLogs();
             Log.Msg("Connection successful");
@@ -206,7 +223,6 @@ namespace Bonkipelago
             deathLinkForcedDeath = false;
             ResetDeathLinkRuntime();
 
-            var slotData = currentLogin.SlotData;
             if (slotData.TryGetValue("death_link_deaths", out var deathsObj) && deathsObj is long deathsVal)
                 deathLinkThreshold = (int)deathsVal;
             if (slotData.TryGetValue("death_link_message", out var msgObj) && msgObj is string msgVal)
@@ -256,10 +272,15 @@ namespace Bonkipelago
             LoadQuestProgress(generation);
             Traps.Configure(slotData);
             ArchipelagoChests.Configure(slotData);
+            CharacterCompletion.Configure(
+                SlotNumber(slotData, "character_completion", 0),
+                SlotNumber(slotData, "character_completion_quests", 80),
+                SlotNumber(slotData, "character_completion_chests", 80));
             var itemCaps = true;
             if (slotData.TryGetValue("item_stack_caps", out var itemCapsObj) && itemCapsObj is long itemCapsVal)
                 itemCaps = itemCapsVal != 0;
             ItemCaps.SetCaps(itemCaps);
+            RunStartItems.Configure((RunStartItemTiming)SlotNumber(slotData, "run_start_item_timing", 0));
             var shopCharges = 6;
             if (slotData.TryGetValue("shop_charge_max", out var shopChargesObj) && shopChargesObj is long shopChargesVal)
                 shopCharges = (int)shopChargesVal;
@@ -310,7 +331,17 @@ namespace Bonkipelago
             _roomSeed = seed;
             _roomSlot = slot;
             _hasRoom = true;
-            OfflineQueue.Remember(_lastHost, _lastPort, _lastUsername, _lastPassword, seed, slot);
+            SortedDictionary<string, int> totals = null;
+            try
+            {
+                totals = UnlockItemCatalog.ReadCounts(slotData);
+                Save.ConfigureSkins(totals);
+            }
+            catch (Exception error)
+            {
+                Log.Warning("Could not read Other unlocks: " + error.Message);
+            }
+            OfflineQueue.Remember(_lastHost, _lastPort, _lastUsername, _lastPassword, seed, slot, totals);
             _savedItemIndex = OfflineQueue.ItemIndex();
             _loginItemIndex = session.Items.Index;
             _appliedItemEnd = 0;
@@ -326,6 +357,7 @@ namespace Bonkipelago
             else
                 Utils.RunNextFrame(ReleaseEmptyLoginPopups);
             _loginActions.Accept(generation);
+            HintCache.EnsureHintsFetched();
             ItemPopupsReady = true;
             QueueSavedChecks();
             _awaitingReconnect = false;
@@ -375,15 +407,15 @@ namespace Bonkipelago
         {
             if (slotData is not IDictionary<string, object> data || !data.TryGetValue("logic_version", out var raw) || raw == null)
                 return false;
-            if (raw is long whole)
-                return whole == LogicVersion;
-            if (raw is int number)
-                return number == LogicVersion;
-            if (raw is double precise)
-                return precise == LogicVersion;
-            if (raw is JValue token && token.Type == JTokenType.Integer)
-                return token.Value<long>() == LogicVersion;
-            return false;
+            var version = raw switch
+            {
+                long whole => whole,
+                int number => number,
+                double precise => precise,
+                JValue token when token.Type == JTokenType.Integer => token.Value<long>(),
+                _ => -1
+            };
+            return version == LogicVersion && data.ContainsKey("character_completion");
         }
 
         static int SlotNumber(System.Collections.Generic.IDictionary<string, object> slotData, string key, int fallback)

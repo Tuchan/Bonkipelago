@@ -8,8 +8,6 @@ using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.EventSystems;
-using UnityEngine.Events;
 
 namespace Bonkipelago.UI
 {
@@ -31,7 +29,7 @@ namespace Bonkipelago.UI
             });
         }
 
-        private static void SetFooterDescription(UnlocksFooter footer, string text)
+        internal static void SetFooterDescription(UnlocksFooter footer, string text)
         {
             if (footer.t_unlockDescription != null)
                 Utils.SetTextAndDisableLocalization(footer.t_unlockDescription.transform, text);
@@ -92,6 +90,7 @@ namespace Bonkipelago.UI
             {
                 var ui = windows[w];
                 if (ui == null || !ui.isActiveAndEnabled) continue;
+                if (UnlocksOther.Refresh(ui)) continue;
                 var unlocksTab = Cache.FindChild(ui.transform, "WindowLayers/Content/ScrollRect/Content");
                 if (unlocksTab == null) continue;
                 for (int i = 0; i < unlocksTab.childCount; i++)
@@ -115,18 +114,27 @@ namespace Bonkipelago.UI
             if (unlockable.GetInternalName() == Items.ArchipelagoMainItem.ToString()) return;
             var isUnlocked = Save.IsUnlocked(unlockable);
             SyncToggle(container);
-            UnavailableOverlay.EnsureUnavailableOverlay(child.gameObject, !isUnlocked, 0.6f);
-            var backgroundTexture = Cache.GetChildWithoutError(child.gameObject, "BackgroundTexture (1)");
-            if (backgroundTexture != null)
-                backgroundTexture.gameObject.SetActive(isUnlocked);
+            SetLocked(child.gameObject, !isUnlocked);
+            var hintName = Utils.GetHintNameFromUnlockable(unlockable);
+            ShowHintIcon(child.gameObject, !isUnlocked && !string.IsNullOrEmpty(hintName) && HintCache.HasHint(hintName));
+        }
 
-            var hintIcon = Cache.GetChildWithoutError(child.gameObject, "I_Hint");
+        internal static void SetLocked(GameObject card, bool locked)
+        {
+            UnavailableOverlay.EnsureUnavailableOverlay(card, locked, 0.6f);
+            Cache.GetChildWithoutError(card, "BackgroundTexture (1)")?.SetActive(!locked);
+        }
+
+        internal static void ShowHintIcon(GameObject card, bool visible)
+        {
+            var hintIcon = Cache.GetChildWithoutError(card, "I_Hint");
+            if (hintIcon == null && !visible) return;
             if (hintIcon == null)
             {
-                var alert = Cache.GetChildWithoutError(child.gameObject, "Alert (3)");
+                var alert = Cache.GetChildWithoutError(card, "Alert (3)");
                 if (alert != null)
                 {
-                    hintIcon = Cache.CacheGameObject(UnityEngine.Object.Instantiate(alert.gameObject, child.gameObject.transform));
+                    hintIcon = Cache.CacheGameObject(UnityEngine.Object.Instantiate(alert.gameObject, card.transform));
                     hintIcon.name = "I_Hint";
                     UnityEngine.Object.Destroy(Cache.GetComponent<AlertIcon>(hintIcon));
                     var animateUi = hintIcon.AddComponent<AnimateUi>();
@@ -140,43 +148,51 @@ namespace Bonkipelago.UI
                     }
                 }
             }
-            var hintName = Utils.GetHintNameFromUnlockable(unlockable);
             if (hintIcon != null)
-                hintIcon.gameObject.SetActive(!isUnlocked && !string.IsNullOrEmpty(hintName) && HintCache.HasHint(hintName));
+                hintIcon.SetActive(visible);
         }
 
         internal static void Opened(UnlocksUi ui)
         {
+            if (ui == null || !ui.isActiveAndEnabled) return;
             UnlocksRelease.Open(ui);
             selectedUnlockable = null;
-            var footerTransform = Cache.FindChild(ui.transform, "Footer");
-            var footer = footerTransform != null ? footerTransform.GetComponent<UnlocksFooter>() : null;
-            if (footer != null)
-            {
-                footer.lastSelected = null;
-                footer.SetEmpty();
-            }
+            ClearFooter(GetFooter(ui));
             RefreshItems();
             Utils.RunNextFrame(() =>
             {
                 if (ui != null && ui.isActiveAndEnabled)
+                {
+                    UnlocksOther.Install(ui);
                     RefreshItems();
+                }
             });
+        }
+
+        internal static UnlocksFooter GetFooter(UnlocksUi ui)
+        {
+            return Cache.GetComponent<UnlocksFooter>(Cache.FindChild(ui.transform, "Footer"));
+        }
+
+        internal static void ClearFooter(UnlocksFooter footer)
+        {
+            if (footer == null) return;
+            SetFooterWidth(footer, true);
+            footer.lastSelected = null;
+            footer.SetEmpty();
         }
 
         public static void RefreshFooter()
         {
             if (!MenuVisibility.IsUnlocksVisible()) return;
-            if (selectedUnlockable == null) return;
             var windows = Cache.FindObjects<UnlocksUi>();
             if (windows.Length == 0) return;
             HintCache.EnsureHintsFetched();
             for (int i = 0; i < windows.Length; i++)
             {
                 if (windows[i] == null || !windows[i].isActiveAndEnabled) continue;
-                var footerTransform = Cache.FindChild(windows[i].transform, "Footer");
-                if (footerTransform == null) continue;
-                var unlocksFooterComponent = Cache.GetComponent<UnlocksFooter>(footerTransform);
+                if (UnlocksOther.RefreshFooter(windows[i]) || selectedUnlockable == null) continue;
+                var unlocksFooterComponent = GetFooter(windows[i]);
                 if (unlocksFooterComponent == null) continue;
                 RefreshFooter(unlocksFooterComponent);
             }
@@ -186,37 +202,69 @@ namespace Bonkipelago.UI
         {
             bool unlockableUnlocked = Save.IsUnlocked(selectedUnlockable);
             var unlockableHintName = Utils.GetHintNameFromUnlockable(selectedUnlockable);
-            var unlockableName = (selectedUnlockable.localizedName?.GetLocalizedString() ?? selectedUnlockable.GetInternalName()) + $" <color={Utils.TextColors.TextColor}>({unlockableHintName})</color>";
+            var displayName = selectedUnlockable.localizedName?.GetLocalizedString() ?? selectedUnlockable.GetInternalName();
+            var unlockableName = displayName;
+            if (!string.IsNullOrEmpty(unlockableHintName))
+                unlockableName += $" <color={Utils.TextColors.TextColor}>({unlockableHintName})</color>";
 
             Utils.SetTextAndDisableLocalization(unlocksFooterComponent.t_unlockName.transform, unlockableName);
+            var character = selectedUnlockable.TryCast<CharacterData>();
+            var completion = character == null ? null : CharacterCompletion.For(character.GetInternalName());
+            if (completion != null)
+            {
+                SetFooterDescription(unlocksFooterComponent, FooterDescription(completion.Progress));
+                SetFinishButton(unlocksFooterComponent, displayName, completion);
+                return;
+            }
             SetFooterDescription(unlocksFooterComponent, FooterDescription(HintCache.GetUnlockDescriptionText(unlockableHintName, unlockableUnlocked)));
-            var unlockableHintCost = RoomRules.HintCost;
-            var unlockableHintPoints = Network.session?.RoomState.HintPoints ?? 0;
-            var showUnlockableHintButton = !unlockableUnlocked && !HintCache.HasHint(unlockableHintName);
-            Utils.SetCustomButton(unlocksFooterComponent.buyButton.gameObject, "Hint", "Hint", new Color(1f, 0.2f, 1f, 0.8f), () =>
+            var canHint = !unlockableUnlocked && !string.IsNullOrEmpty(unlockableHintName) && !HintCache.HasHint(unlockableHintName);
+            SetHintButton(unlocksFooterComponent, canHint, unlockableHintName, unlocksFooterComponent.lastSelected?.gameObject);
+        }
+
+        private static void SetFooterWidth(UnlocksFooter footer, bool reserveButton)
+        {
+            var content = footer.t_unlockName.transform.parent.GetComponent<RectTransform>();
+            var buy = footer.buyContainer.GetComponent<RectTransform>();
+            var right = buy.anchoredPosition.x - (reserveButton ? buy.rect.width + 20 : 0);
+            content.offsetMax = new Vector2(right, content.offsetMax.y);
+        }
+
+        static void SetFooterButton(UnlocksFooter footer, bool show)
+        {
+            SetFooterWidth(footer, show);
+            footer.buyContainer.SetActive(show);
+            footer.buyButton.gameObject.SetActive(show);
+            footer.t_buyPrice.gameObject.SetActive(show);
+        }
+
+        static void SetFinishButton(UnlocksFooter footer, string name, CharacterCompletion completion)
+        {
+            SetFooterButton(footer, completion.CanFinish);
+            if (!completion.CanFinish) return;
+            var selected = selectedUnlockable;
+            var green = new Color(0.25f, 0.8f, 0.42f, 1f);
+            var checks = completion.Remaining == 1 ? "1 check" : $"{completion.Remaining} checks";
+            Utils.SetTextAndDisableLocalization(footer.t_buyPrice.transform, checks);
+            Utils.SetCustomButton(footer.buyButton.gameObject, "FinishCharacter", "Finish", green, () =>
             {
-                var currentPoints = Network.session?.RoomState.HintPoints ?? 0;
-                var currentCost = RoomRules.HintCost;
-                if (currentCost > 0 && currentPoints < currentCost)
-                {
-                    Utils.ShowPopup("Not enough points", unlocksFooterComponent.buyButton.transform.position);
-                    return;
-                }
-                var itemName = Utils.GetHintNameFromUnlockable(unlocksFooterComponent.lastSelected.unlockable);
-                Network.SendChat($"!hint {itemName}");
-                Utils.SelectElement(unlocksFooterComponent.lastSelected.gameObject);
+                if (!MenuVisibility.IsUnlocksVisible() || selected != selectedUnlockable) return;
+                Utils.ShowChoiceWindow($"Finish {name}?",
+                    $"Send the remaining {checks} for {name}? Only their chests and character quests will be completed.",
+                    "Finish", green, () =>
+                    {
+                        if (MenuVisibility.IsUnlocksVisible() && selected == selectedUnlockable)
+                            completion.Finish();
+                    }, "Cancel", Color.gray, null);
             });
-            unlocksFooterComponent.buyContainer.gameObject.SetActive(!unlockableUnlocked);
-            unlocksFooterComponent.buyButton.gameObject.SetActive(showUnlockableHintButton);
-            if (showUnlockableHintButton)
-            {
-                Utils.SetTextAndDisableLocalization(unlocksFooterComponent.t_buyPrice.transform, $"{unlockableHintPoints}/{unlockableHintCost} pts");
-                unlocksFooterComponent.t_buyPrice.gameObject.SetActive(true);
-            }
-            else
-            {
-                unlocksFooterComponent.t_buyPrice.gameObject.SetActive(unlockableUnlocked);
-            }
+        }
+
+        internal static void SetHintButton(UnlocksFooter footer, bool canHint, string itemName, GameObject card)
+        {
+            var show = canHint && (Network.RoomConnected || OfflineQueue.HasRoom());
+            SetFooterButton(footer, show);
+            if (!show) return;
+
+            MenuButtons.ConfigureHint(footer.buyButton.gameObject, footer.t_buyPrice.transform, itemName, card);
         }
     }
 
@@ -292,6 +340,8 @@ namespace Bonkipelago.UI
     [HarmonyPatch(typeof(UnlocksUi), "Refresh")]
     internal static class UnlocksUiRefreshPatch
     {
+        public static bool Prefix(UnlocksUi __instance) => !UnlocksOther.IsShowing(__instance);
+
         public static void Postfix()
         {
             UnlocksTab.RefreshItems();
@@ -315,16 +365,16 @@ namespace Bonkipelago.UI
     [HarmonyPatch(typeof(UnlockContainer), "OnSelect")]
     internal static class UnlockContainerOnSelectPatch
     {
-        public static bool Prefix(BaseEventData eventData)
+        public static bool Prefix(UnlockContainer __instance)
         {
-            var unlockableData = Cache.GetComponent<UnlockContainer>(eventData.selectedObject).unlockable;
-            if (unlockableData != null)
-                UnlocksTab.selectedUnlockable = unlockableData;
+            if (UnlocksOther.SelectCard(__instance)) return false;
+            if (__instance.unlockable != null)
+                UnlocksTab.selectedUnlockable = __instance.unlockable;
             return true;
         }
-        public static void Postfix(BaseEventData eventData)
+        public static void Postfix(UnlockContainer __instance)
         {
-            UnlocksTab.Select(Cache.GetComponent<UnlockContainer>(eventData.selectedObject));
+            UnlocksTab.Select(__instance);
         }
     }
 

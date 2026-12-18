@@ -1,4 +1,4 @@
-import gameData from "../../shared/game_data.json";
+import gameData from "../../shared/game_data.json" with { type: "json" };
 
 const STARTING_MAP = "Forest";
 
@@ -15,9 +15,22 @@ const TRAPS = [
   "Remove Item",
   "Map Fog",
   "Boss Curse",
+  "Chest Price Increase",
 ];
 
-const RARITIES = ["Common", "Rare", "Epic", "Legendary"];
+export const STARTING_ITEM_RARITIES = ["Common", "Rare", "Epic", "Legendary"];
+export const WEAPON_SLOT_ITEM = "Shop - Weapon Slot";
+export const TOME_SLOT_ITEM = "Shop - Tome Slot";
+
+const LEGACY_STARTING_SLOT_NAMES = new Map([
+  ...STARTING_ITEM_RARITIES.map((rarity) => [`Starting Slot - ${rarity}`, `Starting Item - ${rarity}`]),
+  ["Starting Slot - Weapon", WEAPON_SLOT_ITEM],
+  ["Starting Slot - Tome", TOME_SLOT_ITEM],
+]);
+
+export function canonicalItemName(name) {
+  return LEGACY_STARTING_SLOT_NAMES.get(name) ?? name;
+}
 
 function named(prefix, names) {
   return names.map((name) => `${prefix} - ${name}`);
@@ -25,6 +38,15 @@ function named(prefix, names) {
 
 function labeled(prefix, group, ids) {
   return ids.map((id) => `${prefix} - ${gameData.names[group][id]}`);
+}
+
+export function disabledCharacterItems(roster, skinsInPool = true) {
+  const disabled = gameData.characters.filter(id => !roster.includes(id));
+  const disabledSkins = skinsInPool ? disabled : gameData.characters;
+  return new Set([
+    ...labeled("Character", "characters", disabled),
+    ...labeled("Skin", "skins", disabledSkins.flatMap(id => gameData.skins[id].slice(1))),
+  ]);
 }
 
 function collect() {
@@ -38,15 +60,15 @@ function collect() {
     ...labeled("Weapon", "weapons", gameData.weapons),
     ...labeled("Item", "items", Object.keys(gameData.items)),
     ...labeled("Tome", "tomes", gameData.tomes),
-    ...labeled("Shop", "shop", Object.keys(gameData.shop_items)),
+    ...labeled("Shop", "shop", Object.keys(gameData.shop_items).filter((id) => gameData.shop_items[id] > 0)),
     ...labeled("Hat", "hats", gameData.hats),
     ...named("Progressive Tier", Object.keys(gameData.progressive_tiers)),
     ...named("Map", Object.keys(gameData.progressive_tiers).filter((name) => name !== STARTING_MAP)),
-    ...named("Starting Slot", RARITIES),
+    ...named("Starting Item", STARTING_ITEM_RARITIES),
     "Unlock - Fog",
     "Progressive - Fog",
-    "Starting Slot - Weapon",
-    "Starting Slot - Tome",
+    WEAPON_SLOT_ITEM,
+    TOME_SLOT_ITEM,
     ...named("Powerup", Object.values(gameData.powerups).map((powerup) => powerup.name)),
     "Unlock - Shrines",
     ...named("Shrine Upgrade", Object.values(gameData.shrine_stats)),
@@ -60,13 +82,14 @@ function collect() {
     "Unlock - Pots",
     "Pot - Normal",
     "Pot - Silver",
+    "Unlock - Tumbleweeds",
     "Unlock - Chests",
     "Shop - Archipelago Chest",
     ...named("Chest", gameData.interactables.chest_kinds),
     "Unlock - Greed Shrine",
     "Unlock - Boss Curse Shrine",
     "Unlock - Challenge Shrine",
-    ...named("Filler", ["Chest", "Moai", "Shrine"]),
+    ...named("Filler", ["Chest", "Moai", "Shrine", "Gold", "Silver"]),
     ...named("Trap", TRAPS),
   ];
   return [...new Set(names)].sort((a, b) => a.localeCompare(b));

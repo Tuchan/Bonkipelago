@@ -45,7 +45,7 @@ class TestSimpleGates(unittest.TestCase):
             def has(self, name, player, count=1):
                 return name in self.owned
         state = State()
-        world = SimpleNamespace(player=1, options=SimpleNamespace(
+        world = SimpleNamespace(player=1, characterItems=["Character - Fox", "Character - Calcium"], options=SimpleNamespace(
             map_gate=MapGate.option_characters, map_progression=MapProgression.option_map_unlocks, map_desert_characters=2,
             map_desert_progress=50), mapProgressItems=["Character - Fox", "Map - Desert"])
         rule = tierRule(world, "Desert", 0)
@@ -72,7 +72,7 @@ class TestSimpleGates(unittest.TestCase):
                 return name in self.owned
         for gate in (MapGate.option_items_characters, MapGate.option_progress_characters, MapGate.option_all):
             with self.subTest(gate=gate):
-                world = SimpleNamespace(player=1, options=SimpleNamespace(
+                world = SimpleNamespace(player=1, characterItems=["Character - Fox", "Character - Calcium"], options=SimpleNamespace(
                     map_gate=gate, map_progression=MapProgression.option_map_unlocks, map_desert_characters=2,
                     map_desert_progress=100), mapProgressItems=["Unlock - Chests"])
                 rule = tierRule(world, "Desert", 0)

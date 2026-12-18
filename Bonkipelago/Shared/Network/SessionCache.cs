@@ -53,11 +53,27 @@ namespace Bonkipelago
                 if (string.IsNullOrEmpty(name)) continue;
                 Items.TryGetValue(name, out var count);
                 Items[name] = count + 1;
-                if (count == 0 && name.StartsWith("Character - ", StringComparison.Ordinal))
+                if (count == 0 && name.StartsWith("Character - ", StringComparison.Ordinal)
+                    && CharacterRoster.Includes(ItemNames.Resolve("characters", name.Substring("Character - ".Length))))
                     _characters++;
             }
             _itemSnapshot = received;
             _revision++;
+        }
+
+        internal static void SaveUnlocks()
+        {
+            try
+            {
+                EnsureItems();
+                if (_session == null) return;
+                OfflineQueue.UpdateUnlocks(Items, Items.Values.Sum());
+                HintCache.SyncDetails(_session, _revision);
+            }
+            catch (Exception error)
+            {
+                Log.Warning("Could not sync Other unlocks: " + error.Message);
+            }
         }
 
         public static int ItemRevision { get { EnsureItems(); return _revision; } }

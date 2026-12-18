@@ -33,7 +33,8 @@ namespace Bonkipelago
                 metadata.Version.ToString(),
                 "Bonkipelago-BepInEx.zip",
                 runner.StartManaged,
-                runner.StopManaged);
+                runner.StopManaged,
+                updatesViaModManager: File.Exists(Path.Combine(modDirectory, "Bonkipelago.Thunderstore")));
 
             Mod.Initialize();
 

@@ -1,13 +1,57 @@
 from Options import OptionError
 
-from ..catalog.items import item_table
-from ..catalog.load import ITEM_RARITIES, STARTING_MAP, STARTER_WEAPONS, WEAPONS
-from ..catalog.names import characterItem, passiveItem, progressiveTierItem
-from ..options import GoalCharacters, MapProgression, RandomizeCharacterWeapons, StartingItemMode
+from ..catalog.items import REWARD_CHEST, filler_item_names, item_table
+from ..catalog.load import CHARACTERS, ITEM_RARITIES, SKINS_MAP, STARTING_MAP, STARTER_WEAPONS, WEAPONS
+from ..catalog.names import characterItem, passiveItem, progressiveTierItem, skinItem
+from ..options import GoalCharacters, GoalLevelMode, GoalWinMode, MapGate, MapProgression, RandomizeCharacterWeapons, StartingItemMode
 from .goals import GoalSpec
 from .rules import prepareGates, requestEarlyFog
 
+def prepareCharacters(world) -> None:
+    options = world.options
+    selected = set(options.enabled_characters.value)
+    if not selected or not selected.issubset(CHARACTERS):
+        raise OptionError("Select at least one valid character in enabled_characters")
+    world.characters = [name for name in CHARACTERS if name in selected]
+    world.characterItems = [characterItem(name) for name in world.characters]
+    options.enabled_characters.value = world.characters
+    options.starting_characters.value = [name for name in options.starting_characters.value if name in selected]
+    disabled = set(CHARACTERS) - selected
+    world.disabledItems = {characterItem(name) for name in disabled}
+    world.disabledItems.update(skinItem(skin) for name in disabled for skin in SKINS_MAP.get(name, [])[1:])
+    world.replacedSkins = set() if options.skins_in_pool else {
+        skinItem(skin) for name in world.characters for skin in SKINS_MAP[name][1:]
+    }
+    world.fillerNames = tuple(
+        REWARD_CHEST if name in world.replacedSkins else name
+        for name in filler_item_names if name not in world.disabledItems
+    )
+    for option in (options.forced_items, options.start_inventory):
+        for name, count in option.value.items():
+            if count > 0 and name in world.disabledItems:
+                raise OptionError(f"{name} belongs to a disabled character in {option.display_name}")
+            if count > 0 and name in world.replacedSkins:
+                raise OptionError(f"Remove {name} from {option.display_name} or enable skins_in_pool")
+    if options.goal_characters.value == GoalCharacters.option_specific:
+        for name in options.goal_character_list.value:
+            if name not in selected:
+                raise OptionError(f"Character goal requires disabled character {name}")
+    for active, goals in (
+        (options.goal_win_mode.value == GoalWinMode.option_per_character, options.goal_wins),
+        (options.goal_level_mode.value == GoalLevelMode.option_per_character, options.goal_levels),
+    ):
+        if active:
+            for name, count in goals.value.items():
+                if count > 0 and name not in selected:
+                    raise OptionError(f"{goals.display_name} requires disabled character {name}")
+    if int(options.map_gate) in (MapGate.option_characters, MapGate.option_items_characters,
+                                 MapGate.option_progress_characters, MapGate.option_all):
+        for gate in (options.map_desert_characters, options.map_graveyard_characters):
+            if int(gate) > len(selected):
+                raise OptionError(f"{gate.display_name} requires {int(gate)} characters, but only {len(selected)} are enabled")
+
 def prepareEarly(world) -> None:
+    prepareCharacters(world)
     if (
         world.options.goal_characters.value == GoalCharacters.option_specific
         and not world.options.goal_character_list.value
@@ -18,7 +62,7 @@ def prepareEarly(world) -> None:
     precollected: set[str] = set()
     startInventory = world.options.start_inventory.value
 
-    if not any(name.startswith("Character - ") for name in startInventory):
+    if not any(startInventory.get(name, 0) > 0 for name in world.characterItems):
         for name in startingCharacterNames(world):
             precollected.add(characterItem(name))
     if not any(name.startswith("Item - ") for name in startInventory):
@@ -33,7 +77,8 @@ def prepareEarly(world) -> None:
     for name in world.precollected:
         world.multiworld.push_precollected(world.create_item(name))
     grantForced(world)
-    world.startingWeapons = shuffledStarters(world)
+    world.startingWeapons = {name: weapon for name, weapon in shuffledStarters(world).items()
+                             if name in world.characters}
     world.weaponSlotStart, world.weaponSlotMax = slotBounds(world, 
         world.options.starting_weapon_slots, world.options.max_weapon_slots, "weapon"
     )
@@ -54,21 +99,23 @@ def assignQuestCharacters(world) -> list[dict]:
         if not locations:
             assigned.append(quest)
             continue
-        pool = [entry["character"] for entry in locations]
-        count = int(quest.get("character_count", len(pool)))
+        enabled = [entry for entry in locations if entry["character"] in world.characters]
+        pool = [entry["character"] for entry in enabled]
+        if not pool:
+            raise OptionError(f"Quest {quest['id']} has no enabled characters")
+        count = int(quest.get("character_count", len(locations)))
+        if count == len(locations):
+            count = len(pool)
+        quest["characters"] = pool
+        quest["character_count"] = count
         if count > len(pool):
             raise OptionError(
                 "Quest character count is higher than the number of characters in the pool"
             )
         if count < len(pool):
             chosen = set(world.random.sample(pool, count))
-            kept = []
-            for entry in locations:
-                if entry["character"] in chosen:
-                    kept.append(entry)
-            quest["locations"] = kept
-        else:
-            quest["locations"] = list(locations)
+            enabled = [entry for entry in enabled if entry["character"] in chosen]
+        quest["locations"] = enabled
         assigned.append(quest)
     return assigned
 
@@ -77,7 +124,7 @@ def startingCharacterNames(world) -> list[str]:
     count = int(world.options.starting_character_count.value)
     if count > len(pool):
         raise OptionError(
-            "Starting character count is higher than the number of checked characters"
+            "Starting character count is higher than the number of enabled starting characters"
         )
     return world.random.sample(pool, count)
 

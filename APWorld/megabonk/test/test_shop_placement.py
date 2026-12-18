@@ -5,6 +5,7 @@ from BaseClasses import ItemClassification, LocationProgressType
 from Fill import distribute_items_restrictive
 from test.general import setup_multiworld
 from .. import MegabonkWorld
+from ..catalog.items import SLOT_ITEMS
 from ..catalog.quests import normalizeQuests
 from ..options import ShopNames
 from ..placement.rewards import preferRewards
@@ -86,7 +87,7 @@ class TestShopPlacement(unittest.TestCase):
                 for shop, item in before.items():
                     if not item.advancement:
                         self.assertIs(shop.item, item)
-                    elif shop.item is not item and item.name not in ("Starting Slot - Weapon", "Starting Slot - Tome"):
+                    elif shop.item is not item and item.name not in SLOT_ITEMS:
                         moved += 1
                         self.assertTrue(shop.locked)
                         self.assertIn(id(shop.item), middle_items)

@@ -27,9 +27,34 @@ namespace Bonkipelago
             public int ItemIndex { get; set; } = -1;
             public List<long> Checks { get; set; } = new();
             public JObject GoalProgress { get; set; }
+            public UnlockState Unlocks { get; set; }
+            public HintState Hints { get; set; } = new();
+        }
+
+        internal sealed class HintState
+        {
+            public Dictionary<string, string> Known { get; set; } = new();
+            public Dictionary<string, List<string>> Pending { get; set; } = new();
+            public Dictionary<string, string> Sources { get; set; } = new();
+            public int? Points { get; set; }
+            public int Cost { get; set; }
+        }
+
+        internal sealed class UnlockState
+        {
+            public SortedDictionary<string, int> Totals { get; set; }
+            public Dictionary<string, int> Received { get; set; } = new();
+            public int InventorySize { get; set; }
+
+            internal int Count(string name)
+            {
+                return Received.TryGetValue(name, out var count) ? count : 0;
+            }
         }
 
         static FileState _state = new();
+        internal static HintState Hints { get; private set; } = new();
+        internal static UnlockState Unlocks { get; private set; }
 
         static string FilePath
         {
@@ -97,15 +122,25 @@ namespace Bonkipelago
                         continue;
                     room.Seed ??= "";
                     room.Checks ??= new();
+                    room.Hints ??= new();
+                    room.Hints.Known ??= new();
+                    room.Hints.Pending ??= new();
+                    room.Hints.Sources ??= new();
+                    if (room.Unlocks?.Totals == null || room.Unlocks.Received == null)
+                        room.Unlocks = null;
                 }
                 loaded.Rooms.RemoveAll(room => room == null);
                 _state = loaded;
+                Unlocks = Current()?.Unlocks;
+                Hints = Current()?.Hints ?? new();
             }
             catch (Exception e)
             {
                 Log.Warning("Could not read saved checks: " + e.Message);
                 Quarantine();
                 _state = new FileState();
+                Hints = new();
+                Unlocks = null;
             }
         }
 
@@ -127,7 +162,7 @@ namespace Bonkipelago
             }
         }
 
-        public static void Remember(string host, int port, string username, string password, string seed, int slot)
+        public static void Remember(string host, int port, string username, string password, string seed, int slot, SortedDictionary<string, int> totals)
         {
             _state.Host = host ?? "";
             _state.Port = port;
@@ -136,9 +171,40 @@ namespace Bonkipelago
             _state.Seed = seed ?? "";
             _state.Slot = slot;
             _state.HasRoom = _state.Seed.Length > 0;
-            if (_state.HasRoom)
-                FindOrAdd(_state.Seed, slot);
+            var room = _state.HasRoom ? FindOrAdd(_state.Seed, slot) : null;
+            Unlocks = room?.Unlocks;
+            Hints = room?.Hints ?? new();
+            if (totals != null)
+            {
+                if (Unlocks == null || !Unlocks.Totals.SequenceEqual(totals))
+                {
+                    Unlocks = new UnlockState
+                    {
+                        Totals = totals,
+                        Received = Unlocks?.Received ?? new(),
+                        InventorySize = Unlocks?.InventorySize ?? 0
+                    };
+                }
+                if (room != null) room.Unlocks = Unlocks;
+            }
             Save();
+        }
+
+        internal static void UpdateUnlocks(IReadOnlyDictionary<string, int> items, int inventorySize)
+        {
+            var state = Unlocks;
+            if (state == null || inventorySize < state.InventorySize) return;
+            var changed = inventorySize != state.InventorySize;
+            state.InventorySize = inventorySize;
+            foreach (var name in state.Totals.Keys)
+            {
+                items.TryGetValue(name, out var count);
+                if (state.Count(name) == count) continue;
+                if (count == 0) state.Received.Remove(name);
+                else state.Received[name] = count;
+                changed = true;
+            }
+            if (changed) Save();
         }
 
         public static int ItemIndex()
@@ -253,7 +319,7 @@ namespace Bonkipelago
             return room;
         }
 
-        static void Save()
+        internal static void Save()
         {
             try
             {

@@ -422,7 +422,8 @@ namespace Bonkipelago
 
         static readonly Dictionary<int, Action> _choiceClose = new();
 
-        public static bool ShowChoiceWindow(string title, string message, string acceptText, Color acceptColor, Action onAccept, string declineText, Color declineColor, Action onDecline, Action onDismiss = null)
+        public static bool ShowChoiceWindow(string title, string message, string acceptText, Color acceptColor, Action onAccept,
+            string declineText, Color declineColor, Action onDecline, Action onDismiss = null, UI.UpdatePrompt update = null)
         {
             var ui = Cache.GetGameObject("AlwaysManagers/AlwaysUI");
             if (ui == null) return false;
@@ -470,12 +471,35 @@ namespace Bonkipelago
                 close?.Invoke();
             }
 
-            StyleChoiceButtons(created, acceptText, acceptColor, () => Choose(true), declineText, declineColor, () => Choose(false), Dismiss);
+            update?.Configure(created, onAccept != null);
+
+            void StyleButtons()
+            {
+                foreach (var button in created.GetComponentsInChildren<Button>(true))
+                {
+                    if (button.name == "B_Yes")
+                        StylePromptButton(button, acceptText, acceptColor, () => Choose(true));
+                    else if (button.name == "B_No")
+                        StylePromptButton(button, declineText, declineColor, () => Choose(false));
+                    else if (update != null && button.name == "B_ViewRelease")
+                        StylePromptButton(button, "View release", new Color(0.24f, 0.61f, 0.89f), update.ViewRelease);
+                    else if (button.name == "B_Back")
+                        RewirePromptButton(button, Dismiss);
+
+                    if (update != null && button.GetComponent<ButtonTextWrapper>() is { } wrapper)
+                    {
+                        wrapper.paddingX = 25;
+                        wrapper.Refresh();
+                    }
+                }
+            }
+
+            StyleButtons();
             RunNextFrame(() =>
             {
                 if (created == null || !_choiceClose.ContainsKey(id))
                     return;
-                StyleChoiceButtons(created, acceptText, acceptColor, () => Choose(true), declineText, declineColor, () => Choose(false), Dismiss);
+                StyleButtons();
             });
             return true;
         }
@@ -501,21 +525,6 @@ namespace Bonkipelago
             }
             onClose = null;
             return false;
-        }
-
-        static void StyleChoiceButtons(DWindowPrompt prompt, string acceptText, Color acceptColor, Action onAccept, string declineText, Color declineColor, Action onDecline, Action onDismiss)
-        {
-            var buttons = prompt.GetComponentsInChildren<Button>(true);
-            for (int i = 0; i < buttons.Length; i++)
-            {
-                var button = buttons[i];
-                if (button.name == "B_Yes")
-                    StylePromptButton(button, acceptText, acceptColor, onAccept);
-                else if (button.name == "B_No")
-                    StylePromptButton(button, declineText, declineColor, onDecline);
-                else if (button.name == "B_Back")
-                    RewirePromptButton(button, onDismiss);
-            }
         }
 
         static void StylePromptButton(Button button, string label, Color color, Action onClick)
