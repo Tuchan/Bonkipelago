@@ -4,6 +4,8 @@ export function characterLabel(id) {
   return gameData.names.characters[id];
 }
 
+export const CHARACTERS = gameData.characters.map(id => ({ id, label: characterLabel(id) }));
+
 export function itemLabel(id) {
   return gameData.names.items[id];
 }

@@ -6,7 +6,7 @@ import { deathLinkDeaths } from "./death-link.js";
 import { characterWeaponMode } from "./weapon-settings.js";
 import { syncGoal } from "./goal-settings.js";
 import { sanitizePowerups } from "./components/powerup-settings.js";
-import { canonicalItemName } from "./item-names.js";
+import { canonicalItemName, disabledCharacterItems } from "./item-names.js";
 import gameData from "../../shared/game_data.json";
 
 const CHARACTER_IDS = new Set(gameData.characters);
@@ -25,6 +25,7 @@ const KEYS = [
   "fogged_map",
   "fog_vision",
   "fog_steps",
+  "enabled_characters",
   "starting_characters",
   "starting_character_count",
   "starting_items",
@@ -320,13 +321,14 @@ export function sanitizeSettings(raw) {
     map_progression:
       raw.map_progression === "map_unlocks" ? "map_unlocks" : "progressive_tiers",
     map_gate: raw.map_gate === "both" ? "items_progress" : ["none", "items", "progress", "characters", "items_progress", "items_characters", "progress_characters", "all"].includes(raw.map_gate) ? raw.map_gate : "items",
-    map_desert_characters: countBetween(raw.map_desert_characters, 3, 0, 21),
-    map_graveyard_characters: countBetween(raw.map_graveyard_characters, 6, 0, 21),
+    map_desert_characters: countBetween(raw.map_desert_characters, 3, 0, CHARACTER_TOTAL),
+    map_graveyard_characters: countBetween(raw.map_graveyard_characters, 6, 0, CHARACTER_TOTAL),
     map_desert_progress: countBetween(raw.map_desert_progress, 20, 0, 100),
     map_graveyard_progress: countBetween(raw.map_graveyard_progress, 40, 0, 100),
     fogged_map: fogMode(raw.fogged_map),
     fog_vision: fogVision(raw.fog_vision),
     fog_steps: fogSteps(raw.fog_steps),
+    enabled_characters: raw.enabled_characters == null ? gameData.characters : characterList(raw.enabled_characters),
     starting_characters:
       characters === "all" || Array.isArray(characters) ? characters : "all",
     starting_character_count: numberOr(raw.starting_character_count, 1),
@@ -549,8 +551,8 @@ export function currentSettings() {
     map_gate: mapGateValue(),
     map_desert_progress: counterCount("map_desert_progress", 20, 0, 100),
     map_graveyard_progress: counterCount("map_graveyard_progress", 40, 0, 100),
-    map_desert_characters: counterCount("map_desert_characters", 3, 0, 21),
-    map_graveyard_characters: counterCount("map_graveyard_characters", 6, 0, 21),
+    map_desert_characters: counterCount("map_desert_characters", 3, 0, CHARACTER_TOTAL),
+    map_graveyard_characters: counterCount("map_graveyard_characters", 6, 0, CHARACTER_TOTAL),
     fogged_map: enumValue("fogged_map"),
     shrine_randomization: shrineMode(enumValue("shrine_randomization")),
     moai_unlock: flag(enumValue("moai_unlock"), false),
@@ -583,6 +585,7 @@ export function currentSettings() {
     succ_shrine: flag(enumValue("succ_shrine"), false),
     fog_vision: fogVision(document.querySelector('run-start-count[option="fog_vision"]').value),
     fog_steps: fogSteps(document.querySelector('run-start-count[option="fog_steps"]').value),
+    enabled_characters: document.querySelector("character-pool").roster.map(({ id }) => id),
     starting_characters: start.characters,
     starting_character_count: start.characterCount,
     starting_items: start.items,
@@ -711,10 +714,37 @@ function enumValue(option) {
   return values[el._i] ?? values[0];
 }
 
+const preferredCounts = new Map();
+
+function applyRoster(roster) {
+  for (const host of document.querySelectorAll("starting-loadout, goal-character-picks, goal-character-counts, quest-objectives")) {
+    host.roster = roster;
+  }
+  document.querySelector("chest-silver").characterCount = roster.length;
+  document.querySelector("forced-items").disabledItems = disabledCharacterItems(roster.map(({ id }) => id));
+  for (const key of ["goal_character_amount", "goal_win_size", "goal_level_size", "map_desert_characters", "map_graveyard_characters"]) {
+    const control = document.querySelector(`[option="${key}"]`);
+    const previous = preferredCounts.get(key);
+    const preferred = previous && control.value === previous.capped ? previous.value : control.value;
+    control.max = Math.max(1, roster.length);
+    control.setValue(preferred);
+    preferredCounts.set(key, { value: preferred, capped: control.value });
+  }
+}
+
+document.addEventListener("roster-change", event => {
+  applyRoster(event.detail);
+  syncGoal();
+});
+
 export function applySettings(settings) {
   const next = sanitizeSettings(settings);
   loadRanges(next.ranges);
   for (const host of document.querySelectorAll("run-start-count, setting-slider")) host.requestUpdate();
+  const pool = document.querySelector("character-pool");
+  pool.load(next.enabled_characters);
+  applyRoster(pool.roster);
+  preferredCounts.clear();
   document.querySelector("starting-loadout").load(next);
   document.getElementById("goal-win-characters").load(next.goal_wins);
   document.getElementById("goal-level-characters").load(next.goal_levels);

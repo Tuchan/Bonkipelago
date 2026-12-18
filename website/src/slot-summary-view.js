@@ -1,3 +1,6 @@
+import { html, render as renderTemplate } from "lit";
+import { locationOptions } from "./location-options.js";
+import { CHARACTERS } from "./display-names.js";
 import { currentSettings } from "./template-state.js";
 import { planSlot } from "./slot-plan.js";
 import { attachTooltip } from "./tooltip.js";
@@ -73,7 +76,8 @@ function questPieces(parts) {
 }
 
 function render() {
-  const { summary, questParts, hasRanges } = planSlot(currentSettings());
+  const plan = planSlot(currentSettings());
+  const { summary, questParts, hasRanges } = plan;
   const { locations, items, warnings } = summary;
   const lead = document.querySelector("#slot-summary-lead");
   const warning = document.querySelector("#slot-summary-warning");
@@ -94,8 +98,14 @@ function render() {
   document.querySelector("#slot-progression").textContent = String(items.progression);
   document.querySelector("#slot-useful").textContent = String(items.useful);
   document.querySelector("#slot-rest").textContent = String(items.traps + items.filler);
-  warning.textContent = warnings.join(" ");
-  warning.hidden = warnings.length === 0;
+  const { goal_characters, goal_track, goal_stage_mode, goal_win_mode, goal_level_mode } = plan.settings;
+  document.querySelector("character-pool").startsUnlocked = locations.characters === 1 && goal_characters !== "off"
+    && [goal_track, goal_stage_mode, goal_win_mode, goal_level_mode].every(mode => mode === "off");
+  const smallerPool = locations.characters > 0 && locations.characters < CHARACTERS.length;
+  const shortage = summary.open < 0 || summary.free < 0;
+  warning.toggleAttribute("data-finish-only", smallerPool && shortage && warnings.length === 1);
+  renderTemplate(html`${warnings.join(" ")} ${shortage ? locationOptions : ""}`, warning);
+  warning.hidden = !locations.characters || warnings.length === 0;
 }
 
 let frame = 0;

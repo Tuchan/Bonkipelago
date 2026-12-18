@@ -9,7 +9,7 @@ const progressionTooltipRows = new WeakSet();
 import "./bonk-toggle.js";
 import { buttonText } from "../button-text.js";
 import gameData from "../../../shared/game_data.json";
-import { characterLabel, enemyName, weaponLabel } from "../display-names.js";
+import { CHARACTERS, enemyName, weaponLabel } from "../display-names.js";
 import { liftPanel, placeOnScreen } from "../popup-scroll.js";
 import { playSound } from "../sounds.js";
 import { refreshButtons } from "../site-shell.js";
@@ -141,11 +141,6 @@ const OBJECTIVE_LOCATIONS = {
   break_pot: ["Break", "Pot", "Pots"],
   charge_shrine: ["Charge", "Shrine", "Shrines"],
 };
-
-const CHARACTERS = gameData.characters.map((id) => ({
-  id,
-  label: characterLabel(id),
-}));
 
 function allCharacters() {
   return new Set(CHARACTERS.map((character) => character.id));
@@ -457,6 +452,7 @@ let nextId = 1;
 export class QuestObjectives extends LitElement {
   static properties = {
     scope: { type: String },
+    roster: { attribute: false },
     _items: { state: true },
     _openFilters: { state: true },
     _openRarity: { state: true },
@@ -466,6 +462,7 @@ export class QuestObjectives extends LitElement {
   constructor() {
     super();
     this.scope = "global";
+    this.roster = CHARACTERS;
     this._items = [];
     this._announced = null;
     this._openFilters = null;
@@ -733,10 +730,27 @@ export class QuestObjectives extends LitElement {
     this._items = [...this._items];
   }
 
+  get characterLimit() {
+    return Math.max(1, this.roster.length);
+  }
+
+  _selectedCharacters(item) {
+    return this.roster.filter(({ id }) => item.characters.has(id));
+  }
+
+  _characterLimit(item) {
+    const selected = this._selectedCharacters(item).length;
+    return selected < item.characters.size ? Math.max(1, selected) : this.characterLimit;
+  }
+
+  _characterRange(item) {
+    return item.ranges?.characterCount?.map(n => Math.min(n, this._characterLimit(item)));
+  }
+
   _shownCharacterAmount(item) {
     const amount = parseInt(item.amount, 10);
     if (!Number.isFinite(amount) || amount < 1) return 1;
-    return Math.min(CHARACTERS.length, amount);
+    return Math.min(this.characterLimit, amount);
   }
 
   _setCharacterAmount(item, raw) {
@@ -750,7 +764,7 @@ export class QuestObjectives extends LitElement {
   }
 
   _stepCharacterAmount(item, delta) {
-    item.amount = Math.min(CHARACTERS.length, Math.max(1, this._shownCharacterAmount(item) + delta));
+    item.amount = Math.min(this.characterLimit, Math.max(1, this._shownCharacterAmount(item) + delta));
     this._items = [...this._items];
   }
 
@@ -797,7 +811,7 @@ export class QuestObjectives extends LitElement {
   _shownCharacterCount(item) {
     const count = parseInt(item.characterCount, 10);
     if (!Number.isFinite(count) || count < 1) return 1;
-    return Math.min(CHARACTERS.length, count);
+    return Math.min(this._characterLimit(item), count);
   }
 
   _setCharacterCount(item, raw) {
@@ -807,7 +821,7 @@ export class QuestObjectives extends LitElement {
 
   _commitCharacterCount(item) {
     const parsed = parseInt(item.characterCount, 10);
-    const cap = item.characters.size;
+    const cap = this._selectedCharacters(item).length;
     let next = Number.isFinite(parsed) ? parsed : 1;
     if (next < 1) next = 1;
     if (next > CHARACTERS.length) next = CHARACTERS.length;
@@ -818,14 +832,14 @@ export class QuestObjectives extends LitElement {
 
   _stepCharacterCount(item, delta) {
     const shown = this._shownCharacterCount(item);
-    const cap = item.characters.size;
+    const cap = this._selectedCharacters(item).length;
     if (delta > 0 && (cap < 1 || shown >= cap)) return;
     item.characterCount = Math.max(1, shown + delta);
     this._items = [...this._items];
   }
 
   _toggleCharacter(item, id) {
-    const next = new Set(item.characters);
+    const next = new Set(this._selectedCharacters(item).map(({ id }) => id));
     if (next.has(id)) next.delete(id);
     else next.add(id);
     item.characters = next;
@@ -836,14 +850,14 @@ export class QuestObjectives extends LitElement {
   }
 
   _toggleAllCharacters(item) {
-    const allOn = CHARACTERS.every((character) => item.characters.has(character.id));
+    const allOn = this.roster.every((character) => item.characters.has(character.id));
     item.characters = allOn ? new Set() : allCharacters();
     this._items = [...this._items];
   }
 
   _characterWarning(item) {
-    const count = item.ranges?.characterCount?.[1] ?? this._shownCharacterCount(item);
-    const selected = item.characters.size;
+    const count = this._characterRange(item)?.[1] ?? this._shownCharacterCount(item);
+    const selected = this._selectedCharacters(item).length;
     if (selected >= count) return "";
     const checked =
       selected === 0
@@ -869,10 +883,13 @@ export class QuestObjectives extends LitElement {
   objectives(resolve = null) {
     return this._items.map((item, index) => {
       if (!item.ranges || !Object.keys(item.ranges).length) return this._serialize(item);
-      if (!resolve) return { ...this._serialize(item), ranges: { ...item.ranges } };
+      const ranges = { ...item.ranges };
+      if (ranges.characterCount) ranges.characterCount = this._characterRange(item);
+      if (ranges.amount) ranges.amount = ranges.amount.map(n => Math.min(n, this.characterLimit));
+      if (!resolve) return { ...this._serialize(item), ranges };
       const copy = { ...item };
       for (const key of ["count", "level", "amount", "seconds", "characterCount"]) {
-        if (item.ranges[key]) copy[key] = resolve(item.ranges[key], key, index);
+        if (ranges[key]) copy[key] = resolve(ranges[key], key, index);
       }
       return this._serialize(copy);
     });
@@ -922,9 +939,7 @@ export class QuestObjectives extends LitElement {
         quest.tiers = orderedTiers(item.tiers);
       }
       if (this.scope === "character") {
-        quest.characters = CHARACTERS.filter((character) =>
-          item.characters.has(character.id),
-        ).map((character) => character.id);
+        quest.characters = this._selectedCharacters(item).map(({ id }) => id);
         quest.characterCount = this._shownCharacterCount(item);
       }
       quest.progression = item.progression === "exclude" ? "exclude" : "allow";
@@ -1137,7 +1152,7 @@ export class QuestObjectives extends LitElement {
   }
 
   _boundedField(item, shown, min, max, label, note, step, set, commit, className = "", field = "count", stepperClass = "") {
-    const value = item[field];
+    const value = typeof item[field] === "string" ? item[field] : shown;
     const stepper = html`
       <span class="starting-stepper quest-stepper ${stepperClass}">
           <button
@@ -1358,7 +1373,7 @@ export class QuestObjectives extends LitElement {
       item,
       this._shownCharacterAmount(item),
       1,
-      CHARACTERS.length,
+      this.characterLimit,
       "Characters",
       "characters",
       (delta) => this._stepCharacterAmount(item, delta),
@@ -1668,10 +1683,10 @@ export class QuestObjectives extends LitElement {
   }
 
   _whoLabel(item) {
-    if (item.ranges?.characterCount) return { text: `${item.ranges.characterCount.join("–")} characters`, icon: "" };
-    const selected = CHARACTERS.filter((character) => item.characters.has(character.id));
+    if (item.ranges?.characterCount) return { text: `${this._characterRange(item).join("–")} characters`, icon: "" };
+    const selected = this._selectedCharacters(item);
     const count = this._shownCharacterCount(item);
-    if (selected.length === CHARACTERS.length && count === CHARACTERS.length)
+    if (selected.length === this.roster.length && count === this.roster.length)
       return { text: "Every character", icon: "" };
     if (selected.length === 1) return { text: selected[0].label, icon: selected[0].id };
     if (selected.length > 1 && selected.length === count && selected.length <= 3)
@@ -1690,16 +1705,16 @@ export class QuestObjectives extends LitElement {
   }
 
   _whoSummary(item) {
-    if (item.ranges?.characterCount) return `This quest rolls ${item.ranges.characterCount.join("–")} of the ${item.characters.size} selected characters.`;
-    const selected = CHARACTERS.filter((character) => item.characters.has(character.id));
+    if (item.ranges?.characterCount) return `This quest rolls ${this._characterRange(item).join("–")} of the ${this._selectedCharacters(item).length} selected characters.`;
+    const selected = this._selectedCharacters(item);
     const count = this._shownCharacterCount(item);
     if (selected.length < count) return "";
-    if (count === selected.length && selected.length === CHARACTERS.length)
+    if (count === selected.length && selected.length === this.roster.length)
       return "This quest will be given to every character.";
     const names = this._nameList(selected.map((character) => character.label));
     if (count === selected.length) return `This quest will be given to ${names}.`;
     const picked = count === 1 ? "1 random character" : `${count} random characters`;
-    const pool = selected.length === CHARACTERS.length ? "every character" : names;
+    const pool = selected.length === this.roster.length ? "every character" : names;
     return `This quest will be given to ${picked} from the pool of ${pool}.`;
   }
 
@@ -1820,8 +1835,8 @@ export class QuestObjectives extends LitElement {
 
   _characterSection(item) {
     const count = this._shownCharacterCount(item);
-    const cap = item.characters.size;
-    const allOn = CHARACTERS.every((character) => item.characters.has(character.id));
+    const cap = this._selectedCharacters(item).length;
+    const allOn = this.roster.every((character) => item.characters.has(character.id));
     const bulk = allOn ? "Unselect all" : "Select all";
     const warning = this._characterWarning(item);
     return html`
@@ -1847,7 +1862,7 @@ export class QuestObjectives extends LitElement {
                   autocomplete="off"
                   spellcheck="false"
                   aria-label="How many characters to roll"
-                  .value=${String(item.characterCount)}
+                  .value=${String(typeof item.characterCount === "string" ? item.characterCount : count)}
                   @input=${(e) => this._setCharacterCount(item, e.target.value)}
                   @blur=${() => this._commitCharacterCount(item)}
                 />
@@ -1861,7 +1876,7 @@ export class QuestObjectives extends LitElement {
               >
                 ${buttonText("+")}
               </button>
-              ${rangeButton(this, "characterCount", 1, CHARACTERS.length, count, "Characters to roll", item)}
+              ${rangeButton(this, "characterCount", 1, this._characterLimit(item), count, "Characters to roll", item)}
             </span>
             <button
               type="button"
@@ -1874,11 +1889,11 @@ export class QuestObjectives extends LitElement {
             </button>
           </div>
           <p class="quest-who-note">
-            Rolls this quest for ${item.ranges?.characterCount?.join("–") ?? count} from the pool of characters you've selected below.
+            Rolls this quest for ${this._characterRange(item)?.join("–") ?? count} from the pool of characters you've selected below.
           </p>
           ${warning ? html`<p class="starting-warning quest-who-warning">${warning}</p>` : ""}
           <div class="dropdown-panel-body is-icons">
-            ${CHARACTERS.map((entry) => {
+            ${this.roster.map((entry) => {
               const on = item.characters.has(entry.id);
               return html`
                 <div
@@ -1953,7 +1968,8 @@ export class QuestObjectives extends LitElement {
     const intervals = [];
     for (const key of ["count", "level", "amount", "seconds"]) {
       if (typeof quest[key] !== "number") continue;
-      intervals.push(item.ranges?.[key] ?? [quest[key], quest[key]]);
+      const pair = item.ranges?.[key] ?? [quest[key], quest[key]];
+      intervals.push(key === "amount" ? pair.map(n => Math.min(n, this.characterLimit)) : pair);
       quest[key] = 1;
     }
     const key = questLocationNames({ ...quest, scope: "global" })[0] ?? item.id;

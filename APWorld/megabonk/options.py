@@ -145,8 +145,8 @@ class Quests(OptionList):
             raise OptionError(str(error)) from error
 
 
-class StartingCharacters(OptionList):
-    display_name = "Starting Characters"
+class EnabledCharacters(OptionList):
+    display_name = "Enabled Characters"
     default = tuple(CHARACTERS)
 
     def verify(self, world, player_name: str, plando_options) -> None:
@@ -155,12 +155,16 @@ class StartingCharacters(OptionList):
         for entry in self.value:
             name = str(entry).strip()
             if name not in CHARACTERS:
-                raise OptionError(f"Unknown starting character {name!r}")
+                raise OptionError(f"Unknown character {name!r} in {self.display_name}")
             if name not in values:
                 values.append(name)
         if not values:
-            raise OptionError("Pick at least one starting character")
+            raise OptionError(f"Pick at least one character in {self.display_name}")
         self.value = values
+
+
+class StartingCharacters(EnabledCharacters):
+    display_name = "Starting Characters"
 
 
 class StartingCharacterCount(Range):
@@ -857,6 +861,7 @@ class MegabonkOptions(PerGameCommonOptions):
     fogged_map: FoggedMap
     fog_vision: FogVision
     fog_steps: FogSteps
+    enabled_characters: EnabledCharacters
     starting_characters: StartingCharacters
     starting_character_count: StartingCharacterCount
     starting_items: StartingItems

@@ -416,15 +416,16 @@ namespace Bonkipelago
                 }
                 return true;
             }
-            if (Data.CharacterData.Count == 0)
-                return false;
-            var total = Data.CharacterData.Count;
+            var total = 0;
             var unlocked = 0;
-            foreach (var pair in Data.CharacterData)
+            foreach (var name in CharacterRoster.Names())
             {
-                if (Save.IsCharacterUnlocked(pair.Key.ToString()))
+                total++;
+                if (Save.IsCharacterUnlocked(name))
                     unlocked++;
             }
+            if (total == 0)
+                return false;
             if (_characterMode == CharactersAll)
                 return unlocked >= total;
             if (_characterMode == CharactersPercent)
@@ -457,11 +458,9 @@ namespace Bonkipelago
 
         static bool CharactersMet(bool every, int amount, Dictionary<string, int> needs, System.Func<string, int> have)
         {
-            Data.Initialize();
             var any = false;
-            foreach (var pair in Data.CharacterData)
+            foreach (var name in CharacterRoster.Names())
             {
-                var name = pair.Key.ToString();
                 var need = every ? amount : Need(needs, name);
                 if (need <= 0)
                     continue;

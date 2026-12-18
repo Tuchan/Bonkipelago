@@ -1,13 +1,7 @@
 import { bounds } from "../random-ranges.js";
 import { rangeButton } from "../range-picker.js";
 import { LitElement, html } from "lit";
-import gameData from "../../../shared/game_data.json";
-import { characterLabel } from "../display-names.js";
-
-const CHARACTERS = gameData.characters.map((id) => ({
-  id,
-  label: characterLabel(id),
-}));
+import { CHARACTERS } from "../display-names.js";
 
 function blank() {
   return Object.fromEntries(CHARACTERS.map((character) => [character.id, 0]));
@@ -21,11 +15,13 @@ function clamp(value) {
 
 export class GoalCharacterCounts extends LitElement {
   static properties = {
+    roster: { attribute: false },
     _counts: { state: true },
   };
 
   constructor() {
     super();
+    this.roster = CHARACTERS;
     this._counts = blank();
   }
 
@@ -38,7 +34,7 @@ export class GoalCharacterCounts extends LitElement {
   }
 
   selection() {
-    return { ...this._counts };
+    return Object.fromEntries(this.roster.map(({ id }) => [id, this._counts[id]]));
   }
 
   load(raw) {
@@ -58,7 +54,7 @@ export class GoalCharacterCounts extends LitElement {
   render() {
     return html`
       <div class="starting-grid character-grid goal-character-grid">
-        ${CHARACTERS.map(
+        ${this.roster.map(
           (character) => html`
             <div class="goal-character ${bounds(`${this.rangeKey}.${character.id}`, this._counts[character.id], 0, 999)[1] > 0 ? "is-on" : ""}">
               <span class="starting-pick-square">

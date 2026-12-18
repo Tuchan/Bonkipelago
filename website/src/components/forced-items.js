@@ -25,6 +25,7 @@ function splitLine(line) {
 export class ForcedItems extends LitElement {
   static properties = {
     _rows: { state: true },
+    disabledItems: { attribute: false },
     _draft: { state: true },
     _open: { state: true },
     _highlight: { state: true },
@@ -33,6 +34,7 @@ export class ForcedItems extends LitElement {
 
   constructor() {
     super();
+    this.disabledItems = new Set();
     this._rows = [];
     this._draft = "";
     this._open = false;
@@ -125,7 +127,7 @@ export class ForcedItems extends LitElement {
 
   _refreshSuggestions() {
     const query = splitLine(this._draft).name;
-    const matches = itemSuggestions(query);
+    const matches = itemSuggestions(query).filter(name => !this.disabledItems.has(name));
     if (query !== this._query) this._highlight = 0;
     this._query = query;
     this._matches = matches;

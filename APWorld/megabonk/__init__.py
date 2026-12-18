@@ -98,6 +98,7 @@ class MegabonkWorld(World):
             "fogged_map",
             "fog_vision",
             "fog_steps",
+            "enabled_characters",
             "starting_characters",
             "starting_character_count",
             "starting_items",
@@ -199,8 +200,10 @@ class MegabonkWorld(World):
         data["unlock_item_counts"] = dict(sorted(counts.items()))
         return data
 
+    fillerNames = filler_item_names
+
     def get_filler_item_name(self) -> str:
-        return self.random.choice(filler_item_names)
+        return self.random.choice(self.fillerNames)
 
     def progressiveCount(self, name: str) -> int:
         from .generation.pool import progressiveCount

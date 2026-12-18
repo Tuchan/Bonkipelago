@@ -53,7 +53,8 @@ namespace Bonkipelago
                 if (string.IsNullOrEmpty(name)) continue;
                 Items.TryGetValue(name, out var count);
                 Items[name] = count + 1;
-                if (count == 0 && name.StartsWith("Character - ", StringComparison.Ordinal))
+                if (count == 0 && name.StartsWith("Character - ", StringComparison.Ordinal)
+                    && CharacterRoster.Includes(ItemNames.Resolve("characters", name.Substring("Character - ".Length))))
                     _characters++;
             }
             _itemSnapshot = received;

@@ -25,7 +25,8 @@ Separate three kinds of state: the saved configuration, transient editing values
 | `setting-enum.js` | Labeled discrete option selector with previous/next arrows and position dots. |
 | `setting-slider.js` | Labeled bounded range plus editable numeric value, clamping, step snapping, and optional hint. |
 | `run-start-count.js` | Labeled minus/value/plus counter; reusable beyond run-start settings. |
-| `starting-loadout.js` | Character/item selection pools, starting counts, rarity groups and bulk actions. |
+| `character-pool.js` | Intro roster for the entire playthrough. Shares the selection grid with Start. |
+| `starting-loadout.js` | Starting characters from the enabled roster, starting items, counts, rarity groups and bulk actions. |
 | `powerup-settings.js` | Toggleable powerup grid; reuse the common icon-selection treatment. |
 | `trap-settings.js` | Trap grid and settings for selected traps only. |
 | `goal-character-picks.js` | Specific-character goal selection grid. |
@@ -102,7 +103,7 @@ On phones, chest spawn/check descriptions use `0.9rem` and their counter titles 
 
 Use counters for exact quantities, prices, number of shop checks, slot counts and similar amounts. Do not replace these with sliders just because they have a maximum. The single overall Goal counters keep their labels above the stepper within a short sentence; the sentence explains what the number applies to and wraps on narrow screens.
 
-For editable game quantities, place the shared `rangeButton` beside the counter or slider. Center the minus, value and plus controls within counter cards, with the die extending to their right. Pass the same bounds as the fixed input. A die opens a modal with inclusive integer limits in a compact `bonk-window`. Use `run-start-count` for each limit without an option or die. Apply saves the pair, or sets a fixed value when both limits match. Use fixed restores the previous number, and Escape or Close discards the draft. Display a question mark in place of randomized values. Store ranges in presets and resolve them only when generating YAML. Keep quest ranges on their own row so copying and removing rows preserves independent settings.
+For editable game quantities, place the shared `rangeButton` beside the counter or slider. Center the minus, value and plus controls within counter cards, with the die extending to their right. Pass the same bounds as the fixed input. Create one compact `bonk-window` for all dice at page startup so the first visible frame includes the border and title bar. Keep both `run-start-count` controls mounted without an option or die. On each open, reset validation and supply the selected setting’s inclusive integer limits, current values and save action. Apply saves the pair, or sets a fixed value when both limits match. Use fixed restores the previous number, and Escape or Close discards the draft. Display a question mark in place of randomized values. Store ranges in presets and resolve them only when generating YAML. Keep quest ranges on their own row so copying and removing rows preserves independent settings.
 
 ## 7. Enums, toggles and sliders
 
@@ -127,6 +128,8 @@ Biome presets in enemy grids are Forest, Desert, Graveyard and All maps (shared 
 At phone widths (720px and below), descriptions and helper/warning text use `1rem` with `1.3` line height and left alignment. Setting and dropdown labels use `1.05rem`. Keep buttons comfortably tappable and editable input text at least `1rem`; reduce reading text before reducing controls.
 
 All selection grids (characters, items, powerups, traps and quest targets) use compact `0.88rem` name labels on phones (`0.82rem` at 360px and below to accommodate longer item names). Starting-style grids use `0.45rem` horizontal and `0.5rem` vertical gaps. Below 360px, non-character grids tighten horizontal gaps to `0.25rem` and side padding to `0.35rem` so long item names still fit. Wrap at spaces, not arbitrary letters: Megachad, Robinette and Spaceman must remain whole; Sir Oofie and Tony McZoom can use two lines. Never clip names or force them into a fixed-height label. Reduce column count when available container width cannot fit the names. Test Starting and Goal grids at 320px and 390px, including the longest names. Item rarity and other selectable group headers remain a single horizontal button on phones: group name left, Select all/Unselect all right, with flexible empty space and a minimum `0.75rem` gap between them. Do not stack these labels vertically. Item rarity headers specifically use `1.1rem` side padding on phones to inset both labels from the frame; other group headers keep their shared padding. Apply these conventions to shared grid classes, not only character-specific selectors. Desktop typography and spacing are independent of these phone overrides.
+
+Keep the whole-playthrough character pool in Intro, before Start. Explain the effect of removing a character before the grid. For a reduced roster, show a titleless reminder on a dark amber background below the grid. Highlight the advice to finish choosing settings first. Link to the controls and keep the exact shortage in Finish. Players choose their own location counts and ranges. Never add checks automatically or offer a button that balances the pool for them. A shortage alone for a reduced roster blocks YAML generation without raising the floating error count.
 
 ## 9. Conditional content and stable interaction
 

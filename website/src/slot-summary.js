@@ -2,7 +2,6 @@ import gameData from "../../shared/game_data.json" with { type: "json" };
 import { STARTING_ITEM_RARITIES, TOME_SLOT_ITEM, WEAPON_SLOT_ITEM } from "./item-names.js";
 
 const STARTING_MAP = "Forest";
-const CHARACTERS = gameData.characters.length;
 const ITEM_GATES = new Set(["items", "items_progress", "items_characters", "all"]);
 const BOSSES = new Set(gameData.bosses);
 const COMBAT_KINDS = new Set(["kill", "weapon_kill", "survive_swarm", "greed_shrines", "complete_tier"]);
@@ -212,6 +211,7 @@ function extraRows(state) {
 }
 
 export function summarizeSlot(state) {
+  const roster = state.enabledCharacters ?? gameData.characters;
   const tomesProgress = promoteTomes(state);
   const classify = (name) => itemKind(name, tomesProgress);
   const pool = new Map();
@@ -229,7 +229,7 @@ export function summarizeSlot(state) {
     else pool.set(name, { count: left, kind });
   };
 
-  for (const id of gameData.characters) add(named("Character", gameData.names.characters[id]), 1, "progression");
+  for (const id of roster) add(named("Character", gameData.names.characters[id]), 1, "progression");
   for (const id of gameData.weapons) add(named("Weapon", gameData.names.weapons[id]), 1, "progression");
   for (const id of Object.keys(gameData.items)) add(named("Item", gameData.names.items[id]), 1, "useful");
   for (const id of gameData.tomes) add(named("Tome", gameData.names.tomes[id]), 1, classify(named("Tome", gameData.names.tomes[id])));
@@ -247,7 +247,7 @@ export function summarizeSlot(state) {
     }
   };
 
-  const characters = state.startingCharacterNames ?? gameData.characters.map(id => named("Character", gameData.names.characters[id]));
+  const characters = state.startingCharacterNames ?? roster.map(id => named("Character", gameData.names.characters[id]));
   const itemIds = state.startingItemIds ?? Object.keys(gameData.items);
   const itemName = id => named("Item", gameData.names.items[id]);
   removeStarting(characters, state.startingCharacters);
@@ -293,7 +293,7 @@ export function summarizeSlot(state) {
   }
 
   const chestEach = Math.min(100, copies(state.chestLocations));
-  const chests = chestEach * CHARACTERS;
+  const chests = chestEach * roster.length;
   const shop = Math.min(100, copies(state.shopLocations));
   const quests = copies(state.quests);
   const locations = chests + shop + quests;
@@ -304,13 +304,13 @@ export function summarizeSlot(state) {
   const missing = Math.max(-open, -free);
   const checks = missing === 1 ? "check" : "checks";
   if (open < Math.min(free, 0)) {
-    warnings.push(`Required items need ${missing} more ${checks} with progression allowed. Add checks or reduce item counts.`);
+    warnings.push(`Required items need ${missing} more ${checks} with progression allowed.`);
   } else if (free < 0) {
-    warnings.push(`The item pool needs ${missing} more ${checks}. Add chest checks, shop checks or quests, or reduce item counts.`);
+    warnings.push(`The item pool needs ${missing} more ${checks}.`);
   }
   const filler = rewards + Math.max(0, free);
   return {
-    locations: { total: locations, chests, shop, quests, chestEach, characters: CHARACTERS },
+    locations: { total: locations, chests, shop, quests, chestEach, characters: roster.length },
     items: { total: required + traps + filler, progression, useful, traps, filler },
     free,
     open,

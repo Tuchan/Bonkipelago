@@ -145,3 +145,79 @@ test("random chest checks cannot depend on a zero spawn roll without a usable up
   assert.equal(result.settings.chest_upgrade_steps, 1);
   assert.equal(result.settings.shop_locations, 1);
 });
+
+test("roster controls both sides of the pool and preserves the capacity of random rolls", () => {
+  const roster = ["SirOofie", "TonyMcZoom", "Amog", "Ninja", "Vlad"];
+  const input = settings({
+    enabled_characters: roster,
+    quests: [
+      { scope: "character", character_count: 21, characters: gameData.characters },
+      { scope: "character", characters: ["Fox", "Ninja", "Vlad"], ranges: { characterCount: [1, 21] }, progression: "exclude" },
+      { scope: "global" },
+    ],
+    ranges: { chest_locations: [1, 60], starting_character_count: [1, 21] },
+  });
+  const preview = planSlot(input);
+  assert.deepEqual(preview.settings.starting_characters, roster);
+  assert.equal(preview.summary.locations.chests, 300);
+  assert.equal(preview.summary.locations.quests, 8);
+  assert.equal(preview.questParts.excluded, 2);
+  assert.equal(preview.summary.items.progression, planSlot(settings()).summary.items.progression - 20);
+  for (let i = 0; i < 30; i++) {
+    const { summary, settings: slot } = planSlot(input, true);
+    checkFit(summary);
+    assert.ok(slot.starting_character_count <= roster.length);
+    assert.deepEqual(slot.quests[1].characters, ["Ninja", "Vlad"]);
+    assert.ok(slot.quests[1].characterCount <= 2);
+    assert.equal(summary.locations.total, slot.chest_locations * roster.length + 6 + slot.quests[1].characterCount);
+  }
+  assert.equal(input.quests[0].character_count, 21);
+});
+
+test("shortages leave the selected characters and location counts unchanged", () => {
+  for (const size of [1, 2, 6, 12]) {
+    const roster = gameData.characters.slice(-size);
+    for (const [chests, shop] of [[12, 0], [0, 10], [4, 8]]) {
+      const input = settings({ enabled_characters: roster, chest_locations: chests, shop_locations: shop });
+      const original = structuredClone(input);
+      for (const randomize of [false, true]) {
+        const { summary, settings: slot } = planSlot(input, randomize);
+        assert.match(summary.warnings.join(" "), /more checks/);
+        assert.deepEqual(slot.enabled_characters, original.enabled_characters);
+        assert.equal(slot.chest_locations, chests);
+        assert.equal(slot.shop_locations, shop);
+        assert.equal(summary.locations.total, size * chests + shop);
+      }
+      assert.deepEqual(input, original);
+    }
+  }
+});
+
+test("insufficient location ranges block export at the player's upper limits", () => {
+  const ranges = { chest_locations: [1, 12], shop_locations: [0, 1] };
+  const input = settings({ enabled_characters: gameData.characters.slice(-6), ranges });
+  const { summary, settings: slot } = planSlot(input, true);
+  assert.match(summary.warnings.join(" "), /more checks/);
+  assert.equal(slot.chest_locations, 12);
+  assert.equal(slot.shop_locations, 1);
+  assert.deepEqual(input.ranges, { chest_locations: [1, 12], shop_locations: [0, 1] });
+});
+
+test("empty character selections and grants for disabled characters block export", () => {
+  const roster = gameData.characters.slice(1);
+  const skin = gameData.names.skins[gameData.skins.Fox[1]];
+  for (const [extra, message] of [
+    [{ enabled_characters: [] }, /Enable at least one/],
+    [{ starting_characters: ["Fox"] }, /starting characters/],
+    [{ goal_characters: "specific", goal_character_list: ["Fox"] }, /specific character goal/],
+    [{ quests: [{ scope: "character", characters: ["Fox"] }] }, /per-character quest/],
+    [{ forced_items: { "Character - Fox": 1 } }, /Forced Items/],
+    [{ forced_items: { [`Skin - ${skin}`]: 1 } }, /Forced Items/],
+  ]) {
+    const input = settings({ enabled_characters: roster, ...extra });
+    for (const randomize of [false, true]) {
+      const plan = planSlot(input, randomize);
+      assert.match(plan.summary.warnings.join(" "), message);
+    }
+  }
+});

@@ -14,12 +14,14 @@ const OFF = "118, 122, 118";
 export class ChestSilver extends LitElement {
   static properties = {
     _prices: { state: true },
+    characterCount: { attribute: false },
     _formula: { state: true },
     _mode: { state: true },
   };
 
   constructor() {
     super();
+    this.characterCount = gameData.characters.length;
     this._prices = [];
     this._formula = DEFAULT_FORMULA;
     this._mode = "simple";
@@ -206,7 +208,7 @@ export class ChestSilver extends LitElement {
     const simple = this._mode === "simple";
     return html`
       <div class="chest-silver">
-        <p aria-live="polite">${ranges.chest_locations ? "Up to " : ""}${this._count} checks × ${gameData.characters.length} characters = <strong>${this._count * gameData.characters.length} chest locations</strong> added to the game.</p>
+        <p aria-live="polite">${ranges.chest_locations ? "Up to " : ""}${this._count} checks × ${this.characterCount} ${this.characterCount === 1 ? "character" : "characters"} = <strong>${this._count * this.characterCount} chest locations</strong> added to the game.</p>
 
         <text-header text="Pricing"></text-header>
         <span class="starting-mode chest-silver-mode">

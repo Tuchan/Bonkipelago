@@ -202,7 +202,7 @@ function markWarnings() {
     if (on) link.title = "This section still has a warning";
     else link.removeAttribute("title");
   }
-  paintErrors(notes.length);
+  paintErrors(notes.filter(note => !note.hasAttribute("data-finish-only")).length);
   paintGenerateErrors(places, notes.length);
 }
 
@@ -223,7 +223,7 @@ function currentId() {
   let current = items[0]?.id;
   for (const item of items) {
     const el = document.getElementById(item.id);
-    if (el.getBoundingClientRect().top <= line) current = item.id;
+    if (!el.closest("[hidden]") && el.getBoundingClientRect().top <= line) current = item.id;
   }
   return current;
 }
@@ -386,6 +386,17 @@ window.addEventListener(
 );
 
 const page = document.querySelector("main");
+page.addEventListener("click", event => {
+  const link = event.target.closest('a[href^="#jump-"]');
+  if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const target = document.getElementById(link.hash.slice(1));
+  if (!target) return;
+  event.preventDefault();
+  target.tabIndex = -1;
+  target.focus({ preventScroll: true });
+  jump(target.id);
+});
+
 const warnings = new MutationObserver(scheduleWarnings);
 warnings.observe(page, {
   subtree: true,

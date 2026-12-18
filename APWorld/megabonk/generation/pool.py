@@ -52,7 +52,7 @@ from .rules import assertRewardRoom
 
 def createItems(world) -> None:
     from .. import MegabonkItem
-    deferred = deferredItemNames()
+    deferred = deferredItemNames() | world.disabledItems
     items: list[MegabonkItem] = []
     for name, data in item_table.items():
         if name in deferred or name in world.precollected:
@@ -101,7 +101,7 @@ def createItems(world) -> None:
                 continue
             trimmed.append(item)
         if overflow:
-            raise OptionError(f"Required items exceed the {locations} available checks. Add chest/shop checks or quests, or reduce item copies")
+            raise OptionError(f"Required items exceed the {locations} available checks by {overflow}. Add chest/shop checks or quests, or reduce item copies")
         items = trimmed
     while len(items) < locations:
         items.append(world.create_item(world.get_filler_item_name()))

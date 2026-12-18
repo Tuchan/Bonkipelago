@@ -15,7 +15,6 @@ from .names import characterItem, hatItem, mapItem, passiveItem, progressiveTier
 CHESTS_PER_CHARACTER_LIMIT = 100
 SHOP_LOCATION_LIMIT = 100
 CHEST_LOCATION_LIMIT = CHESTS_PER_CHARACTER_LIMIT * len(CHARACTERS)
-COMPLETION_CHARACTER_ITEMS: list[str] = [characterItem(c) for c in CHARACTERS]
 
 def menuQuestCount() -> int:
     from .quests import QUEST_LOCATION_NAMES

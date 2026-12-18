@@ -174,11 +174,10 @@ namespace Bonkipelago
                 if (def.Character)
                     return (Goals.CharacterLevel(character), def.Count);
 
-                Data.Initialize();
                 int reachedRank = 0;
-                foreach (var id in Data.CharacterData.Keys)
+                foreach (var name in CharacterRoster.Names())
                 {
-                    if (Goals.CharacterLevel(id.ToString()) >= def.Count)
+                    if (Goals.CharacterLevel(name) >= def.Count)
                         reachedRank++;
                 }
                 return (reachedRank, def.Amount);

@@ -1,5 +1,5 @@
 import gameData from "../../shared/game_data.json" with { type: "json" };
-import { STARTING_ITEM_RARITIES, TOME_SLOT_ITEM, WEAPON_SLOT_ITEM } from "./item-names.js";
+import { disabledCharacterItems, STARTING_ITEM_RARITIES, TOME_SLOT_ITEM, WEAPON_SLOT_ITEM } from "./item-names.js";
 import { bounds, roll, slotPair } from "./random-ranges.js";
 import { questCheckParts, summarizeSlot } from "./slot-summary.js";
 
@@ -23,11 +23,12 @@ const RARITIES = STARTING_ITEM_RARITIES.map(name => name.toLowerCase());
 const REWARDS = ["chest", "moai", "shrine", "gold", "silver"];
 
 function questPool(quest) {
-  return quest.scope === "character" ? quest.characters ?? gameData.characters : ["Global"];
+  return quest.scope === "character" ? quest.characters : ["Global"];
 }
 
 function summarize(slot, parts) {
   return summarizeSlot({
+    enabledCharacters: slot.enabled_characters,
     chestLocations: slot.chest_locations,
     shopLocations: slot.shop_locations,
     quests: parts.total,
@@ -88,11 +89,18 @@ function shuffled(list) {
 
 export function planSlot(settings, randomize = false) {
   const ranges = settings.ranges ?? {};
+  const roster = settings.enabled_characters ?? gameData.characters;
   const slot = {
     ...settings,
+    enabled_characters: roster,
+    starting_characters: settings.starting_characters.filter(id => roster.includes(id)),
     forced_items: { ...settings.forced_items },
     traps: settings.traps.map(trap => ({ ...trap })),
-    quests: settings.quests.map(q => ({ ...q, characterCount: q.character_count })),
+    quests: settings.quests.map(q => {
+      if (q.scope !== "character") return { ...q };
+      const characters = (q.characters ?? roster).filter(id => roster.includes(id));
+      return { ...q, characters, characterCount: Math.min(q.character_count ?? characters.length, characters.length) };
+    }),
   };
   const sources = [];
   const costs = [];
@@ -113,6 +121,13 @@ export function planSlot(settings, randomize = false) {
   const forcedUpgrade = slot.forced_items["Shop - Archipelago Chest"] > 0;
   const openQuest = slot.quests.some(q => q.progression !== "exclude");
   const errors = [];
+  const disabled = disabledCharacterItems(roster);
+  for (const name of Object.keys(slot.forced_items)) {
+    if (disabled.has(name)) errors.push(`Remove ${name} from Forced Items or enable its character.`);
+  }
+  if (slot.goal_characters === "specific" && !slot.goal_character_list.some(id => roster.includes(id))) {
+    errors.push("Pick an enabled character for the specific character goal.");
+  }
   if (chests[1] && !spawns[1]) {
     const canUpgrade = perUpgrade[1] && (forcedUpgrade || (upgrades[1] && (shops[1] || openQuest)));
     if (!canUpgrade) {
@@ -126,11 +141,16 @@ export function planSlot(settings, randomize = false) {
   choose(checks, slot, "chest_locations", chests);
   choose(checks, slot, "shop_locations", shops);
   for (const q of slot.quests) {
-    if (q.scope === "character" && q.ranges?.characterCount) {
-      choose(checks, q, "characterCount", bounds("characterCount", q.characterCount, 1, gameData.characters.length, q.ranges));
+    if (q.scope !== "character") continue;
+    if (!q.characters.length) errors.push("Select at least one enabled character for each per-character quest.");
+    else if (q.ranges?.characterCount) {
+      choose(checks, q, "characterCount", bounds("characterCount", q.characterCount, 1, q.characters.length, q.ranges));
     }
   }
-  choose(sources, slot, "starting_character_count", range("starting_character_count", 1, gameData.characters.length));
+  choose(sources, slot, "starting_character_count", range("starting_character_count", 1, roster.length));
+  if (slot.starting_character_count > slot.starting_characters.length) {
+    errors.push("Select enough enabled starting characters for the starting count.");
+  }
   choose(sources, slot, "starting_item_count", range("starting_item_count", 1, Object.keys(gameData.items).length));
   for (const id of RARITIES) {
     const max = Object.values(gameData.items).filter(rarity => rarity === id).length;
@@ -165,14 +185,15 @@ export function planSlot(settings, randomize = false) {
 
   let questParts = questCheckParts(slot.quests, questPool);
   let summary = summarize(slot, questParts);
-  summary.warnings.push(...errors);
+  if (!roster.length) summary.warnings = ["Enable at least one character in the character pool."];
+  else summary.warnings.push(...new Set(errors));
   const hasRanges = Object.keys(ranges).length > 0 || slot.quests.some(q => q.ranges);
   if (!randomize || summary.warnings.length) return { settings: slot, summary, questParts, hasRanges };
 
   let { free, open } = summary;
   for (const { target, key, low, high } of shuffled(checks)) {
     const excluded = target.progression === "exclude";
-    const unit = key === "chest_locations" ? gameData.characters.length : 1;
+    const unit = key === "chest_locations" ? roster.length : 1;
     const available = excluded ? free : Math.min(free, open);
     target[key] = roll([Math.max(low, high - Math.floor(available / unit)), high]);
     const used = (high - target[key]) * unit;

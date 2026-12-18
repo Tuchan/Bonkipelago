@@ -276,7 +276,7 @@ namespace Bonkipelago.UI
             var source = Cache.FindChild(ui, "Tabs/Character/W_Character/WindowLayers/Content/ScrollRect/CharacterGrid");
             var existing = Cache.FindChild(content, "BonkipelagoCharacterGrid");
             int ready = source == null ? 0 : CountPortraits(source);
-            if (existing != null && ready > 0 && existing.childCount == ready)
+            if (existing != null && ready > 0 && existing.childCount == ready && MatchesRoster(existing))
             {
                 existing.SetAsFirstSibling();
                 existing.gameObject.SetActive(_perCharacter);
@@ -356,12 +356,24 @@ namespace Bonkipelago.UI
             return count;
         }
 
+        private static bool MatchesRoster(Transform grid)
+        {
+            for (int i = 0; i < grid.childCount; i++)
+            {
+                var button = grid.GetChild(i).GetChild(0).GetComponent<MyButtonCharacter>();
+                if (!CharacterRoster.Includes(button.characterData.GetInternalName()))
+                    return false;
+            }
+            return true;
+        }
+
         private static bool IsPortrait(Transform child)
         {
             var button = child.GetComponent<MyButtonCharacter>();
             return (child.name == "CharacterPrefabUI" || child.name == "CharacterPrefabUI(Clone)")
                 && button != null
-                && button.characterData != null;
+                && button.characterData != null
+                && CharacterRoster.Includes(button.characterData.GetInternalName());
         }
 
         private static (int columns, Vector2 spacing) FitCells(Transform content, float spacingX, float spacingY)
@@ -469,7 +481,7 @@ namespace Bonkipelago.UI
         {
             if (grid == null || grid.childCount == 0)
                 return;
-            if (string.IsNullOrEmpty(SelectedCharacter))
+            if (string.IsNullOrEmpty(SelectedCharacter) || !CharacterRoster.Includes(SelectedCharacter))
             {
                 var card = grid.GetChild(0).GetChild(0);
                 SelectedCharacter = card.GetComponent<MyButtonCharacter>().characterData.GetInternalName();

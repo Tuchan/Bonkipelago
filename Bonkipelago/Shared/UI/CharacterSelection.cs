@@ -28,6 +28,46 @@ namespace Bonkipelago.UI
 
         internal static GameObject SelectedCharacterGameObject { get; set; }
 
+        internal static void ApplyRoster(CharacterMenu menu)
+        {
+            var buttons = menu.characterButtons;
+            var grid = menu.characterGridParent;
+            if (buttons == null || grid == null)
+                return;
+
+            var visible = new List<MyButtonCharacter>();
+            for (int i = 0; i < grid.childCount; i++)
+            {
+                var button = grid.GetChild(i).GetComponent<MyButtonCharacter>();
+                if (button == null || button.characterData == null)
+                    continue;
+                var enabled = CharacterRoster.Includes(button.characterData.GetInternalName());
+                if (button.gameObject.activeSelf != enabled)
+                    button.gameObject.SetActive(enabled);
+                if (enabled)
+                    visible.Add(button);
+            }
+            if (visible.Count == 0)
+                return;
+
+            buttons.Clear();
+            foreach (var button in visible)
+                buttons.Add(button);
+            menu.SetupButtonNavigation();
+            if (menu.startBtn == null || !menu.startBtn.gameObject.activeSelf)
+                menu.startBtn = visible[0];
+            if (menu.savedBtn != null && !menu.savedBtn.gameObject.activeSelf)
+                menu.savedBtn = null;
+            if (menu.selectedButton != null && !menu.selectedButton.gameObject.activeSelf)
+            {
+                menu.selectedButton = null;
+                SelectedCharacterGameObject = null;
+                SelectedCharacterInternalName = "";
+            }
+            if (!CharacterRoster.Includes(CharacterMenu.selectedCharacter.ToString()))
+                CharacterMenu.selectedCharacter = visible[0].characterData.eCharacter;
+        }
+
         public static void Refresh()
         {
             if (Time.time - _lastSetupTime < 0.05f)
@@ -102,7 +142,7 @@ namespace Bonkipelago.UI
             for (int i = 0; i < characterSelection.transform.childCount; i++)
             {
                 var characterPrefab = characterSelection.transform.GetChild(i).gameObject;
-                if (characterPrefab.name == "UnlockContainer") continue; //skip the random leftover
+                if (!characterPrefab.activeSelf || characterPrefab.name == "UnlockContainer") continue; //skip the random leftover
 
                 var internalName = "";
                 var myButtonCharacter = Cache.GetComponent<MyButtonCharacter>(characterPrefab);
@@ -347,6 +387,33 @@ namespace Bonkipelago.UI
         public static bool Prefix(UnityEngine.Object __instance)
         {
             return __instance != null;
+        }
+    }
+
+    [HarmonyPatch(typeof(CharacterMenu), "TryInit")]
+    internal static class CharacterMenuInitPatch
+    {
+        public static void Postfix(CharacterMenu __instance)
+        {
+            CharacterSelection.ApplyRoster(__instance);
+        }
+    }
+
+    [HarmonyPatch(typeof(CharacterMenu), "OnEnable")]
+    internal static class CharacterMenuEnablePatch
+    {
+        public static void Prefix(CharacterMenu __instance)
+        {
+            CharacterSelection.ApplyRoster(__instance);
+        }
+    }
+
+    [HarmonyPatch(typeof(CharacterMenu), "OnConfirmCharacter")]
+    internal static class CharacterMenuConfirmPatch
+    {
+        public static bool Prefix(MyButtonCharacter __0)
+        {
+            return __0 != null && __0.characterData != null && CharacterRoster.Includes(__0.characterData.GetInternalName());
         }
     }
 

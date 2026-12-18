@@ -10,6 +10,7 @@ import "./components/setting-enum.js";
 import "./components/setting-slider.js";
 import "./components/quest-objectives.js";
 import "./components/forced-items.js";
+import "./components/character-pool.js";
 import "./components/starting-loadout.js";
 import "./components/trap-settings.js";
 import "./components/filler-settings.js";

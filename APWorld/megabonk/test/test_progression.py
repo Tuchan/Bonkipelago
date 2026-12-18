@@ -72,7 +72,8 @@ class TestProgression(unittest.TestCase):
         self.assertTrue(rule(self.state))
 
     def test_all_starting_sources_count_once(self):
-        world = SimpleNamespace(player=1, multiworld=SimpleNamespace(precollected_items={1: [
+        world = SimpleNamespace(player=1, characterItems=["Character - Fox", "Character - Calcium", "Character - Ogre"],
+            multiworld=SimpleNamespace(precollected_items={1: [
             SimpleNamespace(name="Character - Fox"), SimpleNamespace(name="Character - Calcium")]}),
             options=SimpleNamespace(start_inventory=SimpleNamespace(value={"Character - Fox": 1, "Character - Ogre": 1})))
         self.assertEqual(characterBaseline(world), 3)

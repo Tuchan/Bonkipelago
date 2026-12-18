@@ -2,6 +2,7 @@ import './styles-href.js';
 import './components/bonk-window.js';
 import './components/text-header.js';
 import './components/bonk-dropdown.js';
+import './components/run-start-count.js';
 import './components/quest-objectives.js';
 import './site-shell.js';
 import { defaults, enemyDifficulty, questDifficulty } from './quest-difficulty.js';

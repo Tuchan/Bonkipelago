@@ -1,9 +1,4 @@
 import { bounds } from "./random-ranges.js";
-import gameData from "../../shared/game_data.json";
-
-for (const key of ["goal_character_amount", "goal_win_size", "goal_level_size"]) {
-  document.querySelector(`[option="${key}"]`).max = gameData.characters.length;
-}
 
 function selected(el) {
   if (!el) return "";

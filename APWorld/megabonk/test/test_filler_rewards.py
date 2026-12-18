@@ -21,7 +21,7 @@ class TestFillerRewards(unittest.TestCase):
         for name, count in (('Chest', 2), ('Moai', 0), ('Shrine', 1), ('Gold', 3), ('Silver', 4)):
             self.assertEqual(counts[f'Filler - {name}'], count)
         slot = world.fill_slot_data()
-        self.assertEqual(slot["logic_version"], 3)
+        self.assertEqual(slot["logic_version"], 4)
         for key in ('reward_gold_amount', 'reward_gold_variance', 'reward_silver_amount', 'reward_silver_variance', 'reward_gold_percent', 'reward_silver_percent'):
             self.assertEqual(slot[key], options[key])
         self.assertEqual(slot["reward_gold_mode"], 1)
@@ -29,7 +29,7 @@ class TestFillerRewards(unittest.TestCase):
 
     def test_seed_without_currency_still_requires_current_logic_version(self):
         mw = generate_case(1)
-        self.assertEqual(mw.worlds[1].fill_slot_data()["logic_version"], 3)
+        self.assertEqual(mw.worlds[1].fill_slot_data()["logic_version"], 4)
 
     def test_filler_reward_ids_are_grouped_and_unique(self):
         names = ("Chest", "Moai", "Shrine", "Gold", "Silver")

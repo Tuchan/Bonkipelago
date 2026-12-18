@@ -239,7 +239,7 @@ function trapYaml(slot) {
 }
 
 function startingYaml(slot) {
-  return `${yamlList("starting_characters", slot.starting_characters)}  starting_character_count: ${slot.starting_character_count}
+  return `${yamlList("enabled_characters", slot.enabled_characters)}${yamlList("starting_characters", slot.starting_characters)}  starting_character_count: ${slot.starting_character_count}
 ${yamlList("starting_items", slot.starting_items)}  starting_item_mode: ${slot.starting_item_mode}
   starting_item_count: ${slot.starting_item_count}
   starting_item_common: ${slot.starting_item_common}
@@ -291,12 +291,12 @@ function goalEnum(option, fallback) {
   return values[el._i] ?? values[0] ?? fallback;
 }
 
-function characterGoal(kind) {
+function characterGoal(kind, roster) {
   const mode = goalEnum(`goal_${kind}_mode`, "each_character");
   const key = `goal_${kind}s`;
   const group = mode === "random_group";
   const pick = group
-    ? randomGroup(gameData.characters, counter(`goal_${kind}_size`, 5, 1, gameData.characters.length),
+    ? randomGroup(roster, counter(`goal_${kind}_size`, 5, 1, roster.length),
         counter(`goal_${kind}_target`, 1, 1, 999))
     : document.getElementById(`goal-${kind}-characters`).selection();
   const lines = [];
@@ -314,12 +314,12 @@ function goalCharacterList() {
   return el ? el.selection() : [];
 }
 
-function goalYaml(options) {
+function goalYaml(options, roster) {
   const modes = ["off", "all", "percent", "amount", "specific"];
   const characters = modes.includes(options.goal_characters) ? options.goal_characters : "all";
   const characterPercent = Math.min(100, Math.max(1, Math.round(Number(options.goal_character_percent) || 50)));
   const characterAmount = Math.min(
-    gameData.characters.length,
+    roster.length,
     Math.max(1, Math.round(Number(options.goal_character_amount) || 10)),
   );
   const track = goalEnum("goal_track", "off");
@@ -342,7 +342,7 @@ ${yamlList("goal_character_list", goalCharacterList())}  goal_track: ${track}
   goal_desert_tier_2: ${counter("goal_desert_tier_2", 0, 0, 999)}
   goal_desert_tier_3: ${counter("goal_desert_tier_3", 0, 0, 999)}
   goal_graveyard_wins: ${counter("goal_graveyard_wins", 0, 0, 999)}
-${characterGoal("win")}${characterGoal("level")}`;
+${characterGoal("win", roster)}${characterGoal("level", roster)}`;
 }
 
 function onOff(value, fallback) {
@@ -384,7 +384,7 @@ game: Megabonk
 requires:
   version: 0.6.6
   game:
-    Megabonk: 1.0.1
+    Megabonk: 1.0.2
 
 Megabonk:
   progression_balancing: ${Number.isFinite(balancing) ? balancing : 50}
@@ -399,7 +399,7 @@ Megabonk:
   fogged_map: ${fogged}
   fog_vision: ${fogVision}
   fog_steps: ${fogSteps}
-${goalYaml(options)}${startingYaml(slot)}${runStartYaml(slot)}${rewardYaml(slot)}${loadoutYaml(slot)}${powerupYaml(slot.powerups)}${shrineYaml(slot)}${interactableYaml(slot)}${trapYaml(slot)}${questYaml(currentQuests(slot.quests))}${forcedYaml(slot.forced_items)}  death_link_deaths: ${deaths}
+${goalYaml(options, slot.enabled_characters)}${startingYaml(slot)}${runStartYaml(slot)}${rewardYaml(slot)}${loadoutYaml(slot)}${powerupYaml(slot.powerups)}${shrineYaml(slot)}${interactableYaml(slot)}${trapYaml(slot)}${questYaml(currentQuests(slot.quests))}${forcedYaml(slot.forced_items)}  death_link_deaths: ${deaths}
   death_link_message: ${yamlString(message)}
   death_link_reset_on_receive: ${reset}
   death_link_forced_death: ${forced}

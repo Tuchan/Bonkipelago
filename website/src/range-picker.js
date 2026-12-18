@@ -4,13 +4,13 @@ import { buttonText } from "./button-text.js";
 import { refreshButtons } from "./site-shell.js";
 import { bounds, ranges } from "./random-ranges.js";
 
-function edit(opener, label, min, max, pair, save) {
+function createRangePicker() {
   const dialog = document.createElement("dialog");
   dialog.className = "range-picker";
-  dialog.setAttribute("aria-label", `Randomize ${label}`);
+  let target;
   const close = () => dialog.close();
-  const field = (name, value, color) => html`
-    <run-start-count class=${max > 99999 ? "range-large-number" : ""} label=${name} color=${color} .min=${min} .max=${max} .value=${value}
+  const field = (name, color) => html`
+    <run-start-count label=${name} color=${color}
       dec-label=${`Decrease ${name.toLowerCase()}`} inc-label=${`Increase ${name.toLowerCase()}`}
       value-label=${name} @count-change=${event => { event.stopPropagation(); error.hidden = true; }}>
     </run-start-count>`;
@@ -21,22 +21,23 @@ function edit(opener, label, min, max, pair, save) {
       high.querySelector("input").focus();
       return;
     }
-    save([low.value, high.value]);
+    target.save([low.value, high.value]);
     close();
   };
   render(html`
     <bonk-window compact heading="Random range">
     <form @submit=${submit}>
-      <div class="range-counters">${field("Minimum", pair[0], "74, 144, 224")}${field("Maximum", pair[1], "224, 94, 94")}</div>
+      <div class="range-counters">${field("Minimum", "74, 144, 224")}${field("Maximum", "224, 94, 94")}</div>
       <p class="range-error" role="alert" hidden>Minimum is bigger than maximum.</p>
       <div>
         <button type="submit">${buttonText("Apply")}</button>
-        <button type="button" @click=${() => { save(null); close(); }}>${buttonText("Use fixed")}</button>
+        <button type="button" @click=${() => { target.save(null); close(); }}>${buttonText("Use fixed")}</button>
       </div>
       <button type="button" class="range-close" aria-label="Close" @click=${close}><img src="assets/banish.png" alt="" /></button>
     </form>
     </bonk-window>`, dialog);
-  const [low, high] = dialog.querySelectorAll("run-start-count");
+  const fields = dialog.querySelectorAll("run-start-count");
+  const [low, high] = fields;
   const error = dialog.querySelector(".range-error");
   dialog.onpointerdown = event => {
     event.stopPropagation();
@@ -45,20 +46,36 @@ function edit(opener, label, min, max, pair, save) {
   const preventBackgroundScroll = event => {
     if (!dialog.contains(event.target) || dialog.scrollHeight <= dialog.clientHeight) event.preventDefault();
   };
-  document.addEventListener("wheel", preventBackgroundScroll, { passive: false });
-  document.addEventListener("touchmove", preventBackgroundScroll, { passive: false });
   dialog.onkeydown = event => event.stopPropagation();
   dialog.onclose = () => {
+    if (dialog.open || !target) return;
     document.removeEventListener("wheel", preventBackgroundScroll);
     document.removeEventListener("touchmove", preventBackgroundScroll);
-    dialog.remove();
+    const { opener } = target;
+    target = null;
     opener.focus({ preventScroll: true });
   };
   document.body.append(dialog);
   refreshButtons(dialog);
-  dialog.showModal();
-  low.updateComplete.then(() => low.querySelector("input")?.select());
+
+  return (opener, label, min, max, pair, save) => {
+    target = { opener, save };
+    dialog.setAttribute("aria-label", `Randomize ${label}`);
+    error.hidden = true;
+    fields.forEach((counter, index) => {
+      counter.classList.toggle("range-large-number", max > 99999);
+      counter.min = min;
+      counter.max = max;
+      counter.value = pair[index];
+    });
+    document.addEventListener("wheel", preventBackgroundScroll, { passive: false });
+    document.addEventListener("touchmove", preventBackgroundScroll, { passive: false });
+    dialog.showModal();
+    low.updateComplete.then(() => low.querySelector("input")?.select());
+  };
 }
+
+const edit = createRangePicker();
 
 export function rangeButton(host, key, min, max, value, label, owner = null) {
   if (!key) return "";
@@ -90,8 +107,8 @@ export function rangeButton(host, key, min, max, value, label, owner = null) {
     const slider = row.querySelector(":scope > .bonk-slider");
     if (slider) {
       slider.disabled = active;
-      row.style.setProperty("--range-low", `${100 * (pair[0] - min) / (max - min)}%`);
-      row.style.setProperty("--range-high", `${100 * (pair[1] - min) / (max - min)}%`);
+      row.style.setProperty("--range-low", `${100 * (pair[0] - min) / Math.max(1, max - min)}%`);
+      row.style.setProperty("--range-high", `${100 * (pair[1] - min) / Math.max(1, max - min)}%`);
     }
   }
   return html`

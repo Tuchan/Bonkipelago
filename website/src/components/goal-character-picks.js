@@ -1,19 +1,15 @@
 import { LitElement, html } from "lit";
-import gameData from "../../../shared/game_data.json";
-import { characterLabel } from "../display-names.js";
-
-const CHARACTERS = gameData.characters.map((id) => ({
-  id,
-  label: characterLabel(id),
-}));
+import { CHARACTERS } from "../display-names.js";
 
 export class GoalCharacterPicks extends LitElement {
   static properties = {
+    roster: { attribute: false },
     _picked: { state: true },
   };
 
   constructor() {
     super();
+    this.roster = CHARACTERS;
     this._picked = new Set();
   }
 
@@ -22,7 +18,7 @@ export class GoalCharacterPicks extends LitElement {
   }
 
   selection() {
-    return CHARACTERS.filter((character) => this._picked.has(character.id)).map(
+    return this.roster.filter((character) => this._picked.has(character.id)).map(
       (character) => character.id,
     );
   }
@@ -45,13 +41,13 @@ export class GoalCharacterPicks extends LitElement {
   }
 
   render() {
-    const empty = this._picked.size === 0;
+    const empty = !this.selection().length;
     return html`
       ${empty
         ? html`<p class="starting-warning">You haven't selected any characters. Pick at least one.</p>`
         : ""}
       <div class="starting-grid character-grid">
-        ${CHARACTERS.map(
+        ${this.roster.map(
           (character) => html`
             <button
               type="button"

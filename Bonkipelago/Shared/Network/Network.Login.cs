@@ -201,6 +201,8 @@ namespace Bonkipelago
                 ReportConnectFailure("Unsupported seed logic version", "Use a mod version that supports this seed's APWorld.");
                 return;
             }
+            slotData.TryGetValue("enabled_characters", out var characters);
+            CharacterRoster.Configure(characters);
             ResetRunProgress();
             _linkState = LinkState.Connected;
             currentLogin = login;
@@ -400,15 +402,15 @@ namespace Bonkipelago
         {
             if (slotData is not IDictionary<string, object> data || !data.TryGetValue("logic_version", out var raw) || raw == null)
                 return false;
-            if (raw is long whole)
-                return whole == LogicVersion;
-            if (raw is int number)
-                return number == LogicVersion;
-            if (raw is double precise)
-                return precise == LogicVersion;
-            if (raw is JValue token && token.Type == JTokenType.Integer)
-                return token.Value<long>() == LogicVersion;
-            return false;
+            var version = raw switch
+            {
+                long whole => whole,
+                int number => number,
+                double precise => precise,
+                JValue token when token.Type == JTokenType.Integer => token.Value<long>(),
+                _ => -1
+            };
+            return version == LogicVersion || (version == 3 && !data.ContainsKey("enabled_characters"));
         }
 
         static int SlotNumber(System.Collections.Generic.IDictionary<string, object> slotData, string key, int fallback)

@@ -7,7 +7,7 @@ from BaseClasses import CollectionState, LocationProgressType
 from Options import OptionError
 from worlds.generic.Rules import add_rule
 
-from ..catalog.ids import COMPLETION_CHARACTER_ITEMS, chestLocationName, isChestLocation
+from ..catalog.ids import chestLocationName, isChestLocation
 from ..catalog.items import (
     CHEST_TYPE_NAMES,
     CHEST_UNLOCK,
@@ -21,7 +21,7 @@ from ..catalog.items import (
     SHOP_ARCHIPELAGO_CHEST,
     SHRINE_CHARGE,
 )
-from ..catalog.load import BOSSES, CHARACTERS, MAP_TIERS, TIER_MAP, TIER_RANK, TOMES, WEAPONS
+from ..catalog.load import BOSSES, MAP_TIERS, TIER_MAP, TIER_RANK, TOMES, WEAPONS
 from ..catalog.names import characterItem, tomeItem, weaponItem
 from ..options import Chests, DifficultyShrines, Microwave, Pots, ShrineRandomization
 from .regions import ENEMY_TIERS, questTarget
@@ -51,7 +51,7 @@ BATCH_EXTRAS = (1, 3, 6)
 
 def prepareGates(world) -> None:
     baseline = characterBaseline(world)
-    findable = len(CHARACTERS) - baseline
+    findable = len(world.characters) - baseline
     chestCount = int(world.options.chest_locations)
     shopCount = int(world.options.shop_locations)
     world.characterBaseline = baseline
@@ -134,7 +134,7 @@ def applyShopRules(world) -> None:
         add_rule(
             location,
             lambda state, need=need, player=player: (
-                state.count_from_list_unique(COMPLETION_CHARACTER_ITEMS, player) >= need
+                state.count_from_list_unique(world.characterItems, player) >= need
             ),
         )
 
@@ -152,9 +152,9 @@ def applyQuestRules(world) -> None:
     player = world.player
     for quest in getattr(world, "quests", None) or ():
         amount = int(quest.get("amount") or 1)
-        if quest.get("kind") == "character_level" and quest.get("scope") == "global" and amount > len(CHARACTERS):
+        if quest.get("kind") == "character_level" and quest.get("scope") == "global" and amount > len(world.characters):
             raise OptionError(
-                f"{questLabel(quest)} needs {amount} characters, and only {len(CHARACTERS)} exist."
+                f"{questLabel(quest)} needs {amount} characters, and only {len(world.characters)} are enabled."
             )
         for name, character in questChecks(quest):
             location = world.get_location(name)
@@ -163,7 +163,7 @@ def applyQuestRules(world) -> None:
                 add_rule(
                     location,
                     lambda state, amount=amount, player=player: (
-                        state.count_from_list_unique(COMPLETION_CHARACTER_ITEMS, player) >= amount
+                        state.count_from_list_unique(world.characterItems, player) >= amount
                     ),
                 )
 
@@ -176,7 +176,7 @@ def applyChestRules(world) -> None:
             item.name == SHOP_ARCHIPELAGO_CHEST for item in world.multiworld.precollected_items[player])
         if int(world.options.chest_upgrade_chests) == 0 or not available:
             raise OptionError("Chest checks are enabled but no AP chests can ever spawn. Enable starting chests or a spawn upgrade.")
-    for character in CHARACTERS:
+    for character in world.characters:
         for number, extra in enumerate(world.chestExtra, start=1):
             if needsUpgrade:
                 add_rule(world.get_location(chestLocationName(character, number)),
@@ -187,7 +187,7 @@ def applyChestRules(world) -> None:
             add_rule(
                 world.get_location(chestLocationName(character, number)),
                 lambda state, need=need, player=player: (
-                    state.count_from_list_unique(COMPLETION_CHARACTER_ITEMS, player) >= need
+                    state.count_from_list_unique(world.characterItems, player) >= need
                 ),
             )
 
@@ -226,7 +226,7 @@ def routeRule(world, quest, character):
     routes = []
     for tier in tiers:
         choices = []
-        for who in ([character] if character else CHARACTERS):
+        for who in ([character] if character else world.characters):
             enemies = quest.get("enemies") or [quest.get("enemy")]
             available = []
             for enemy in enemies:
@@ -281,12 +281,12 @@ def routeRule(world, quest, character):
 def characterBaseline(world) -> int:
     names = set()
     for item in world.multiworld.precollected_items[world.player]:
-        if item.name in COMPLETION_CHARACTER_ITEMS:
+        if item.name in world.characterItems:
             names.add(item.name)
     for name, count in world.options.start_inventory.value.items():
-        if count > 0 and name in COMPLETION_CHARACTER_ITEMS:
+        if count > 0 and name in world.characterItems:
             names.add(name)
-    return min(len(names), len(CHARACTERS))
+    return len(names)
 
 def gateNeeds(count: int, intro: int, findable: int) -> list[int]:
     first = min(max(intro, 0), max(count, 0))

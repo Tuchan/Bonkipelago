@@ -2,7 +2,7 @@ import math
 from dataclasses import dataclass
 from BaseClasses import ItemClassification
 from Options import OptionError
-from ..catalog.load import CHARACTERS, QUEST_TIERS
+from ..catalog.load import QUEST_TIERS
 from ..catalog.names import characterItem
 from .rules import routeRule
 
@@ -24,8 +24,8 @@ class GoalSpec:
         mode = int(options.goal_characters)
         characters = tuple(options.goal_character_list.value) if mode == 4 else ()
         need = characterGoalNeed(world) if mode in (1, 2, 3) else 0
-        if need > len(CHARACTERS):
-            raise OptionError(f"Character goal needs {need} characters, but only {len(CHARACTERS)} exist")
+        if need > len(world.characters):
+            raise OptionError(f"Character goal needs {need} characters, but only {len(world.characters)} are enabled")
         if mode == 4 and not characters:
             raise OptionError("Pick at least one character for the character goal")
         stageOptions = ("goal_forest_tier_1", "goal_forest_tier_2", "goal_forest_tier_3",
@@ -43,7 +43,7 @@ class GoalSpec:
             rows = []
             if mode == 2:
                 return tuple(rows)
-            for character in CHARACTERS:
+            for character in world.characters:
                 if mode == 0:
                     count = amount
                 else:
@@ -84,7 +84,7 @@ def configureGoal(world):
     def met(state, exact=False):
         player = world.player
         ownedCharacters = 0
-        for character in CHARACTERS:
+        for character in world.characters:
             if state.has(characterItem(character), player):
                 ownedCharacters += 1
         if ownedCharacters < spec.characterCount:
@@ -144,9 +144,8 @@ def percentMet(have, total, percent):
     return total > 0 and have * 100 >= total * percent
 
 def characterGoalNeed(world) -> int:
-    from ..catalog.ids import COMPLETION_CHARACTER_ITEMS
     from ..options import GoalCharacters
-    total = len(COMPLETION_CHARACTER_ITEMS)
+    total = len(world.characters)
     mode = world.options.goal_characters.value
     if mode == GoalCharacters.option_percent:
         percent = int(world.options.goal_character_percent.value)

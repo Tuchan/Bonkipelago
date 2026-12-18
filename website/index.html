@@ -83,6 +83,9 @@
       </p>
       <template-picker></template-picker>
     </bonk-window>
+    <bonk-window heading="INTRO">
+      <character-pool class="starting-loadout"></character-pool>
+    </bonk-window>
     <bonk-window heading="START">
       <starting-loadout></starting-loadout>
       <div class="bonk-setting-stack">
@@ -113,8 +116,8 @@
         <text-header text="Character Weapons"></text-header>
         <setting-enum id="randomize-character-weapons" label="Randomize Weapons" option="randomize_character_weapons"
           values="off|vanilla|all_weapons" options="Off|Vanilla|All Weapons" hints="Off keeps each character's original weapon.
-            Vanilla shuffles the 21 original starting weapons.
-            All Weapons assigns 21 distinct weapons from all 30, leaving some unassigned.
+            Vanilla draws from all original starting weapons.
+            All Weapons draws distinct weapons from all 30.
             Both modes prevent characters from keeping their original weapon." initial-index="1"
           prev-label="Previous character weapons" next-label="Next character weapons"></setting-enum>
       </div>
@@ -382,11 +385,11 @@
       <div class="goal-block">
         <setting-enum id="goal-characters" label="Characters" option="goal_characters"
           values="off|all|percent|amount|specific" options="Off|All|Percent|Amount|Specific"
-          hints="Off leaves characters out. All requires every character. Percent requires that share of the roster. 50 of 21 is 11, and 1 is 1. The count rounds up. Amount requires that many characters, any of them. Specific requires each character you check. The others stay in the pool. Characters you start with already count."
+          hints="Off leaves characters out. All requires every enabled character. Percent uses the enabled roster. The count rounds up. Amount requires that many characters, any of them. Specific requires each character you check. The others stay in the pool. Characters you start with already count."
           initial-index="1" prev-label="Previous character goal" next-label="Next character goal"></setting-enum>
         <setting-slider id="goal-character-percent" label="Percent" option="goal_character_percent" min="1" max="100"
           step="1" value="50" format="int"
-          hint="Percent of the roster. 50 of 21 characters is 11. 1 is 1. The count rounds up."
+          hint="Percent of enabled characters. For example, 50% of 5 requires 3. The count rounds up."
           aria-label="Character percent" hidden></setting-slider>
         <setting-slider id="goal-character-amount" label="Amount" option="goal_character_amount" min="1" max="21"
           step="1" value="10" format="int" hint="How many characters are required. Any of them count."
