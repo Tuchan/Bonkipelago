@@ -5,6 +5,14 @@ namespace Bonkipelago
 {
     internal partial class Network
     {
+        sealed class CharacterCheckBatch
+        {
+            public int Total;
+            public int Remaining;
+            public int Received;
+        }
+
+        static readonly Dictionary<long, CharacterCheckBatch> _characterChecks = new();
         static readonly HashSet<long> _pendingChecks = new();
         static Task _checkSend;
         static float _checkRetryAt;
@@ -27,13 +35,42 @@ namespace Bonkipelago
         internal static void CompleteCharacterChecks(string character, IReadOnlyCollection<long> checks)
         {
             Log.Msg($"Finishing {character} with {checks.Count} remaining checks");
+            var batch = checks.Count > IndividualItemLimit
+                ? new CharacterCheckBatch { Total = checks.Count, Remaining = checks.Count }
+                : null;
             OfflineQueue.Hold(checks);
             foreach (var id in checks)
             {
                 SessionCache.RecordCheck(id);
                 _pendingChecks.Add(id);
+                if (batch != null)
+                    _characterChecks[id] = batch;
             }
             MenuRefreshPending = true;
+        }
+
+        internal static bool IsGroupedCharacterCheck(long locationId) => _characterChecks.ContainsKey(locationId);
+
+        static bool GroupCharacterReceipt(ReceivedRow row)
+        {
+            if (row.PlayerSlot != currentLogin.Slot || !_characterChecks.TryGetValue(row.Location, out var batch))
+                return false;
+            batch.Received++;
+            return true;
+        }
+
+        static void ConfirmCharacterChecks(long[] locations)
+        {
+            if (locations == null || _characterChecks.Count == 0)
+                return;
+            foreach (var id in locations)
+            {
+                if (!_characterChecks.Remove(id, out var batch))
+                    continue;
+                batch.Remaining--;
+                if (batch.Remaining == 0)
+                    LogWindow.ShowCharacterCheckSummary(batch.Total, batch.Received);
+            }
         }
 
         static void QueueSavedChecks()

@@ -26,7 +26,6 @@ namespace Bonkipelago
             CloseCurrentSocket();
 
             _linkState = LinkState.Connecting;
-            _serverBannerIndex = -1;
             _awaitingLoginItems = true;
             ItemPopupsReady = false;
             System.Threading.Interlocked.Exchange(ref _releaseBurstUntilTicks, 0);
@@ -209,7 +208,6 @@ namespace Bonkipelago
                     Save.UnlockHat(hat);
             _linkState = LinkState.Connected;
             currentLogin = login;
-            _serverBannerIndex = session.Items.Index;
             LogWindow.ClearLogs();
             Log.Msg("Connection successful");
             ArchipelagoWindow.SetConnectionStatus("Connected", Color.green);
