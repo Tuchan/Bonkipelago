@@ -112,7 +112,9 @@ namespace Bonkipelago.UI
                 "Unlock - Crypt" => Model("m_key_crypt") ?? Icon("ItemCryptKey"),
                 "Unlock - Pots" or "Pot - Normal" => Model("m_potSmall") ?? Icon("ItemPot"),
                 "Pot - Silver" => Model("m_potBig_Silver") ?? Icon("Silver2"),
-                "Unlock - Tumbleweeds" => Model("m_tumbleweed 1") ?? Icon("Map - Desert"),
+                "Filler - Gold" => AtlasIcon("psd_EmojiOne", 4, 0, 0),
+                "Filler - Silver" => AtlasIcon("psd_EmojiOne", 4, 2, 2),
+                "Unlock - Tumbleweeds" => Model("m_tumbleweed 1"),
                 "Unlock - Shrines" or "Filler - Shrine" => Model("m_energyAltar") ?? Icon("ZapIcon"),
                 "Unlock - Moai" or "Filler - Moai" => Model("m_maoi"),
                 "Unlock - Balance Shrine" => Model("m_balance") ?? Icon("Balance Tome"),
@@ -208,19 +210,22 @@ namespace Bonkipelago.UI
             return _fogIcon;
         }
 
-        private Texture Pickup(int column, int row = 5)
+        private Texture Pickup(int column, int row = 5) => AtlasIcon("atlas_emojis_PSD", 16, column, row);
+
+        private Texture AtlasIcon(string name, int grid, int column, int row)
         {
-            var key = $"Pickup {column},{row}";
+            var key = $"{name} {column},{row}";
             if (_renders.TryGetValue(key, out var cached)) return cached;
-            var atlas = Icon("atlas_emojis_PSD");
+            var atlas = Icon(name);
             if (atlas == null) return null;
-            var target = new RenderTexture(32, 32, 0, RenderTextureFormat.ARGB32);
+            var size = atlas.width / grid;
+            var target = new RenderTexture(size, size, 0, RenderTextureFormat.ARGB32);
             target.name = key;
             target.filterMode = FilterMode.Point;
             var previous = RenderTexture.active;
             try
             {
-                Graphics.Blit(atlas, target, Vector2.one / 16, new Vector2(column, 15 - row) / 16);
+                Graphics.Blit(atlas, target, Vector2.one / grid, new Vector2(column, grid - 1 - row) / grid);
                 return _renders[key] = target;
             }
             catch
@@ -342,15 +347,16 @@ namespace Bonkipelago.UI
             _camera ??= new UnlockPreviewCamera();
             if (!_models.TryGetValue(source, out var mesh) || !_materials.TryGetValue(source, out var material))
             {
-                if (source == "m_greedShrine" && _materials.TryGetValue("m_challengeShrine 1", out var shaderSource))
-                    return _renders[key] = GreedShrinePreview.Render(_camera, shaderSource);
+                if (source is "m_greedShrine" or "m_tumbleweed 1" && _materials.TryGetValue("m_challengeShrine 1", out var shaderSource))
+                    return _renders[key] = MapModelPreview.Render(_camera, shaderSource, source);
                 return null;
             }
 
             if (_materials.TryGetValue(key, out var alternate))
                 material = alternate;
-            var tint = key switch
+            Color? tint = key switch
             {
+                "m_tumbleweed 1" => null,
                 "m_chest_ghost" when material.name != key => new Color(0.45f, 1.8f, 2f),
                 "Common" => new Color(0.4f, 1.6f, 0.6f),
                 "Rare" => new Color(0.45f, 1.2f, 2.5f),
