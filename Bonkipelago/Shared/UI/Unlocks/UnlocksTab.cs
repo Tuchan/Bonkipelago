@@ -202,11 +202,20 @@ namespace Bonkipelago.UI
         {
             bool unlockableUnlocked = Save.IsUnlocked(selectedUnlockable);
             var unlockableHintName = Utils.GetHintNameFromUnlockable(selectedUnlockable);
-            var unlockableName = selectedUnlockable.localizedName?.GetLocalizedString() ?? selectedUnlockable.GetInternalName();
+            var displayName = selectedUnlockable.localizedName?.GetLocalizedString() ?? selectedUnlockable.GetInternalName();
+            var unlockableName = displayName;
             if (!string.IsNullOrEmpty(unlockableHintName))
                 unlockableName += $" <color={Utils.TextColors.TextColor}>({unlockableHintName})</color>";
 
             Utils.SetTextAndDisableLocalization(unlocksFooterComponent.t_unlockName.transform, unlockableName);
+            var character = selectedUnlockable.TryCast<CharacterData>();
+            var completion = character == null ? null : CharacterCompletion.For(character.GetInternalName());
+            if (completion != null)
+            {
+                SetFooterDescription(unlocksFooterComponent, FooterDescription(completion.Progress));
+                SetFinishButton(unlocksFooterComponent, displayName, completion);
+                return;
+            }
             SetFooterDescription(unlocksFooterComponent, FooterDescription(HintCache.GetUnlockDescriptionText(unlockableHintName, unlockableUnlocked)));
             var canHint = !unlockableUnlocked && !string.IsNullOrEmpty(unlockableHintName) && !HintCache.HasHint(unlockableHintName);
             SetHintButton(unlocksFooterComponent, canHint, unlockableHintName, unlocksFooterComponent.lastSelected?.gameObject);
@@ -220,14 +229,39 @@ namespace Bonkipelago.UI
             content.offsetMax = new Vector2(right, content.offsetMax.y);
         }
 
-        internal static void SetHintButton(UnlocksFooter footer, bool canHint, string itemName, GameObject card)
+        static void SetFooterButton(UnlocksFooter footer, bool show)
         {
-            var online = Network.RoomConnected;
-            var show = canHint && (online || OfflineQueue.HasRoom());
             SetFooterWidth(footer, show);
             footer.buyContainer.SetActive(show);
             footer.buyButton.gameObject.SetActive(show);
             footer.t_buyPrice.gameObject.SetActive(show);
+        }
+
+        static void SetFinishButton(UnlocksFooter footer, string name, CharacterCompletion completion)
+        {
+            SetFooterButton(footer, completion.CanFinish);
+            if (!completion.CanFinish) return;
+            var selected = selectedUnlockable;
+            var green = new Color(0.25f, 0.8f, 0.42f, 1f);
+            var checks = completion.Remaining == 1 ? "1 check" : $"{completion.Remaining} checks";
+            Utils.SetTextAndDisableLocalization(footer.t_buyPrice.transform, checks);
+            Utils.SetCustomButton(footer.buyButton.gameObject, "FinishCharacter", "Finish", green, () =>
+            {
+                if (!MenuVisibility.IsUnlocksVisible() || selected != selectedUnlockable) return;
+                Utils.ShowChoiceWindow($"Finish {name}?",
+                    $"Send the remaining {checks} for {name}? Only their chests and character quests will be completed.",
+                    "Finish", green, () =>
+                    {
+                        if (MenuVisibility.IsUnlocksVisible() && selected == selectedUnlockable)
+                            completion.Finish();
+                    }, "Cancel", Color.gray, null);
+            });
+        }
+
+        internal static void SetHintButton(UnlocksFooter footer, bool canHint, string itemName, GameObject card)
+        {
+            var show = canHint && (Network.RoomConnected || OfflineQueue.HasRoom());
+            SetFooterButton(footer, show);
             if (!show) return;
 
             MenuButtons.ConfigureHint(footer.buyButton.gameObject, footer.t_buyPrice.transform, itemName, card);

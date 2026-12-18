@@ -1,11 +1,11 @@
 import { bounds, ranges } from "../random-ranges.js";
-import { LitElement, html } from "lit";
+import { LitElement, html, render } from "lit";
 import helpIcon from "../icons/help.svg";
 import gameData from "../../../shared/game_data.json";
 import { buttonText } from "../button-text.js";
 import { refreshButtons } from "../site-shell.js";
 import { attachTooltip } from "../tooltip.js";
-import { DEFAULT_FORMULA, MAX_PRICE, preview } from "../chest-price.js";
+import { DEFAULT_FORMULA, MAX_PRICE, preview, pricingHelp } from "../chest-price.js";
 
 const MAX_PRICES = 100;
 const ON = "74, 186, 122";
@@ -91,12 +91,16 @@ export class ChestSilver extends LitElement {
     this.setCount(settings?.chest_locations ?? 12);
   }
 
+  willUpdate() {
+    this._hint = pricingHelp(this.prices(), this.formula(), this._count);
+  }
+
   updated() {
     refreshButtons(this);
     const help = this.querySelector(".chest-price-help");
     if (help && !this._helpNodes.has(help)) {
       this._helpNodes.add(help);
-      attachTooltip(help, () => this._pricingHelp());
+      attachTooltip(help, () => this._hint.text, () => this._priceExample());
     }
     const box = this.querySelector("textarea");
     if (box && document.activeElement !== box) box.value = this._formula;
@@ -108,13 +112,35 @@ export class ChestSilver extends LitElement {
     });
   }
 
-  _pricingHelp() {
-    return "Each character has their own price sequence. Death and starting another run do not reset it. "
-      + "Simple gives one editable price per chest check; new slots are filled from the formula. "
-      + "Advanced applies the formula to every chest. n is this character’s next unchecked chest index: "
-      + "the first chest is n = 0, then n = 1. prev is the previous chest’s price, or 0 for the first. "
-      + "round, pow, min, and max are available. Comparisons return 1 when true and 0 when false. "
-      + this._example();
+  _priceExample() {
+    const { prices } = this._hint;
+    if (!prices.length) return null;
+    const advanced = this._mode === "advanced";
+    const example = document.createElement("div");
+    example.className = "chest-price-example";
+    render(html`
+      ${prices.every(price => price < 10000) ? html`
+        <img class="chest-price-photo" src="assets/guide/chest-comparison.webp" alt="Rainbow chest"
+          @error=${event => event.target.remove()} />
+      ` : ""}
+      <table>
+        <thead><tr>
+          <th>Chest</th>
+          ${advanced ? html`<th>n</th><th>prev</th>` : ""}
+          <th>Base cost</th>
+        </tr></thead>
+        <tbody>
+          ${prices.map((price, n) => html`
+            <tr>
+              <td>${n + 1}</td>
+              ${advanced ? html`<td>${n}</td><td>${prices[n - 1] ?? 0}</td>` : ""}
+              <td>${price} <img class="chest-silver-coin" src="assets/silver.png" alt="silver" /></td>
+            </tr>
+          `)}
+        </tbody>
+      </table>
+    `, example);
+    return example;
   }
 
   _fit(box) {
@@ -123,10 +149,8 @@ export class ChestSilver extends LitElement {
   }
 
   _commitPrice(index, event) {
-    const digits = event.target.value.replace(/\D/g, "");
-    const n = parseInt(digits, 10);
     const next = this._prices.slice();
-    next[index] = Number.isFinite(n) ? Math.min(MAX_PRICE, n) : 0;
+    next[index] = priceValue(event.target.value);
     this._prices = next;
   }
 
@@ -142,17 +166,6 @@ export class ChestSilver extends LitElement {
     this._formula = text || DEFAULT_FORMULA;
     if (event.target.value !== this._formula) event.target.value = this._formula;
     this._fit(event.target);
-  }
-
-  _example() {
-    const start = 0;
-    const shown = preview([], this.formula(), start + 2);
-    if (shown.error) return shown.error;
-    return shown.prices.slice(start).map((price, index) => {
-      const opening = start + index + 1;
-      const n = start + index;
-      return `Opening ${opening} is n = ${n} and costs ${price}.`;
-    }).join(" ");
   }
 
   _modeButton(mode, label) {
@@ -189,6 +202,7 @@ export class ChestSilver extends LitElement {
             const digits = event.target.value.replace(/\D/g, "");
             if (event.target.value !== digits) event.target.value = digits;
             event.target.style.width = priceWidth(digits);
+            if (index < this._hint.prices.length) this._hint.prices[index] = priceValue(digits);
           }}
           @blur=${(event) => this._commitPrice(index, event)}
           @keydown=${(event) => {
@@ -206,6 +220,8 @@ export class ChestSilver extends LitElement {
 
   render() {
     const simple = this._mode === "simple";
+    const { prices, text } = this._hint;
+    const costs = prices.map((price, n) => `Chest ${n + 1} costs ${price} silver before upgrades.`).join(" ");
     return html`
       <div class="chest-silver">
         <p aria-live="polite">${ranges.chest_locations ? "Up to " : ""}${this._count} checks × ${this.characterCount} ${this.characterCount === 1 ? "character" : "characters"} = <strong>${this._count * this.characterCount} chest locations</strong> added to the game.</p>
@@ -214,7 +230,10 @@ export class ChestSilver extends LitElement {
         <span class="starting-mode chest-silver-mode">
           ${this._modeButton("simple", "Simple")}
           ${this._modeButton("advanced", "Advanced")}
-          <button type="button" class="chest-price-help" aria-label="Help with chest pricing"><img class="hint-badge" src=${helpIcon} alt="" aria-hidden="true" /></button>
+          <button type="button" class="chest-price-help" aria-label="Help with chest pricing"
+            aria-description=${`${text} ${costs}`.trim()}>
+            <img class="hint-badge" src=${helpIcon} alt="" aria-hidden="true" />
+          </button>
         </span>
         ${simple ? html`
           <div class="chest-silver-grid">
@@ -222,7 +241,7 @@ export class ChestSilver extends LitElement {
 
           </div>
           ${this._prices.length === 0 ? html`
-            <p class="chest-silver-note">No chest checks configured. Increase Chests per Character to add price slots.</p>
+            <p class="chest-silver-note">No chest checks configured. Increase Checks per character to add price slots.</p>
           ` : ""}
         ` : html`
           <div class="chest-silver-advanced-body">
@@ -245,6 +264,11 @@ export class ChestSilver extends LitElement {
       </div>
     `;
   }
+}
+
+function priceValue(value) {
+  const n = parseInt(value.replace(/\D/g, ""), 10);
+  return Number.isFinite(n) ? Math.min(MAX_PRICE, n) : 0;
 }
 
 function priceWidth(value) {

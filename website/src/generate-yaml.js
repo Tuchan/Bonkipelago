@@ -6,6 +6,7 @@ import { readChestSilver } from "./components/chest-silver.js";
 import { deathLinkDeaths } from "./death-link.js";
 import { characterWeaponMode } from "./weapon-settings.js";
 import { questLocationNames } from "./components/quest-objectives.js";
+import worldManifest from "../../APWorld/megabonk/archipelago.json";
 import gameData from "../../shared/game_data.json";
 
 function currentQuests(planned) {
@@ -384,11 +385,14 @@ game: Megabonk
 requires:
   version: 0.6.6
   game:
-    Megabonk: 1.0.2
+    Megabonk: ${worldManifest.world_version}
 
 Megabonk:
   progression_balancing: ${Number.isFinite(balancing) ? balancing : 50}
   accessibility: ${accessibility}
+  character_completion: ${slot.character_completion}
+  character_completion_quests: ${options.character_completion_quests}
+  character_completion_chests: ${options.character_completion_chests}
   reward_preference: ${options.reward_preference || "both"}
   map_progression: ${mapProgression}
   map_gate: ${slot.map_gate || "items"}

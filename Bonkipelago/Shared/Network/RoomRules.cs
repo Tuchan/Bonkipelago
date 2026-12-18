@@ -82,6 +82,7 @@ namespace Bonkipelago
             if (!Network.RoomConnected || target != Network.session || status != ArchipelagoClientState.ClientGoal)
                 return;
             GoalConfirmed = true;
+            Network.MenuRefreshPending = true;
         }
 
         public static void StartChecks(long[] checkedLocations, long[] missingLocations)

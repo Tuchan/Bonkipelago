@@ -163,6 +163,29 @@ class EnabledCharacters(OptionList):
         self.value = values
 
 
+class CharacterCompletion(Choice):
+    display_name = "Character Completion"
+    option_off = 0
+    option_quests = 1
+    option_chests = 2
+    option_both = 3
+    default = 0
+
+
+class CharacterCompletionQuests(Range):
+    display_name = "Character Quests Required (%)"
+    range_start = 1
+    range_end = 100
+    default = 80
+
+
+class CharacterCompletionChests(Range):
+    display_name = "Character Chest Checks Required (%)"
+    range_start = 1
+    range_end = 100
+    default = 80
+
+
 class StartingCharacters(EnabledCharacters):
     display_name = "Starting Characters"
 
@@ -441,6 +464,7 @@ class GoalStageMode(Choice):
     option_overall = 0
     option_per_tier = 1
     option_off = 2
+    option_total = 3
     default = 0
 
 
@@ -866,6 +890,9 @@ class MegabonkOptions(PerGameCommonOptions):
     fog_vision: FogVision
     fog_steps: FogSteps
     enabled_characters: EnabledCharacters
+    character_completion: CharacterCompletion
+    character_completion_quests: CharacterCompletionQuests
+    character_completion_chests: CharacterCompletionChests
     starting_characters: StartingCharacters
     starting_character_count: StartingCharacterCount
     starting_items: StartingItems

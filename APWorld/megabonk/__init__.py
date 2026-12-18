@@ -99,6 +99,9 @@ class MegabonkWorld(World):
             "fog_vision",
             "fog_steps",
             "enabled_characters",
+            "character_completion",
+            "character_completion_quests",
+            "character_completion_chests",
             "starting_characters",
             "starting_character_count",
             "starting_items",
@@ -232,7 +235,7 @@ class MegabonkWorld(World):
         if self.options.goal_track.value != GoalTrack.option_off:
             return True
         stage_mode = self.options.goal_stage_mode.value
-        if stage_mode == GoalStageMode.option_overall:
+        if stage_mode in (GoalStageMode.option_overall, GoalStageMode.option_total):
             if int(self.options.goal_stage_wins.value) > 0:
                 return True
         elif stage_mode == GoalStageMode.option_per_tier and any(

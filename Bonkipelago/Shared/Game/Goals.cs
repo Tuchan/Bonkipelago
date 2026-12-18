@@ -37,6 +37,7 @@ namespace Bonkipelago
         const int ModeEvery = 0;
         const int ModePer = 1;
         const int ModeOff = 2;
+        const int ModeTotal = 3;
 
         static int _characterMode = CharactersAll;
         static int _characterPercent = 50;
@@ -49,7 +50,6 @@ namespace Bonkipelago
         static int _itemTotal;
         static int _checkTotal;
         static int _stageMode = ModeEvery;
-        static bool _everyStage = true;
         static int _stageWins = 1;
         static readonly Dictionary<string, int> _stageNeeds = new();
         static int _winMode = ModeEvery;
@@ -127,8 +127,7 @@ namespace Bonkipelago
             _progress = Clamp(Number(slot, "goal_progress", 50), 1, 100);
             _itemTotal = Number(slot, "goal_item_total", 0);
             _checkTotal = Number(slot, "goal_check_total", 0);
-            _stageMode = Clamp(Number(slot, "goal_stage_mode", ModeEvery), ModeEvery, ModeOff);
-            _everyStage = _stageMode == ModeEvery;
+            _stageMode = Clamp(Number(slot, "goal_stage_mode", ModeEvery), ModeEvery, ModeTotal);
             _stageWins = Clamp(Number(slot, "goal_stage_wins", 0), 0, 999);
             _stageNeeds["Forest 1"] = Clamp(Number(slot, "goal_forest_tier_1", 0), 0, 999);
             _stageNeeds["Forest 2"] = Clamp(Number(slot, "goal_forest_tier_2", 0), 0, 999);
@@ -332,7 +331,7 @@ namespace Bonkipelago
         {
             if (_stageMode == ModeOff)
                 return false;
-            if (_everyStage)
+            if (_stageMode == ModeEvery || _stageMode == ModeTotal)
                 return _stageWins > 0;
             foreach (var tier in QuestTiers.Names)
             {
@@ -442,10 +441,20 @@ namespace Bonkipelago
 
         static bool StagesMet()
         {
+            if (_stageMode == ModeTotal)
+            {
+                var total = 0;
+                foreach (var tier in QuestTiers.Names)
+                {
+                    Save.Data.stageWins.TryGetValue(tier, out var wins);
+                    total += wins;
+                }
+                return total >= _stageWins;
+            }
             var any = false;
             foreach (var tier in QuestTiers.Names)
             {
-                var need = _everyStage ? _stageWins : Need(_stageNeeds, tier);
+                var need = _stageMode == ModeEvery ? _stageWins : Need(_stageNeeds, tier);
                 if (need <= 0)
                     continue;
                 any = true;
@@ -666,7 +675,12 @@ namespace Bonkipelago
             if (_track == TrackProgress)
                 parts.Add(_progress + "% of the run");
             if (StageActive())
-                parts.Add(_everyStage ? _stageWins + " wins on every tier" : "wins per tier");
+                parts.Add(_stageMode switch
+                {
+                    ModeTotal => _stageWins == 1 ? "1 win on any tier" : _stageWins + " total wins across all tiers",
+                    ModeEvery => _stageWins + " wins on every tier",
+                    _ => "wins per tier"
+                });
             if (CountActive(_winMode, _characterWins, _winNeeds))
                 parts.Add(_everyCharacterWins ? _characterWins + " wins on every character" : "wins per character");
             if (CountActive(_levelMode, _characterLevels, _levelNeeds))

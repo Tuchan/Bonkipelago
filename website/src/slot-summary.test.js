@@ -133,8 +133,10 @@ test("tomes move from useful to progression when the goal needs them", () => {
   const promoted = summarizeSlot(state({ questList: [{ kind: "tome_level" }] }));
   assert.equal(promoted.items.progression, base.items.progression + gameData.tomes.length);
   assert.equal(promoted.items.useful, base.items.useful - gameData.tomes.length);
-  const wins = summarizeSlot(state({ goal: { stageMode: "overall", stageWins: 1 } }));
-  assert.equal(wins.items.useful, base.items.useful - gameData.tomes.length);
+  for (const stageMode of ["overall", "total"]) {
+    const wins = summarizeSlot(state({ goal: { stageMode, stageWins: 1 } }));
+    assert.equal(wins.items.useful, base.items.useful - gameData.tomes.length);
+  }
 });
 
 test("the renamed slots and starting items are available for forced-item selection and counted once", () => {

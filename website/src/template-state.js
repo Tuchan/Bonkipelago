@@ -4,7 +4,7 @@ import { DEFAULT_FORMULA, MAX_PRICE } from "./chest-price.js";
 import { loadChestSilver, readChestSilver } from "./components/chest-silver.js";
 import { deathLinkDeaths } from "./death-link.js";
 import { characterWeaponMode } from "./weapon-settings.js";
-import { syncGoal } from "./goal-settings.js";
+import { syncCompletion, syncGoal } from "./goal-settings.js";
 import { sanitizePowerups } from "./components/powerup-settings.js";
 import { canonicalItemName, disabledCharacterItems } from "./item-names.js";
 import gameData from "../../shared/game_data.json";
@@ -26,6 +26,9 @@ const KEYS = [
   "fog_vision",
   "fog_steps",
   "enabled_characters",
+  "character_completion",
+  "character_completion_quests",
+  "character_completion_chests",
   "starting_characters",
   "starting_character_count",
   "starting_items",
@@ -164,7 +167,7 @@ function fogSteps(value) {
 }
 
 const TRACKS = ["off", "separate", "progress"];
-const STAGE_MODES = ["off", "overall", "per_tier"];
+const STAGE_MODES = ["off", "total", "overall", "per_tier"];
 const COUNT_MODES = ["off", "each_character", "per_character", "random_group"];
 
 function stageMode(value) {
@@ -330,6 +333,9 @@ export function sanitizeSettings(raw) {
     fog_vision: fogVision(raw.fog_vision),
     fog_steps: fogSteps(raw.fog_steps),
     enabled_characters: raw.enabled_characters == null ? gameData.characters : characterList(raw.enabled_characters),
+    character_completion: ["quests", "chests", "both"].includes(raw.character_completion) ? raw.character_completion : "off",
+    character_completion_quests: countBetween(raw.character_completion_quests, 80, 1, 100),
+    character_completion_chests: countBetween(raw.character_completion_chests, 80, 1, 100),
     starting_characters:
       characters === "all" || Array.isArray(characters) ? characters : "all",
     starting_character_count: numberOr(raw.starting_character_count, 1),
@@ -588,6 +594,9 @@ export function currentSettings() {
     fog_vision: fogVision(document.querySelector('run-start-count[option="fog_vision"]').value),
     fog_steps: fogSteps(document.querySelector('run-start-count[option="fog_steps"]').value),
     enabled_characters: document.querySelector("character-pool").roster.map(({ id }) => id),
+    character_completion: enumValue("character_completion"),
+    character_completion_quests: percent(document.getElementById("completion-quests")._sliderValue),
+    character_completion_chests: percent(document.getElementById("completion-chests")._sliderValue),
     starting_characters: start.characters,
     starting_character_count: start.characterCount,
     starting_items: start.items,
@@ -786,7 +795,12 @@ export function applySettings(settings) {
   document.querySelector('setting-slider[option="death_link_deaths"]').setValue(
     next.death_link_deaths > 0 ? next.death_link_deaths : 1,
   );
-  for (const key of ["goal_checks", "goal_items", "goal_progress", "goal_character_percent", "goal_character_amount", "progression_balancing", "map_desert_progress", "map_graveyard_progress", "map_desert_characters", "map_graveyard_characters"]) {
+  for (const key of [
+    "character_completion_quests", "character_completion_chests",
+    "goal_checks", "goal_items", "goal_progress", "goal_character_percent", "goal_character_amount",
+    "progression_balancing", "map_desert_progress", "map_graveyard_progress",
+    "map_desert_characters", "map_graveyard_characters",
+  ]) {
     document.querySelector(`setting-slider[option="${key}"]`).setValue(next[key]);
   }
   for (const key of [
@@ -831,6 +845,7 @@ export function applySettings(settings) {
     document.querySelector(`run-start-count[option="${key}"]`).setValue(next[key]);
   }
   document.querySelector('text-box[option="death_link_message"]').value = next.death_link_message;
+  syncCompletion();
   syncGoal();
   document.dispatchEvent(new CustomEvent("settings-applied"));
 }

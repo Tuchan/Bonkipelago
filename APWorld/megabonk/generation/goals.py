@@ -4,12 +4,14 @@ from BaseClasses import ItemClassification
 from Options import OptionError
 from ..catalog.load import QUEST_TIERS
 from ..catalog.names import characterItem
+from ..options import GoalStageMode
 from .rules import routeRule
 
 @dataclass(frozen=True)
 class GoalSpec:
     characterCount: int
     characters: tuple[str, ...]
+    totalWins: int
     stages: tuple[tuple[str, int], ...]
     wins: tuple[tuple[str, int], ...]
     ranks: tuple[tuple[str, int], ...]
@@ -31,9 +33,11 @@ class GoalSpec:
         stageOptions = ("goal_forest_tier_1", "goal_forest_tier_2", "goal_forest_tier_3",
                          "goal_desert_tier_1", "goal_desert_tier_2", "goal_desert_tier_3", "goal_graveyard_wins")
         stages = []
-        if int(options.goal_stage_mode) != 2:
+        stageMode = int(options.goal_stage_mode)
+        totalWins = int(options.goal_stage_wins) if stageMode == GoalStageMode.option_total else 0
+        if stageMode in (GoalStageMode.option_overall, GoalStageMode.option_per_tier):
             for tier, field in zip(QUEST_TIERS, stageOptions):
-                if int(options.goal_stage_mode) == 0:
+                if stageMode == GoalStageMode.option_overall:
                     count = int(options.goal_stage_wins)
                 else:
                     count = int(getattr(options, field))
@@ -58,9 +62,9 @@ class GoalSpec:
         for character, count in counts(int(options.goal_level_mode), int(options.goal_character_levels), options.goal_levels.value):
             if count > 0:
                 ranks.append((character, count))
-        spec = cls(need, characters, tuple(stages), tuple(wins), tuple(ranks), int(options.goal_track),
+        spec = cls(need, characters, totalWins, tuple(stages), tuple(wins), tuple(ranks), int(options.goal_track),
                    int(options.goal_checks), int(options.goal_items), int(options.goal_progress))
-        if not (need or characters or stages or wins or ranks or spec.track):
+        if not (need or characters or totalWins or stages or wins or ranks or spec.track):
             raise OptionError("No active victory condition. Enable a character, progress, win, or rank goal")
         return spec
 
@@ -68,13 +72,15 @@ class GoalSpec:
         found = []
         for tier, count in self.stages:
             found.append(dict(kind="complete_tier", tiers=[tier]))
-        if self.wins:
+        if self.totalWins or self.wins:
             found.append(dict(kind="complete_tier", tiers=list(QUEST_TIERS)))
         return found
 
 def configureGoal(world):
     spec = world.goalSpec
     stageRules = []
+    if spec.totalWins:
+        stageRules.append(routeRule(world, dict(kind="complete_tier", tiers=list(QUEST_TIERS)), None))
     for tier, count in spec.stages:
         stageRules.append(routeRule(world, dict(kind="complete_tier", tiers=[tier]), None))
     winRules = []

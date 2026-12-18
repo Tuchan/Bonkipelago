@@ -134,6 +134,18 @@ namespace Bonkipelago
             _chestIndexCount = count;
         }
 
+        internal static IEnumerable<long> CharacterCheckIds(string character)
+        {
+            EnsureChestIndex();
+            if (!ChestLocations.TryGetValue(character, out var locations))
+                yield break;
+            foreach (var location in locations)
+            {
+                if (SessionCache.IsAvailable(location.Id))
+                    yield return location.Id;
+            }
+        }
+
         internal static void CharacterProgress(string character, out int opened, out int total)
         {
             opened = 0;
@@ -141,15 +153,10 @@ namespace Bonkipelago
             if (Network.session == null || string.IsNullOrEmpty(character))
                 return;
 
-            EnsureChestIndex();
-            if (!ChestLocations.TryGetValue(character, out var locations))
-                return;
-            foreach (var location in locations)
+            foreach (var id in CharacterCheckIds(character))
             {
-                if (!SessionCache.IsAvailable(location.Id))
-                    continue;
                 total++;
-                if (SessionCache.IsChecked(location.Id) || InstantChecks.Contains(location.Id))
+                if (SessionCache.IsChecked(id) || InstantChecks.Contains(id))
                     opened++;
             }
         }

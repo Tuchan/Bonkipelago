@@ -85,6 +85,31 @@
     </bonk-window>
     <bonk-window heading="INTRO">
       <character-pool class="starting-loadout"></character-pool>
+      <div class="bonk-setting-stack">
+        <text-header text="Character Completion"></text-header>
+        <p>
+          To spend less time on each character, choose how much you want to complete yourself.
+          Once you reach the target, select that character in <strong>Unlocks</strong> and choose <strong>Finish</strong>.
+          Confirm to send their remaining chest checks and per-character quests. You can still play them.
+        </p>
+        <setting-enum id="character-completion" label="Requirements" option="character_completion"
+          values="off|quests|chests|both" options="Off|Quests|Chests|Both" initial-index="0"
+          hints="Off leaves every check to you. Both requires each percentage separately. Global quests, shops and other characters are always left alone."
+          prev-label="Previous character completion requirement" next-label="Next character completion requirement"></setting-enum>
+        <setting-slider id="completion-quests" label="Quests (%)" option="character_completion_quests"
+          min="1" max="100" step="1" value="80" format="int" aria-label="Character quest percentage"
+          hint="Only quests assigned to this character count. At 80%, complete at least 4 of 5 quests." hidden></setting-slider>
+        <setting-slider id="completion-chests" label="Chest checks (%)" option="character_completion_chests"
+          min="1" max="100" step="1" value="80" format="int" aria-label="Character chest check percentage"
+          hint="Only Archipelago chest checks for this character count. At 80%, open at least 8 of 10." hidden></setting-slider>
+        <p id="completion-details" hidden></p>
+        <p id="completion-no-quests" hidden>
+          Add <a href="#jump-quests-per-character">per-character quests</a> later for this requirement to count.
+        </p>
+        <p id="completion-no-chests" hidden>
+          This requirement needs <a href="#jump-archipelago-chests-spawns-and-checks">chest checks</a> in your game.
+        </p>
+      </div>
     </bonk-window>
     <bonk-window heading="START">
       <starting-loadout></starting-loadout>
@@ -115,19 +140,23 @@
       <div class="bonk-setting-stack">
         <text-header text="Character Weapons"></text-header>
         <setting-enum id="randomize-character-weapons" label="Randomize Weapons" option="randomize_character_weapons"
-          values="off|vanilla|all_weapons" options="Off|Vanilla|All Weapons" hints="Off keeps each character's original weapon.
-            Vanilla draws from all original starting weapons.
-            All Weapons draws distinct weapons from all 30.
-            Both modes prevent characters from keeping their original weapon." initial-index="1"
+          values="off|vanilla|all_weapons" options="Off|Vanilla|All Weapons"
+          hint-image="assets/guide/fox-starters.webp" hint-ratio="17 / 7"
+          hint-alt="Fox starts with Firestaff when Off, Scythe in the Vanilla example, and Shotgun in the All Weapons example."
+          hints="Off keeps Fox’s Firestaff.
+            Vanilla shuffles 21 starters, including Roberto’s Scythe.
+            All Weapons adds 9 that no one starts with, like Shotgun.
+            Both shuffles give everyone a new weapon with no repeats." initial-index="1"
           prev-label="Previous character weapons" next-label="Next character weapons"></setting-enum>
       </div>
       <div class="bonk-setting-stack">
         <text-header text="Fogged Map"></text-header>
         <setting-enum id="fogged-map" label="Fogged Map" option="fogged_map" values="off|unlock|progressive"
-          options="Off|Unlock|Progressive" hints='When set to "Unlock", fog is kept until an item that clears the fog is found.
-            When set to "Progressive", each progressive item shows more of the view and the map. The last step clears the fog.
-            
-            Starting view of 60 is equal to the fog from the Blind Challenge.' initial-index="1"
+          options="Off|Unlock|Progressive" hint-image="assets/guide/forest-blind.webp" hint-second="assets/guide/forest-clear.webp"
+          hint-alt="Fox in the same forest with Starting View at 60 on the left and the fog cleared on the right."
+          hints="Left shows Starting View at 60, like the Blind Challenge. Right shows a clear map.
+            Off starts clear. Unlock clears the fog with one item.
+            Progressive reveals more of the world and map with each item." initial-index="1"
           prev-label="Previous fogged map" next-label="Next fogged map"></setting-enum>
         <div class="fog-settings">
           <div class="run-start-grid">
@@ -152,14 +181,17 @@
       <div class="bonk-setting-stack">
         <text-header text="Run Start Items"></text-header>
         <setting-enum id="run-start-items" label="Run Start Items" option="run_start_items" values="false|true"
-          options="Off|On"
-          hints="Choose how many extra starting item upgrades to add to the pool for each rarity. Each upgrade rolls a random unlocked item of that rarity when starting items are granted."
+          options="Off|On" hint-image="assets/guide/run-start.webp" hint-ratio="2"
+          hint-alt="Fox beside +1 Common Item and +1 Rare Item. The icons below show Clover on the left and Beacon on the right."
+          hints="At run start, each upgrade gives you a random unlocked item of its rarity. Here, Fox got Clover (Common) and Beacon (Rare).
+            Off puts one upgrade per rarity in the pool. On lets you add more."
           initial-index="0" prev-label="Previous run start items setting"
           next-label="Next run start items setting"></setting-enum>
         <div id="run-start-item-settings" class="bonk-setting-stack run-start-settings">
           <setting-enum label="Grant items" option="run_start_item_timing" values="per_tier|once_per_run"
             options="Every tier|Once per run"
-            hints="Every tier rolls your starting items at the beginning of each tier and grants one immediately when you find a starting item upgrade during a run. Once per run rolls your starting items only when a new run begins. Upgrades you find during that run apply to the next run."
+            hints="Every tier rolls items at the start of each tier. Find an upgrade mid-run and you get an item right away.
+              Once per run rolls items only when a run starts. New upgrades take effect next run."
             initial-index="0" prev-label="Previous starting item timing"
             next-label="Next starting item timing"></setting-enum>
           <div class="run-start-grid">
@@ -182,70 +214,111 @@
       <div class="bonk-setting-stack">
         <text-header text="Unlocks"></text-header>
         <setting-enum id="shrine-randomization" label="Shrine Randomization" option="shrine_randomization"
-          values="off|charge|charge_and_stats" options="Off|Charge|Charge and stats" hints='"Charge" only locks the ability to charge shrines. 
-            "Charge and stats" locks the ability to charge shrines and adds the offers to the pool. 
-            "Off" allows you to charge and use shrines normally.' initial-index="0"
+          values="off|charge|charge_and_stats" options="Off|Charge|Charge and stats"
+          hint-image="assets/guide/charge-shrine.webp" hint-alt="A blue rune shrine beside its only stat offer, Gain 14.4% Damage."
+          hint-second="assets/guide/shrine-offer.webp" hint-layout="detail"
+          hints='Off lets you charge shrines normally.
+            Charge requires "Unlock - Shrines".
+            Charge and stats adds separate stat unlocks. You need at least one to charge. Here, only Damage is unlocked, so the only offer is +14.4% Damage.' initial-index="0"
           prev-label="Previous shrine randomization" next-label="Next shrine randomization"></setting-enum>
-        <setting-enum id="moai-unlock" label="Moai" option="moai_unlock" values="false|true" options="Off|On" hints='"On" makes it so that moai statues are locked until you find the item. 
-            "Off" allows you to use the moai statues normally.' initial-index="0" prev-label="Previous moai"
+        <setting-enum id="moai-unlock" label="Moai" option="moai_unlock" values="false|true" options="Off|On"
+          hint-image="assets/guide/moai.webp" hint-ratio="7 / 4" hint-alt="A Moai statue shaped like a giant stone head."
+          hints='On locks Moai statues until you find "Unlock - Moai". A locked statue turns its back on you.
+            Off lets you use them from the start.' initial-index="0" prev-label="Previous moai"
           next-label="Next moai"></setting-enum>
         <setting-enum id="balance-shrine" label="Balance Shrine" option="balance_shrine" values="false|true"
-          options="Off|On" hints='"On" makes it so that the balance shrine is locked until you find the item.
-            "Off" allows you to use the balance shrine normally.' initial-index="0"
+          options="Off|On" hint-image="assets/guide/balance-shrine.webp" hint-second="assets/guide/balance-offer.webp"
+          hint-layout="detail" hint-ratio="32 / 15" hint-alt="The Graveyard shrine offers more Projectile Speed for less Crit Chance, or more Shield for less Powerup Multiplier."
+          hints='This Graveyard shrine trades one stat for another. The first offer doubles Projectile Speed and halves Crit Chance.
+            On requires "Unlock - Balance Shrine". Off lets you trade from the start.' initial-index="0"
           prev-label="Previous balance shrine" next-label="Next balance shrine"></setting-enum>
         <setting-enum id="succ-shrine" label="Shrine of Succ" option="succ_shrine" values="false|true" options="Off|On"
-          hints='"On" makes it so that the shrine of succ is locked until you find the item.
-            "Off" allows you to use the shrine of succ normally.' initial-index="0"
+          hint-image="assets/guide/shrine-of-succ.webp" hint-ratio="7 / 4" hint-alt="A stone shrine shaped like a horseshoe magnet."
+          hints='This shrine pulls in XP from across the map.
+            On requires "Unlock - Shrine of Succ" to use it.
+            Off lets you use it from the start.' initial-index="0"
           prev-label="Previous shrine of succ" next-label="Next shrine of succ"></setting-enum>
         <setting-enum id="shady-guys" label="Shady Guys" option="shady_guys" values="off|unlock|rarities"
-          options="Off|Unlock|Rarities" hints='"Unlock" locks every shady guy until you find the item.
-            "Rarities" adds an item for each color. You can talk only to the colors you have.
-            "Off" allows you to use shady guys normally.' initial-index="0" prev-label="Previous shady guys"
+          options="Off|Unlock|Rarities" hint-image="assets/guide/shady-guys.webp" hint-ratio="15 / 7"
+          hint-alt="Four Shady Guys wearing black, blue, pink and gold hats, from left to right."
+          hints='Off lets you talk to every Shady Guy.
+            Unlock requires one item for all four.
+            With Rarities, each hat color needs its own item. Look for black, blue, pink and gold.'
+          initial-index="0" prev-label="Previous shady guys"
           next-label="Next shady guys"></setting-enum>
         <setting-enum id="microwave" label="Microwave" option="microwave" values="off|unlock|tiers"
-          options="Off|Unlock|Tiers" hints='"Unlock" locks every microwave until you find the item.
-            "Tiers" adds an item for each rarity. A microwave works only when its rarity is found.
-            "Off" allows you to use microwaves normally.' initial-index="0" prev-label="Previous microwave"
+          options="Off|Unlock|Tiers" hint-image="assets/guide/microwaves.webp" hint-ratio="19 / 7"
+          hint-alt="White, blue, pink and gold microwaves, from left to right."
+          hints='Off lets you use all microwaves.
+            Unlock requires one item for all four.
+            With Tiers, each rarity needs its own item. From left to right, they are Common, Rare, Epic and Legendary.'
+          initial-index="0" prev-label="Previous microwave"
           next-label="Next microwave"></setting-enum>
-        <setting-enum id="pots" label="Pots" option="pots" values="off|unlock|types" options="Off|Unlock|Types" hints='"Unlock" locks every pot until you find Unlock - Pots.
-            "Types" adds Pot - Normal and Pot - Silver. Pumpkins follow the normal pot.
-            "Off" allows you to break pots normally.' initial-index="0" prev-label="Previous pots"
+        <setting-enum id="pots" label="Pots" option="pots" values="off|unlock|types" options="Off|Unlock|Types"
+          hint-image="assets/guide/pots.webp" hint-ratio="48 / 25" hint-alt="A normal orange pot on the left and a silver pot on the right."
+          hints='Off lets you break all pots from the start.
+            Unlock requires "Unlock - Pots" for both.
+            With Types, normal (left) and silver (right) pots unlock separately. Pumpkins count as normal pots.'
+          initial-index="0" prev-label="Previous pots"
           next-label="Next pots"></setting-enum>
         <setting-enum id="tumbleweed-unlock" label="Tumbleweeds" option="tumbleweed_unlock" values="false|true"
-          options="Off|On" hints='"On" makes Desert tumbleweeds unbreakable until you find "Unlock - Tumbleweeds".
-            "Off" lets you break tumbleweeds from the start.' initial-index="1" prev-label="Previous tumbleweeds"
+          options="Off|On" hint-image="assets/guide/tumbleweeds.webp" hint-ratio="7 / 4" hint-alt="A yellow ball of tangled branches rolling across the Desert."
+          hints='On keeps tumbleweeds rolling through the Desert, but you need "Unlock - Tumbleweeds" to break them.
+            Off lets you break them from the start.' initial-index="1" prev-label="Previous tumbleweeds"
           next-label="Next tumbleweeds"></setting-enum>
-        <setting-enum id="chests" label="Chests" option="chests" values="off|unlock|types" options="Off|Unlock|Types"
-          hints='"Unlock" locks every chest until you find the item.
-            "Types" adds an item for each kind. A chest opens only when its kind is found.
-            "Off" allows you to open chests normally.' initial-index="0" prev-label="Previous chests"
+        <setting-enum id="chests" label="Regular Chests" option="chests" values="off|unlock|types" options="Off|Unlock|Types"
+          hint-image="assets/guide/chests.webp" hint-second="assets/guide/chests-special.webp"
+          hint-ratio="24 / 5" hint-alt="From left to right, silver Normal, gold Free, orange Crypt and glowing blue Ghost chests."
+          hints='Off leaves all four unlocked.
+            Unlock uses one item for all.
+            Types uses one item per kind.
+            Archipelago chests are exempt.' initial-index="0" prev-label="Previous chests"
           next-label="Next chests"></setting-enum>
-        <setting-enum id="crypt-unlock" label="Crypt" option="crypt_unlock" values="false|true" options="Off|On" hints='"On" locks the graveyard crypt until you find Unlock - Crypt.
-            The coffin keys stay as they are.
-            "Off" allows you to open the crypt normally.' initial-index="0" prev-label="Previous crypt"
+        <setting-enum id="crypt-unlock" label="Crypt" option="crypt_unlock" values="false|true" options="Off|On"
+          hint-image="assets/guide/crypt.webp" hint-ratio="7 / 4" hint-alt="The entrance to the Graveyard crypt."
+          hints='On requires "Unlock - Crypt" to enter the Graveyard crypt.
+            Off leaves the entrance unchanged. Coffin keys work the same either way.' initial-index="0" prev-label="Previous crypt"
           next-label="Next crypt"></setting-enum>
         <setting-enum id="difficulty-shrines" label="Difficulty Shrines" option="difficulty_shrines"
-          values="off|unlock|types" options="Off|Unlock|Types" hints='"Unlock" locks the greed, challenge, and boss curse shrines until you find Unlock - Greed Shrine.
-            "Types" adds Unlock - Greed Shrine, Unlock - Challenge Shrine, and Unlock - Boss Curse Shrine. A shrine works only when its item is found.
-            "Off" leaves those shrines alone.' initial-index="0" prev-label="Previous difficulty shrines"
+          values="off|unlock|types" options="Off|Unlock|Types" hint-image="assets/guide/difficulty-shrines.webp" hint-ratio="15 / 7"
+          hint-alt="A horned skull, crossed swords and a hooded figure, from left to right."
+          hints='From left to right, these are Greed, Challenge and Boss Curse.
+            Off lets you use all three from the start.
+            Unlock requires "Unlock - Greed Shrine" for all three. With Types, each shrine needs its own item.'
+          initial-index="0" prev-label="Previous difficulty shrines"
           next-label="Next difficulty shrines"></setting-enum>
       </div>
     </bonk-window>
     <bonk-window heading="ARCHIPELAGO CHESTS">
+      <figure class="chest-comparison">
+        <img src="assets/guide/chest-comparison.webp" width="2028" height="780" loading="lazy"
+          alt="In the forest, the normal chest on the left has gray bands. The Archipelago chest on the right has rainbow bands." />
+        <figcaption>
+          <div>
+            <strong>Normal chest</strong>
+            <span><img src="assets/gold.png" alt="" /> Gold</span>
+            Gives an item for this run.
+          </div>
+          <div>
+            <strong>Archipelago chest</strong>
+            <span><img src="assets/silver.png" alt="" /> Silver</span>
+            Sends a check for this character.
+          </div>
+        </figcaption>
+      </figure>
       <div class="bonk-setting-stack">
         <text-header text="Spawns and Checks"></text-header>
         <div class="chest-count-settings">
           <div class="chest-count-columns">
             <div class="chest-count-column">
-              <p>Starting amount of Archipelago chests spawned on each map BEFORE upgrades. Set to 0 to start without
-                them.</p>
+              <p>How many rainbow chests appear on each map before upgrades. Set to 0 to start without them.</p>
               <run-start-count label="Spawns per map" color="196, 168, 120" option="archipelago_chests" value="3"
                 min="0" max="10" dec-label="Remove one chest spawn per map" inc-label="Add one chest spawn per map"
                 value-label="Archipelago chest spawns on each map before upgrades"></run-start-count>
             </div>
             <div class="chest-count-column">
-              <p>Total amount of Archipelago Chests per character across the whole slot. Set to 0 to disable chest
-                checks.</p>
+              <p>Checks per character across all runs. Once you finish them, or if you set this to 0, rainbow chests
+                give regular items.</p>
               <run-start-count label="Checks per character" color="230, 193, 74" option="chest_locations" value="12"
                 min="0" max="100" dec-label="Remove one chest check per character"
                 inc-label="Add one chest check per character"
@@ -303,9 +376,11 @@
           subtracts up to that amount, with a minimum price of zero. Traps use the filler price.
         </p>
         <setting-enum id="shop-names" label="Item Names" option="shop_names" values="off|slot|both"
-          options="Off|Slot|Name and slot" hints="Off leaves the card as Shop and its number.
-            Slot shows ??? as the item, and the description says who receives it.
-            Name and slot shows the item name, and the description says who receives it." initial-index="0"
+          options="Off|Slot|Name and slot" hint-image="assets/guide/shop-slot.webp" hint-second="assets/guide/shop-name.webp"
+          hint-layout="rows" hint-ratio="1.41" hint-alt="The same shop offer for Tester1 shows ??? above and Item - Clover below."
+          hints="Off shows Shop and its number.
+            Slot (top) shows who gets the item but hides its name behind ???.
+            Name and slot (bottom) reveals both the item and its recipient." initial-index="0"
           prev-label="Previous shop names" next-label="Next shop names"></setting-enum>
         <div class="run-start-settings">
           <div class="run-start-grid centered-counter-grid">
@@ -329,8 +404,10 @@
           </div>
         </div>
         <setting-enum label="Character Requirements" option="shop_character_requirements" values="false|true"
-          options="Off|On"
-          hints="Later checks need more characters. Turn this off to make them available from the start."
+          options="Off|On" hint-image="assets/guide/shop-locked.webp" hint-ratio="164 / 47"
+          hint-alt="The shop offer for Beer says Need 6 more characters."
+          hints="On locks later shop checks until you unlock enough characters. This one needs six more.
+            Off makes every check available from the start."
           initial-index="1" prev-label="Previous character requirements setting"
           next-label="Next character requirements setting"></setting-enum>
       </div>
@@ -345,7 +422,10 @@
       <div class="bonk-setting-stack">
         <setting-enum id="skins-in-pool" label="Skins in Item Pool" option="skins_in_pool"
           values="false|true" options="Off|On" initial-index="1"
-          hints="On adds skins for the characters you enabled. Off replaces skin rewards with free item chests."
+          hint-image="assets/guide/skins-before.webp" hint-second="assets/guide/skins-complete.webp" hint-layout="rows" hint-ratio="2.82"
+          hint-alt="Fox’s skin selection starts with five locks in the top row. The bottom row shows all six skins available."
+          hints="On adds skins for enabled characters to the pool. The top row shows Fox with only the default skin.
+            Off unlocks every skin from the start, as in the bottom row. Free item chests replace skin rewards."
           prev-label="Previous skin pool setting" next-label="Next skin pool setting"></setting-enum>
         <p id="skins-in-pool-on">
           Collect each skin in the pool once to unlock the rest. If no skins fit, all skins start unlocked.
@@ -392,8 +472,8 @@
     </bonk-window>
     <bonk-window heading="GOAL">
       <p>
-        You can combine multiple goals. All player's remaining items are released when every single goal that is not set
-        to "Off" has been achieved.
+        You win when you meet every active goal. To win by total victories alone, turn off the other goals.
+        Your room’s release settings decide what happens to any remaining items.
       </p>
       <div class="goal-block">
         <setting-enum id="goal-characters" label="Characters" option="goal_characters"
@@ -426,21 +506,26 @@
       </div>
       <div class="goal-block">
         <p>
-          A win means you survived the final swarm after the boss.
+          A run is one attempt. Defeat the boss on the tier’s final stage to earn a win for both that tier and your character.
+          Repeat wins count. The portraits under Runs on the map screen show who has cleared that tier.
         </p>
-        <setting-enum id="goal-stage-mode" label="Stage wins" option="goal_stage_mode" values="off|overall|per_tier"
-          options="Off|Overall|Per tier"
-          hints="Off leaves stage wins out. Overall uses one win count on each tier. Per tier sets Forest 1, 2, and 3, Desert 1, 2, and 3, and Graveyard. 0 means that count is not required."
+        <setting-enum id="goal-stage-mode" label="Stage wins" option="goal_stage_mode" values="off|total|overall|per_tier"
+          options="Off|Total wins|Each tier|Per tier"
+          hints="Total wins counts every victory, including repeats. Each tier requires the same number of wins on every tier. Per tier lets you set different counts. A count of 0 skips that requirement."
+          hint-image="assets/guide/stage-win.webp" hint-ratio="1.92"
+          hint-alt="Forest Tier 1 shows 3 Runs. The Fox portrait below means Fox has cleared this tier."
           initial-index="0" prev-label="Previous stage wins" next-label="Next stage wins"></setting-enum>
         <div id="goal-stage-overall" class="run-start-settings goal-single" hidden>
           <div class="goal-sentence">
-            <span>Win each tier at least</span>
-            <run-start-count label="Each tier" color="230, 140, 70" option="goal_stage_wins" value="0" min="0" max="999"
-              dec-label="Remove one win from each tier" inc-label="Add one win to each tier"
-              value-label="Wins required on each tier"></run-start-count>
-            <span>times</span>
+            <span id="goal-stage-prefix">Wins on each tier</span>
+            <run-start-count label="Stage wins" color="230, 140, 70" option="goal_stage_wins" value="0" min="0" max="999"
+              dec-label="Remove one required win" inc-label="Add one required win"
+              value-label="Required stage wins"></run-start-count>
           </div>
         </div>
+        <p id="goal-stage-example" hidden>
+          Repeats count. You can get 5 wins by playing Forest 1 five times or by winning 3 times on Forest 1 and twice on Desert 3.
+        </p>
         <div id="goal-stage-tiers" class="run-start-settings" hidden>
           <div class="goal-tier-grid">
             <div class="goal-tier-column">
@@ -476,7 +561,10 @@
       <div class="goal-block">
         <setting-enum id="goal-win-mode" label="Character Wins" option="goal_win_mode"
           values="off|each_character|per_character|random_group" options="Off|Each character|Per character|Random group"
-          hints="Off leaves character wins out. Each character must reach the same number of wins. Per character shows a number under each portrait. 0 means that character is not required. Random group picks distinct characters when you generate the YAML."
+          hint-image="assets/guide/character-win.webp" hint-ratio="1224 / 558"
+          hint-alt="Defeat the Boss is checked in green while Survive is still pending."
+          hints="Fox beat the Forest 1 boss. The win counts even if Fox dies in the final swarm.
+            Set one target for all, set each separately (0 skips), or roll a random group on export."
           initial-index="0" prev-label="Previous character win goal"
           next-label="Next character win goal"></setting-enum>
         <div id="goal-win-global" class="run-start-settings goal-single" hidden>
@@ -504,7 +592,10 @@
       <div class="goal-block">
         <setting-enum id="goal-level-mode" label="Character Ranks" option="goal_level_mode"
           values="off|each_character|per_character|random_group" options="Off|Each character|Per character|Random group"
-          hints="Off leaves character ranks out. Each character must reach the same rank. Per character shows a number under each portrait. 0 means that character is not required. Random group picks distinct characters when you generate the YAML."
+          hint-image="assets/guide/character-rank.webp" hint-ratio="1.92"
+          hint-alt="Fox’s character panel shows Rank 8 above the XP bar and 3 Runs below it."
+          hints="Fox reached Rank 8 in 3 runs. XP from wins and losses builds rank. Your level resets each run.
+            Set one target for all, set each separately (0 skips), or roll a random group on export."
           initial-index="0" prev-label="Previous character rank goal"
           next-label="Next character rank goal"></setting-enum>
         <div id="goal-level-global" class="run-start-settings goal-single" hidden>

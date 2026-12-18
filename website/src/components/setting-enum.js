@@ -58,7 +58,15 @@ export class SettingEnum extends LitElement {
     const label = this.querySelector(".bonk-setting-label");
     if (!label || this._tooltipAttached) return;
     this._tooltipAttached = true;
-    attachTooltip(label, () => this.hints.trim());
+    const src = this.getAttribute("hint-image");
+    const illustration = src && {
+      src,
+      alt: this.getAttribute("hint-alt") || "",
+      second: this.getAttribute("hint-second"),
+      layout: this.getAttribute("hint-layout"),
+      ratio: this.getAttribute("hint-ratio"),
+    };
+    attachTooltip(label, () => this.hints.trim(), illustration);
   }
 
   _dotChar(i) {

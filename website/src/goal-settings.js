@@ -45,7 +45,7 @@ function hasGoal() {
   if (track !== "off") return true;
 
   const stage = selected(document.querySelector("#goal-stage-mode"));
-  if (stage === "overall" && positive("goal_stage_wins")) return true;
+  if ((stage === "overall" || stage === "total") && positive("goal_stage_wins")) return true;
   if (stage === "per_tier" && TIER_COUNTS.some(positive)) return true;
 
   const wins = selected(document.querySelector("#goal-win-mode"));
@@ -61,6 +61,16 @@ function hasGoal() {
   return false;
 }
 
+export function syncCompletion() {
+  const mode = selected(document.querySelector("#character-completion"));
+  show("completion-quests", mode === "quests" || mode === "both");
+  show("completion-chests", mode === "chests" || mode === "both");
+  show("completion-details", mode !== "off");
+  const targets = mode === "both" ? "Meet both targets separately. Each rounds up." : "The target rounds up.";
+  document.getElementById("completion-details").textContent =
+    `${targets} A character needs at least one check of each selected type. Your room must allow manual release.`;
+}
+
 export function syncGoal() {
   const track = selected(document.querySelector("#goal-track"));
   show("goal-checks", track === "separate");
@@ -68,7 +78,9 @@ export function syncGoal() {
   show("goal-progress", track === "progress");
 
   const stage = selected(document.querySelector("#goal-stage-mode"));
-  show("goal-stage-overall", stage === "overall");
+  show("goal-stage-overall", stage === "overall" || stage === "total");
+  show("goal-stage-example", stage === "total");
+  document.getElementById("goal-stage-prefix").textContent = stage === "total" ? "Wins across all tiers" : "Wins on each tier";
   show("goal-stage-tiers", stage === "per_tier");
 
   const wins = selected(document.querySelector("#goal-win-mode"));
@@ -92,6 +104,9 @@ export function syncGoal() {
 for (const id of ["goal-characters", "goal-track", "goal-stage-mode", "goal-win-mode", "goal-level-mode"]) {
   document.getElementById(id).addEventListener("bonk-change", syncGoal);
 }
+
+document.getElementById("character-completion").addEventListener("bonk-change", syncCompletion);
+syncCompletion();
 
 const goalWindow = document.getElementById("goal-characters").closest("bonk-window");
 goalWindow.addEventListener("range-change", syncGoal);

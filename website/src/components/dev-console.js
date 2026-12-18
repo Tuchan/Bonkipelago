@@ -206,7 +206,8 @@ function goalLine(data) {
     ].filter(([, count]) => Number(count) > 0);
     if (tiers.length) parts.push(tiers.map(([name, count]) => `${name} ${count}`).join(", "));
   } else if (!stageOff && Number(data.goal_stage_wins) > 0) {
-    parts.push(`${data.goal_stage_wins} wins on each tier`);
+    const total = data.goal_stage_mode === 3 || data.goal_stage_mode === "total";
+    parts.push(`${data.goal_stage_wins} ${total ? "total wins" : "wins on each tier"}`);
   }
   const winsOff = data.goal_win_mode === 2 || data.goal_win_mode === "off";
   const perWins = data.goal_win_mode === 1 || data.goal_win_mode === "per_character";

@@ -80,7 +80,7 @@ function combatRequired(quest, tiers) {
 
 function promoteTomes(state) {
   const goal = state.goal || {};
-  if (goal.stageMode === "overall" && copies(goal.stageWins)) return true;
+  if ((goal.stageMode === "overall" || goal.stageMode === "total") && copies(goal.stageWins)) return true;
   if (goal.stageMode === "per_tier" && Object.values(goal.tiers || {}).some((count) => copies(count))) return true;
   if (goal.winMode === "random_group") return true;
   if (goal.winMode === "each_character" && copies(goal.characterWins)) return true;

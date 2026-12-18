@@ -183,8 +183,9 @@
       text-header p.blue-header {
         margin: 0;
       }
-      .bonk-setting-stack > text-header:first-child {
-        margin-top: 1.25rem;
+      .bonk-setting-stack > text-header:first-child,
+      bonk-window > .bonk-setting-stack:first-child > setting-enum:first-child {
+        margin-top: var(--heading-after);
       }
       .bonk-setting-stack > text-header:not(:first-child) {
         margin-top: calc(2.5rem - 0.45rem);
@@ -1091,6 +1092,10 @@
       .bonk-setting-label.has-hint {
         cursor: help;
       }
+      setting-enum[hint-image] .bonk-setting-label:is(:hover, :focus-visible) {
+        color: #41dffb;
+        -webkit-text-fill-color: currentColor;
+      }
       .bonk-tooltip {
         /* Tooltips sit above every dropdown, popup, and overlay. */
         z-index: 2147483647;
@@ -1112,6 +1117,51 @@
         transform-origin: center bottom;
         transform: translate(-50%, -100%) scale(0);
         opacity: 0;
+      }
+      .bonk-tooltip.is-illustrated {
+        width: min(26rem, calc(100vw - 24px));
+        overflow-wrap: anywhere;
+        padding: 0.75rem;
+        background: #111713;
+        box-shadow: 0 0 0 2px #070907, 0 4px 0 2px #0006;
+        font-size: 1rem;
+        line-height: 1.25;
+        letter-spacing: 0.02em;
+      }
+      .hint-illustration {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr);
+        gap: 3px;
+        width: 100%;
+        aspect-ratio: 12 / 5;
+        margin: 0 auto 0.65rem;
+        background: #080b09;
+      }
+      .hint-illustration img {
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 0;
+        object-fit: cover;
+      }
+      .hint-illustration[data-layout="pair"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        aspect-ratio: 14 / 5;
+      }
+      .hint-illustration[data-layout="detail"] {
+        grid-template-columns: 1fr 3fr;
+        aspect-ratio: 11 / 4;
+      }
+      .hint-illustration[data-layout="detail"] img:last-child {
+        object-fit: contain;
+      }
+      .hint-illustration[data-layout="rows"] {
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        aspect-ratio: 2;
+      }
+      .hint-illustration[data-layout="rows"] img {
+        object-fit: contain;
       }
       .bonk-tooltip.is-below {
         transform-origin: center top;
@@ -2571,6 +2621,80 @@
         padding: 0 0.55rem;
         font-size: 1.15rem;
       }
+      .chest-comparison {
+        container: chest-comparison / inline-size;
+        display: grid;
+        grid-template-columns: 1fr 36% 1fr;
+        align-items: center;
+        margin: 1rem 0 0;
+        background: #19201c;
+        border: 3px solid #111612;
+      }
+      .chest-comparison > img {
+        grid-column: 1 / -1;
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .chest-comparison figcaption {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 0.3rem;
+        text-align: center;
+        color: #d3dad3;
+        font-size: clamp(0.94rem, 2vw, 1.15rem);
+        line-height: 1.25;
+      }
+      .chest-comparison figcaption > div {
+        display: grid;
+        grid-template-rows: subgrid;
+        grid-row: span 3;
+        justify-items: center;
+        padding: 0.8rem 0.4rem;
+        text-wrap: balance;
+        --currency-color: #ffda64;
+      }
+      .chest-comparison figcaption > div + div {
+        border-left: 2px solid #303a33;
+        --currency-color: #a7e4f6;
+      }
+      .chest-comparison strong {
+        align-self: center;
+        font-size: clamp(1rem, 3.8vw, 1.45rem);
+        font-weight: 500;
+        color: #fff;
+        text-shadow: 1px 2px #000;
+      }
+      .chest-comparison span {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        color: var(--currency-color);
+        -webkit-text-fill-color: currentColor;
+        font-size: 1.05em;
+      }
+      .chest-comparison span img {
+        width: 1.1em;
+        height: 1.1em;
+        image-rendering: pixelated;
+      }
+      @container chest-comparison (min-width: 36rem) {
+        .chest-comparison > img {
+          grid-area: 1 / 2;
+        }
+        .chest-comparison figcaption {
+          grid-row: 1;
+          grid-template-columns: subgrid;
+        }
+        .chest-comparison figcaption > div + div {
+          grid-column: 3;
+          border-left: 0;
+        }
+        .chest-comparison strong {
+          font-size: min(3cqi, 1.45rem);
+        }
+      }
       .chest-count-settings {
         container: chest-counts / inline-size;
         width: 100%;
@@ -2613,6 +2737,45 @@
       }
       .chest-price-help::before { content: none; border-image: none; }
       .chest-price-help:focus-visible { outline: 2px solid #e6c14a; outline-offset: 3px; }
+      .chest-price-example {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 0.6rem;
+        white-space: normal;
+      }
+      .chest-price-photo {
+        width: 36%;
+        min-width: 0;
+        aspect-ratio: 1.3;
+        object-fit: cover;
+        object-position: right;
+      }
+      .chest-price-example table {
+        flex: 1;
+        border-collapse: collapse;
+        text-align: center;
+        line-height: 1.35;
+        white-space: nowrap;
+      }
+      .chest-price-example :is(th, td) {
+        padding: 1px 0.25rem;
+      }
+      .chest-price-example th {
+        color: #e6c14a;
+        font-weight: inherit;
+      }
+      .chest-price-example td {
+        border-top: 1px solid #2a493d;
+      }
+      .chest-price-example td:first-child {
+        color: #3ac3db;
+      }
+      .chest-price-example .chest-silver-coin {
+        width: 1rem;
+        height: 1rem;
+        vertical-align: middle;
+      }
       .chest-silver {
         display: flex;
         flex-direction: column;
@@ -2621,6 +2784,11 @@
       }
       .chest-silver-mode {
         align-self: flex-start;
+      }
+      @media (max-width: 360px) {
+        .chest-silver-mode .starting-mode-button { padding-inline: 0.65rem; }
+        .chest-price-example { gap: 0.45rem; }
+        .chest-price-example table { font-size: 0.9rem; }
       }
       .chest-silver-grid {
         display: flex;

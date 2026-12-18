@@ -272,6 +272,10 @@ namespace Bonkipelago
             LoadQuestProgress(generation);
             Traps.Configure(slotData);
             ArchipelagoChests.Configure(slotData);
+            CharacterCompletion.Configure(
+                SlotNumber(slotData, "character_completion", 0),
+                SlotNumber(slotData, "character_completion_quests", 80),
+                SlotNumber(slotData, "character_completion_chests", 80));
             var itemCaps = true;
             if (slotData.TryGetValue("item_stack_caps", out var itemCapsObj) && itemCapsObj is long itemCapsVal)
                 itemCaps = itemCapsVal != 0;
@@ -411,7 +415,7 @@ namespace Bonkipelago
                 JValue token when token.Type == JTokenType.Integer => token.Value<long>(),
                 _ => -1
             };
-            return version == LogicVersion || (version == 3 && !data.ContainsKey("enabled_characters"));
+            return version == LogicVersion && data.ContainsKey("character_completion");
         }
 
         static int SlotNumber(System.Collections.Generic.IDictionary<string, object> slotData, string key, int fallback)

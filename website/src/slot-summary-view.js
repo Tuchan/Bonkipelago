@@ -99,6 +99,11 @@ function render() {
   document.querySelector("#slot-useful").textContent = String(items.useful);
   document.querySelector("#slot-rest").textContent = String(items.traps + items.filler);
   const { goal_characters, goal_track, goal_stage_mode, goal_win_mode, goal_level_mode } = plan.settings;
+  const completion = plan.settings.character_completion;
+  document.getElementById("completion-no-quests").hidden =
+    !["quests", "both"].includes(completion) || questParts.character.length > 0;
+  document.getElementById("completion-no-chests").hidden =
+    !["chests", "both"].includes(completion) || locations.chestEach > 0;
   document.querySelector("character-pool").startsUnlocked = locations.characters === 1 && goal_characters !== "off"
     && [goal_track, goal_stage_mode, goal_win_mode, goal_level_mode].every(mode => mode === "off");
   const smallerPool = locations.characters > 0 && locations.characters < CHARACTERS.length;
