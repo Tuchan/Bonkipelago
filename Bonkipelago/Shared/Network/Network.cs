@@ -341,6 +341,7 @@ namespace Bonkipelago
         private static void CloseCurrentSocket()
         {
             RoomRules.Reset();
+            _characterChecks.Clear();
             TwitchPolls.Stop();
             try
             {

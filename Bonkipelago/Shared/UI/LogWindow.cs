@@ -922,13 +922,6 @@ namespace Bonkipelago.UI
             _menuPane?.ForgetHeights();
         }
 
-        public static void HandleItemReceivedLog(string playerName, string itemName, bool serverUnlock = false)
-        {
-            AppendItemReceived(playerName, itemName);
-            if (serverUnlock)
-                ShowServerUnlock(itemName);
-        }
-
         public static void AppendItemReceived(string playerName, string itemName)
         {
             AppendLine($"<color={Utils.TextColors.UserColor}>{playerName}</color> unlocked <color={Utils.TextColors.ItemColor}>{itemName}</color>");
@@ -940,22 +933,20 @@ namespace Bonkipelago.UI
             AppendLine($"<color={Utils.TextColors.TextColor}>While you were away, you received {count} {noun}:</color>");
         }
 
-        static void ShowServerUnlock(string itemName)
-        {
-            const string trapPrefix = "Trap - ";
-            if (itemName != null && itemName.StartsWith(trapPrefix, StringComparison.Ordinal))
-            {
-                var trapName = itemName.Substring(trapPrefix.Length);
-                AchievementPopup.ShowAchievement(trapName, "unlocked by the server", Items.LogoSmallOutlineColorTexture, false);
-                return;
-            }
-
-            AchievementPopup.ShowAchievement(itemName, "unlocked by the server", Items.LogoSmallOutlineColorTexture);
-        }
-
         public static void ShowCatchUpSummary(int count)
         {
             AchievementPopup.ShowAchievement("You have received " + count + " items", "Details are in the console.", Items.LogoSmallOutlineColorTexture);
+        }
+
+        public static void ShowCharacterCheckSummary(int total, int received)
+        {
+            if (total == received)
+            {
+                ShowCatchUpSummary(received);
+                return;
+            }
+            AchievementPopup.ShowAchievement(total + " character checks completed",
+                received + " received, " + (total - received) + " sent to others.", Items.LogoSmallOutlineColorTexture);
         }
 
         public static void ShowAwaySummary(int count)
@@ -1013,7 +1004,7 @@ namespace Bonkipelago.UI
                     var networkItem2 = itemSendLogMessage.Item;
                     text =
                         $"<color={Utils.TextColors.TextColor}><color={Utils.TextColors.UserColor}>{sender2}</color> sent <color={Utils.TextColors.ItemColor}>{networkItem2.ItemDisplayName}</color> to <color={Utils.TextColors.UserColor}>{receiver2}</color> ({networkItem2.LocationDisplayName})</color>";
-                    ShowItemSendPopup(itemSendLogMessage);
+                    ShowSentQuestPopup(itemSendLogMessage);
                     break;
                 default:
                     text = message.ToString();
@@ -1033,40 +1024,11 @@ namespace Bonkipelago.UI
             AchievementPopup.ShowAchievement(name, "released all of their items.", Items.LogoSmallOutlineColorTexture);
         }
 
-        private static void ShowItemSendPopup(ItemSendLogMessage message)
+        private static void ShowSentQuestPopup(ItemSendLogMessage message)
         {
-            if (message.IsReceiverTheActivePlayer && Network.IsQueueingAwayItems())
-                return;
-
-            var cheat = message is ItemCheatLogMessage;
-            if (!cheat && Network.IsReleaseBurstActive())
-            {
-                if (message.IsReceiverTheActivePlayer)
-                    Network.NoteBurstReceipt(message.Item.ItemDisplayName, message.Sender.ToString());
-                return;
-            }
-
-            if (!cheat && message.GetType() != typeof(ItemSendLogMessage))
-                return;
-
-            var itemName = message.Item.ItemDisplayName;
-            if (message.IsReceiverTheActivePlayer)
-            {
-                var source = cheat ? "unlocked by the server" : "from " + message.Sender;
-                const string trapPrefix = "Trap - ";
-                if (itemName != null && itemName.StartsWith(trapPrefix, StringComparison.Ordinal))
-                {
-                    var trapName = itemName.Substring(trapPrefix.Length);
-                    var description = cheat ? source : Traps.BannerText(trapName, message.Sender.ToString());
-                    AchievementPopup.ShowAchievement(trapName, description, Items.LogoSmallOutlineColorTexture, false);
-                    return;
-                }
-
-                AchievementPopup.ShowAchievement(itemName, source, Items.LogoSmallOutlineColorTexture);
-                return;
-            }
-
-            if (cheat || !message.IsSenderTheActivePlayer)
+            if (message.GetType() != typeof(ItemSendLogMessage) || !message.IsSenderTheActivePlayer
+                || message.IsReceiverTheActivePlayer || Network.IsReleaseBurstActive()
+                || Network.IsGroupedCharacterCheck(message.Item.LocationId))
                 return;
 
             var locationName = message.Item.LocationName;
@@ -1074,7 +1036,7 @@ namespace Bonkipelago.UI
                 return;
 
             var title = QuestTitle(locationName);
-            AchievementPopup.ShowAchievement(title, "Sent " + itemName + " to " + message.Receiver, QuestIcon(locationName));
+            AchievementPopup.ShowAchievement(title, "Sent " + message.Item.ItemDisplayName + " to " + message.Receiver, QuestIcon(locationName));
         }
 
         private static string QuestTitle(string locationName)

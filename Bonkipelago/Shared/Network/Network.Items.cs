@@ -9,6 +9,7 @@ namespace Bonkipelago
 {
     internal partial class Network
     {
+        const int IndividualItemLimit = 3;
         static int _burstReceipts;
         static bool _burstSummaryShown;
         static bool _collapseSummary;
@@ -26,16 +27,17 @@ namespace Bonkipelago
         private static float _awayDeadline;
         private static List<ReceivedRow> _awayItems;
         private const float AwayReportCapSeconds = 2f;
-        private static int _serverBannerIndex = -1;
         private static bool _awaitingLoginItems;
         public static bool ItemPopupsReady { get; private set; }
 
         class ReceivedRow
         {
+            public int PlayerSlot;
+            public long Location;
             public string Player;
+            public string Alias;
             public string Item;
             public bool FromServer;
-            public bool ServerSlot;
         }
 
         public static void BeginReleaseBurst()
@@ -57,9 +59,9 @@ namespace Bonkipelago
             System.Threading.Interlocked.Exchange(ref _releaseBurstUntilTicks, until);
         }
 
-        public static void NoteBurstReceipt(string itemName, string source)
+        static void NoteBurstReceipt(string itemName, string source)
         {
-            if (!IsReleaseBurstActive() || _burstSummaryShown)
+            if (_burstSummaryShown)
                 return;
             _burstReceipts++;
             if (_burstReceipts == 1)
@@ -69,7 +71,7 @@ namespace Bonkipelago
             }
         }
 
-        public static void MarkBurstSummaryShown()
+        static void MarkBurstSummaryShown()
         {
             _burstSummaryShown = true;
             _burstReceipts = 0;
@@ -86,7 +88,7 @@ namespace Bonkipelago
             var count = _burstReceipts;
             var collapse = _collapseSummary;
             _collapseSummary = false;
-            if (count <= 0 || (count <= 3 && !collapse))
+            if (count <= 0 || (count <= IndividualItemLimit && !collapse))
             {
                 _burstReceipts = 0;
                 return;
@@ -165,7 +167,10 @@ namespace Bonkipelago
                 }
                 if (_savedItemIndex >= 0)
                 {
-                    _awayItems.Add(row);
+                    if (GroupCharacterReceipt(row))
+                        LogWindow.AppendItemReceived(row.Player, row.Item);
+                    else
+                        _awayItems.Add(row);
                     continue;
                 }
                 fresh ??= new List<ReceivedRow>();
@@ -179,24 +184,32 @@ namespace Bonkipelago
 
         static void PresentLiveItems(int start, List<ReceivedRow> rows)
         {
-            var many = rows.Count > 3;
-            for (var i = 0; i < rows.Count; i++)
-            {
-                var row = rows[i];
-                LogWindow.HandleItemReceivedLog(row.Player, row.Item, !many && row.FromServer);
-            }
-            if (rows.Count > 0) OfflineQueue.NoteItemIndex(start + rows.Count);
-            if (many && !(IsReleaseBurstActive() && _collapseSummary))
+            var end = start + rows.Count;
+            var first = Math.Clamp(OfflineQueue.ItemIndex() - start, 0, rows.Count);
+            if (first > 0)
+                rows.RemoveRange(0, first);
+            foreach (var row in rows)
+                LogWindow.AppendItemReceived(row.Player, row.Item);
+            OfflineQueue.NoteItemIndex(end);
+
+            if (_characterChecks.Count > 0)
+                rows.RemoveAll(GroupCharacterReceipt);
+            var burst = IsReleaseBurstActive();
+            if (rows.Count > IndividualItemLimit && !(burst && _collapseSummary))
             {
                 LogWindow.ShowCatchUpSummary(rows.Count);
-                if (IsReleaseBurstActive())
+                if (burst)
                     MarkBurstSummaryShown();
+                return;
             }
-        }
 
-        public static bool IsQueueingAwayItems()
-        {
-            return _awayReportOpen && _savedItemIndex >= 0;
+            foreach (var row in rows)
+            {
+                if (burst && !row.FromServer)
+                    NoteBurstReceipt(row.Item, row.Alias);
+                else
+                    LogWindow.ShowCatchUpItem(row.Alias, row.Item, row.FromServer);
+            }
         }
 
         public static void NoteLoginFeed()
@@ -245,12 +258,12 @@ namespace Bonkipelago
             LogWindow.AppendAwayHeader(rows.Count);
             foreach (var row in rows)
                 LogWindow.AppendItemReceived(row.Player, row.Item);
-            if (rows.Count > 3)
+            if (rows.Count > IndividualItemLimit)
                 LogWindow.ShowAwaySummary(rows.Count);
             else
             {
                 foreach (var row in rows)
-                    LogWindow.ShowCatchUpItem(row.Player, row.Item, row.ServerSlot);
+                    LogWindow.ShowCatchUpItem(row.Player, row.Item, row.FromServer);
             }
         }
 
@@ -280,31 +293,25 @@ namespace Bonkipelago
                         var start = jObject["index"]?.Value<int>() ?? 0;
                         var received = new List<string>();
                         var rows = new List<ReceivedRow>();
-                        var offset = 0;
-                        var loginDump = start == 0 && _awaitingLoginItems;
-                        if (loginDump)
-                        {
+                        if (start == 0)
                             _awaitingLoginItems = false;
-                            var end = start + items.Count;
-                            if (end > _serverBannerIndex)
-                                _serverBannerIndex = end;
-                        }
                         foreach (var item in items)
                         {
                             var playerSlot = item["player"]?.Value<int>() ?? 0;
+                            var location = item["location"]?.Value<long>() ?? 0;
                             var playerName = source.Players.GetPlayerName(playerSlot) ?? $"Slot {playerSlot}";
                             var itemId = item["item"]?.Value<long>() ?? 0;
                             var itemName = source.Items.GetItemName(itemId) ?? $"Item {itemId}";
                             received.Add(itemName);
-                            var fromServer = !loginDump && _serverBannerIndex >= 0 && playerSlot == 0 && start + offset >= _serverBannerIndex;
                             rows.Add(new ReceivedRow
                             {
+                                PlayerSlot = playerSlot,
+                                Location = location,
                                 Player = playerName,
+                                Alias = source.Players.GetPlayerAlias(playerSlot) ?? playerName,
                                 Item = itemName,
-                                FromServer = fromServer,
-                                ServerSlot = playerSlot == 0,
+                                FromServer = playerSlot == 0 || location == -1,
                             });
-                            offset++;
                         }
                         var batchStart = start;
                         var batch = received;
@@ -357,6 +364,7 @@ namespace Bonkipelago
                     RunAfterLogin(generation, () =>
                     {
                         RoomRules.ConfirmChecks(update.CheckedLocations);
+                        ConfirmCharacterChecks(update.CheckedLocations);
                         Goals.Check();
                         HintCache.HintsBulkFetched = false;
                         MenuRefreshPending = true;
