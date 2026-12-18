@@ -23,6 +23,9 @@ namespace Bonkipelago
             _ => false,
         });
 
+        public static bool AutomaticRelease => Network.RoomConnected
+            && Network.session.RoomState.ReleasePermissions is Permissions.Auto or Permissions.AutoEnabled;
+
         public static bool AllowsManualRelease => Network.RoomConnected && ConfirmedCheckCount < _locationCount
             && CanUse(Network.session.RoomState.ReleasePermissions);
 

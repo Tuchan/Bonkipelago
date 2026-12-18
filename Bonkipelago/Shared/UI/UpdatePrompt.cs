@@ -18,16 +18,6 @@ namespace Bonkipelago.UI
         {
             var content = prompt.t_content;
             content.richText = false;
-            var sizer = content.GetComponent<TextSizer>();
-            if (sizer != null)
-            {
-                var width = sizer.MaxSize.x + sizer.Padding.x;
-                sizer.MaxSize = new Vector2(width, sizer.MaxSize.y);
-                sizer.MinSize = new Vector2(width, sizer.MinSize.y);
-                sizer.Padding = new Vector2(0f, sizer.Padding.y);
-                sizer.Refresh();
-            }
-
             var next = content.transform.GetSiblingIndex() + 1;
             TextMeshProUGUI AddParagraph(string name, string text)
             {

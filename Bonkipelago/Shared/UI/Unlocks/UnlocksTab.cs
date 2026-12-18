@@ -208,15 +208,17 @@ namespace Bonkipelago.UI
                 unlockableName += $" <color={Utils.TextColors.TextColor}>({unlockableHintName})</color>";
 
             Utils.SetTextAndDisableLocalization(unlocksFooterComponent.t_unlockName.transform, unlockableName);
+            var source = HintCache.GetUnlockDescriptionText(unlockableHintName, unlockableUnlocked);
+            SetFooterDescription(unlocksFooterComponent, FooterDescription(source));
             var character = selectedUnlockable.TryCast<CharacterData>();
+            if (character != null && unlocksFooterComponent.lastSelected?.unlockable == character)
+                unlocksFooterComponent.unlockContainer.icon.enabled = true;
             var completion = character == null ? null : CharacterCompletion.For(character.GetInternalName());
             if (completion != null)
             {
-                SetFooterDescription(unlocksFooterComponent, FooterDescription(completion.Progress));
                 SetFinishButton(unlocksFooterComponent, displayName, completion);
                 return;
             }
-            SetFooterDescription(unlocksFooterComponent, FooterDescription(HintCache.GetUnlockDescriptionText(unlockableHintName, unlockableUnlocked)));
             var canHint = !unlockableUnlocked && !string.IsNullOrEmpty(unlockableHintName) && !HintCache.HasHint(unlockableHintName);
             SetHintButton(unlocksFooterComponent, canHint, unlockableHintName, unlocksFooterComponent.lastSelected?.gameObject);
         }
@@ -229,27 +231,38 @@ namespace Bonkipelago.UI
             content.offsetMax = new Vector2(right, content.offsetMax.y);
         }
 
-        static void SetFooterButton(UnlocksFooter footer, bool show)
+        static void SetFooterButton(UnlocksFooter footer, bool showButton, bool interactable = true, string progress = null)
         {
+            var show = showButton || progress != null;
             SetFooterWidth(footer, show);
+            footer.t_buyPrice.margin = Vector4.zero;
+            footer.buyButton.GetComponent<Button>().interactable = interactable;
             footer.buyContainer.SetActive(show);
-            footer.buyButton.gameObject.SetActive(show);
+            footer.buyButton.gameObject.SetActive(showButton);
             footer.t_buyPrice.gameObject.SetActive(show);
+            if (progress == null) return;
+            footer.t_buyPrice.margin = showButton
+                ? new Vector4(0, progress.Contains('\n') ? -24f : 0f, 0, -6f)
+                : new Vector4(0, -24f, 0, -24f);
+            Utils.SetTextAndDisableLocalization(footer.t_buyPrice.transform, $"<size=75%>{progress}</size>");
         }
 
         static void SetFinishButton(UnlocksFooter footer, string name, CharacterCompletion completion)
         {
-            SetFooterButton(footer, completion.CanFinish);
-            if (!completion.CanFinish) return;
+            if (RoomRules.AutomaticRelease)
+            {
+                var status = completion.CanFinish ? "Finishing..." : $"Auto-finish\n{completion.Progress}";
+                SetFooterButton(footer, false, false, status);
+                return;
+            }
+            SetFooterButton(footer, true, completion.CanFinish, completion.Progress);
             var selected = selectedUnlockable;
             var green = new Color(0.25f, 0.8f, 0.42f, 1f);
-            var checks = completion.Remaining == 1 ? "1 check" : $"{completion.Remaining} checks";
-            Utils.SetTextAndDisableLocalization(footer.t_buyPrice.transform, checks);
-            Utils.SetCustomButton(footer.buyButton.gameObject, "FinishCharacter", "Finish", green, () =>
+            Utils.SetCustomButton(footer.buyButton.gameObject, "FinishCharacter", "Finish", completion.CanFinish ? green : Color.gray, () =>
             {
-                if (!MenuVisibility.IsUnlocksVisible() || selected != selectedUnlockable) return;
+                if (!completion.CanFinish || RoomRules.AutomaticRelease || !MenuVisibility.IsUnlocksVisible() || selected != selectedUnlockable) return;
                 Utils.ShowChoiceWindow($"Finish {name}?",
-                    $"Send the remaining {checks} for {name}? Only their chests and character quests will be completed.",
+                    $"This will complete all remaining character quests and chests for {name}.",
                     "Finish", green, () =>
                     {
                         if (MenuVisibility.IsUnlocksVisible() && selected == selectedUnlockable)

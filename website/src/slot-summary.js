@@ -1,5 +1,6 @@
 import gameData from "../../shared/game_data.json" with { type: "json" };
 import { STARTING_ITEM_RARITIES, TOME_SLOT_ITEM, WEAPON_SLOT_ITEM } from "./item-names.js";
+import { desertGrave, enemiesOnTier } from "./quest-encounters.js";
 
 const STARTING_MAP = "Forest";
 const ITEM_GATES = new Set(["items", "items_progress", "items_characters", "all"]);
@@ -22,6 +23,38 @@ for (const names of Object.values(MAP_TIERS)) {
 
 function named(prefix, name) {
   return `${prefix} - ${name}`;
+}
+
+export function hasStartingQuest(slot) {
+  const starters = slot.starting_characters;
+  const forced = new Set(slot.enabled_characters.filter(id =>
+    slot.forced_items[named("Character", gameData.names.characters[id])] > 0));
+  const covered = new Set();
+  const tierOpen = tier => {
+    const map = TIER_MAP[tier];
+    if (map !== STARTING_MAP && !ITEM_GATES.has(slot.map_gate)) return true;
+    if (slot.map_progression === "map_unlocks") return map === STARTING_MAP || slot.forced_items[named("Map", map)] > 0;
+    const steps = slot.forced_items[named("Progressive Tier", map)] || (map === STARTING_MAP ? 1 : 0);
+    return MAP_TIERS[map]?.indexOf(tier) < steps;
+  };
+  for (const quest of slot.quests) {
+    if (quest.progression === "exclude") continue;
+    const tiers = quest.tiers?.length ? quest.tiers : Object.keys(TIER_MAP);
+    const open = tiers.filter(tierOpen);
+    if (!open.length || (quest.rule === "every" && open.length < tiers.length)) continue;
+    let pool = quest.scope === "character" ? quest.characters : slot.enabled_characters;
+    if (["kill", "weapon_kill"].includes(quest.kind)) {
+      const routes = open.flatMap(tier => enemiesOnTier(quest, tier).map(enemy => desertGrave(enemy, tier)));
+      if (!routes.length) continue;
+      if (routes.every(Boolean)) pool = pool.filter(id => id === "Calcium");
+    }
+    const unassigned = quest.scope === "character" ? quest.characters.length - quest.characterCount : 0;
+    const guaranteed = pool.filter(id => forced.has(id)).length
+      + Math.max(0, slot.starting_character_count - starters.filter(id => !pool.includes(id) || forced.has(id)).length);
+    if (guaranteed > unassigned) return true;
+    if (!unassigned) for (const id of pool) covered.add(id);
+  }
+  return starters.filter(id => !covered.has(id)).length < slot.starting_character_count;
 }
 
 function copies(value) {

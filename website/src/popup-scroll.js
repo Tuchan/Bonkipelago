@@ -10,15 +10,11 @@ let height = 0;
 let scheduled = false;
 
 function popupBottom() {
-  const nodes = document.querySelectorAll(
-    ".dropdown-panel:not([hidden]), .quest-who.is-open .quest-who-summary"
-  );
   let bottom = 0;
   const scrollY = window.scrollY;
-  for (const node of nodes) {
-    const panel = node.classList.contains("dropdown-panel") ? node : node.closest(".dropdown-panel");
-    if (panel && getComputedStyle(panel).position === "fixed") continue;
-    const rect = node.getBoundingClientRect();
+  for (const panel of document.querySelectorAll(".dropdown-panel:not([hidden])")) {
+    if (getComputedStyle(panel).position === "fixed") continue;
+    const rect = panel.getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) continue;
     bottom = Math.max(bottom, rect.bottom + scrollY);
   }

@@ -55,7 +55,7 @@ class TestCharacterPool(unittest.TestCase):
             self.assertNotIn(characterItem(name), slot["unlock_item_counts"])
             for skin in SKINS_MAP[name][1:]:
                 self.assertNotIn(skinItem(skin), slot["unlock_item_counts"])
-                self.assertNotIn(skinItem(skin), world.fillerNames)
+                self.assertNotIn(skinItem(skin), world.cosmeticNames)
         self.assertTrue(mw.can_beat_game())
 
     def test_disabled_characters_never_satisfy_goals_or_gates(self):

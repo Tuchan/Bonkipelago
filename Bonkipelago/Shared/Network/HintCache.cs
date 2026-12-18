@@ -12,8 +12,10 @@ namespace Bonkipelago
         private static Dictionary<string, string> Hints => OfflineQueue.Hints.Known;
         private static Dictionary<string, List<string>> PendingHints => OfflineQueue.Hints.Pending;
         private static readonly List<string> NoPendingHints = new();
+        private static readonly Dictionary<long, string> LocationHints = new();
         internal static bool HintsBulkFetched { get; set; }
         private static bool _hintsLoading;
+        private static bool _refreshAfterFetch;
         private static int _hintGeneration;
         private static float _hintRetryAt;
         private static readonly HashSet<string> ResolvedSources = new();
@@ -27,6 +29,18 @@ namespace Bonkipelago
         public static void EnsureHintsFetched()
         {
             if (!HintsBulkFetched) FetchAllHints();
+        }
+
+        internal static string LocationHint(long locationId)
+        {
+            return LocationHints.GetValueOrDefault(locationId);
+        }
+
+        internal static void RefreshHints()
+        {
+            HintsBulkFetched = false;
+            _refreshAfterFetch = _hintsLoading;
+            EnsureHintsFetched();
         }
 
         public static List<string> PendingHintTexts(string apItemName)
@@ -74,8 +88,7 @@ namespace Bonkipelago
         {
             Hints[apItemName] = hintText;
             OfflineQueue.Save();
-            HintsBulkFetched = false;
-            EnsureHintsFetched();
+            RefreshHints();
         }
 
         internal static bool IsReceivingSlot(ArchipelagoSession session, int slot, int receivingSlot)
@@ -89,7 +102,9 @@ namespace Bonkipelago
         {
             _hintGeneration++;
             _hintsLoading = false;
+            _refreshAfterFetch = false;
             _hintRetryAt = 0;
+            LocationHints.Clear();
             ResolvedSources.Clear();
             _sourceRevision = -1;
             HintsBulkFetched = false;
@@ -169,6 +184,7 @@ namespace Bonkipelago
                         return;
                     }
                     ApplyHints(session, login.Slot, task.Result ?? Array.Empty<Hint>());
+                    if (_refreshAfterFetch) RefreshHints();
                     Network.MenuRefreshPending = true;
                 });
             });
@@ -178,8 +194,18 @@ namespace Bonkipelago
         {
             var known = new Dictionary<string, string>();
             var pendingHints = new Dictionary<string, List<string>>();
+            LocationHints.Clear();
             foreach (var h in hints)
             {
+                if (h.FindingPlayer == slot && !h.Found)
+                {
+                    var recipient = session.Players.GetPlayerInfo(h.ReceivingPlayer);
+                    var reward = session.Items.GetItemName(h.ItemId, recipient?.Game);
+                    var name = session.Players.GetPlayerAlias(h.ReceivingPlayer)
+                        ?? session.Players.GetPlayerName(h.ReceivingPlayer) ?? "?";
+                    if (!string.IsNullOrEmpty(reward))
+                        LocationHints[h.LocationId] = $"Unlocks {reward} for {name}";
+                }
                 if (!IsReceivingSlot(session, slot, h.ReceivingPlayer))
                     continue;
 

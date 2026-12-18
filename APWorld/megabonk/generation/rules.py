@@ -62,8 +62,13 @@ def prepareGates(world) -> None:
         chestCount > CHEST_INTRO or (shopGates and shopCount > SHOP_INTRO)
     )
 
-def requestEarlyFog(world) -> None:
+def requestEarlyItem(world) -> None:
     from .pool import configuredMapFog
+    if world.chestExtra and not int(world.options.archipelago_chests) and not any(
+        item.name == SHOP_ARCHIPELAGO_CHEST for item in world.multiworld.precollected_items[world.player]
+    ):
+        world.multiworld.early_items[world.player][SHOP_ARCHIPELAGO_CHEST] = 1
+        return
     names = configuredMapFog(world)
     if not names:
         return
@@ -171,11 +176,13 @@ def applyChestRules(world) -> None:
     player = world.player
     baseline = world.characterBaseline
     needsUpgrade = int(world.options.archipelago_chests) == 0
-    if needsUpgrade and world.chestExtra:
-        available = int(world.options.chest_upgrade_steps) > 0 or any(
-            item.name == SHOP_ARCHIPELAGO_CHEST for item in world.multiworld.precollected_items[player])
-        if int(world.options.chest_upgrade_chests) == 0 or not available:
-            raise OptionError("Chest checks are enabled but no AP chests can ever spawn. Enable starting chests or a spawn upgrade.")
+    if needsUpgrade and world.chestExtra and (
+        not int(world.options.chest_upgrade_steps) or not int(world.options.chest_upgrade_chests)
+    ):
+        raise OptionError(
+            "Chest checks need starting AP chests or at least one upgrade step that adds a chest. "
+            "A forced chest upgrade still needs an enabled step."
+        )
     for character in world.characters:
         for number, extra in enumerate(world.chestExtra, start=1):
             if needsUpgrade:
@@ -212,7 +219,8 @@ def assertOpening(world) -> None:
     for item in world.multiworld.precollected_items[world.player]:
         if item.name == SHOP_ARCHIPELAGO_CHEST:
             owned += 1
-    spawn = int(world.options.archipelago_chests) + owned * int(world.options.chest_upgrade_chests)
+    steps = min(owned, int(world.options.chest_upgrade_steps))
+    spawn = int(world.options.archipelago_chests) + steps * int(world.options.chest_upgrade_chests)
     if spawn <= 0:
         raise OptionError(
             "The only reachable checks are Archipelago chests, and none can spawn. "

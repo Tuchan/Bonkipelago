@@ -594,6 +594,7 @@ namespace Bonkipelago.UI
 
         private static void ShowLists(QuestsWindowNew window, Transform content, bool scanButtons)
         {
+            HintCache.EnsureHintsFetched();
             var state = State(window);
             if (!ReferenceEquals(state.QuestSet, GameData.Quests))
                 Reset(state);
@@ -775,6 +776,7 @@ namespace Bonkipelago.UI
                 var def = group.Current;
                 var (shown, goal, completed) = Quests.GetProgress(def, character);
                 PatchQuestRow(rows[i], shown, goal, completed);
+                SetHintMarker(rows[i], def, completed, character);
             }
         }
 
@@ -798,6 +800,7 @@ namespace Bonkipelago.UI
             QuestControls.UpdatePage(row, group);
             var (shown, goal, completed) = Quests.GetProgress(def, character);
             FillQuestRow(state, row, def, shown, goal, completed);
+            SetHintMarker(row, def, completed, character);
         }
 
         private static Transform CreateQuestRow(QuestsWindowNew window, Transform content, string name)
@@ -1070,6 +1073,72 @@ namespace Bonkipelago.UI
             icon.material = null;
             icon.color = Color.white;
             State(window).Previews.Bind(icon, def, portrait, selected: true);
+        }
+
+        internal static void RefreshHints()
+        {
+            foreach (var state in _windows.Values)
+            {
+                if (state.Window == null || !state.Window.isActiveAndEnabled) continue;
+                HintCache.EnsureHintsFetched();
+                RefreshListHints(state.CharacterRows, state.CharacterGroups, state.Character);
+                RefreshListHints(state.GlobalRows, state.GlobalGroups, null);
+            }
+        }
+
+        private static void RefreshListHints(List<Transform> rows, List<QuestGroup> groups, string character)
+        {
+            for (int i = 0; i < Math.Min(rows.Count, groups.Count); i++)
+            {
+                if (rows[i] == null) continue;
+                var def = groups[i].Current;
+                SetHintMarker(rows[i], def, Quests.IsCompleted(def, character), character);
+            }
+        }
+
+        private static void SetHintMarker(Transform row, QuestDef def, bool completed, string character)
+        {
+            var reward = FindNamed(row, "Reward");
+            var marker = Cache.FindChild(reward, "I_Hint");
+            var hint = !completed && def.TryLocationId(character, out var locationId)
+                ? HintCache.LocationHint(locationId) : null;
+            if (string.IsNullOrEmpty(hint))
+            {
+                if (marker != null) marker.gameObject.SetActive(false);
+                return;
+            }
+            if (marker == null)
+            {
+                var source = Cache.FindChild(row, "ClaimOverlay/Alert (2)");
+                if (source == null || reward == null) return;
+                marker = UnityEngine.Object.Instantiate(source.gameObject, reward).transform;
+                marker.name = "I_Hint";
+                UnityEngine.Object.Destroy(marker.GetComponent<AlertIcon>());
+                var animate = marker.gameObject.AddComponent<AnimateUi>();
+                animate.rotationAmount = 4f;
+                animate.rotationSpeed = 3f;
+                animate.scaleAmount = 0.05f;
+                animate.scaleSpeed = 6f;
+                animate.animateScale = true;
+                animate.enabled = true;
+
+                var rect = marker.GetComponent<RectTransform>();
+                rect.anchorMin = new Vector2(0.5f, 0.5f);
+                rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.sizeDelta = new Vector2(32f, 32f);
+                rect.anchoredPosition = new Vector2(-36f, 14f);
+                rect.localScale = Vector3.one;
+
+                var image = marker.GetComponent<RawImage>();
+                image.raycastTarget = true;
+                var tip = marker.gameObject.AddComponent<ToolTipObject>();
+                tip.hoverTimeForShow = 0.15f;
+            }
+
+            marker.gameObject.SetActive(true);
+            marker.SetAsLastSibling();
+            marker.GetComponent<ToolTipObject>().text = hint;
         }
 
         private static void PrepareQuestRow(Transform row)

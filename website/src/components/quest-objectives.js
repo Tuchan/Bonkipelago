@@ -557,11 +557,15 @@ export class QuestObjectives extends LitElement {
       return;
     }
     if (window.matchMedia("(max-width: 720px)").matches) {
+      panel.style.left = "";
       panel.style.marginTop = "";
       this._whoBase = null;
       this._whoBaseId = null;
       return;
     }
+    const anchor = panel.parentElement.getBoundingClientRect();
+    const overflow = anchor.left + panel.offsetWidth + 8 - document.documentElement.clientWidth;
+    panel.style.left = overflow > 0 ? `${-overflow}px` : "";
     const body = panel.querySelector(".dropdown-panel-body");
     if (!body) {
       panel.style.marginTop = "";
@@ -575,15 +579,6 @@ export class QuestObjectives extends LitElement {
     }
     const extra = body.offsetTop - this._whoBase;
     panel.style.marginTop = extra ? `calc(0.35rem - ${extra}px)` : "";
-    const summary = panel.querySelector(".quest-who-summary");
-    if (!summary) return;
-    summary.classList.remove("is-left");
-    if (window.matchMedia("(max-width: 720px)").matches) return;
-    const bounds = panel.getBoundingClientRect();
-    const width = summary.offsetWidth;
-    const fitsRight = bounds.right + 8 + width <= window.innerWidth - 8;
-    const fitsLeft = bounds.left - 8 - width >= 8;
-    if (!fitsRight && fitsLeft) summary.classList.add("is-left");
   }
 
   _blank(fields) {
@@ -1792,17 +1787,8 @@ export class QuestObjectives extends LitElement {
           </button>
           <div class="quest-filter-scroll">
             ${sections.includes("logic") ? this._logicSection(item) : ""}
-
             ${sections.includes("tiers") ? this._tierSection(item) : ""}
             ${sections.includes("characters") ? this._characterSection(item) : ""}
-          ${this.scope === "character" && this._whoSummary(item)
-            ? html`
-                <aside class="quest-who-summary">
-                  <p>${this._whoSummary(item)}</p>
-                  <div class="dropdown-panel-frame" aria-hidden="true"></div>
-                </aside>
-              `
-            : ""}
           </div>
           <div class="dropdown-panel-frame" aria-hidden="true"></div>
         </div>
@@ -1839,6 +1825,7 @@ export class QuestObjectives extends LitElement {
     const allOn = this.roster.every((character) => item.characters.has(character.id));
     const bulk = allOn ? "Unselect all" : "Select all";
     const warning = this._characterWarning(item);
+    const summary = this._whoSummary(item);
     return html`
       <section class="quest-filter-section">
         <p class="quest-filter-heading">Characters</p>
@@ -1917,6 +1904,7 @@ export class QuestObjectives extends LitElement {
               `;
             })}
           </div>
+          ${summary ? html`<p class="quest-who-summary">${summary}</p>` : ""}
       </section>
     `;
   }

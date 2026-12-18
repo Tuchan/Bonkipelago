@@ -471,6 +471,16 @@ namespace Bonkipelago
                 close?.Invoke();
             }
 
+            var content = created.t_content;
+            var sizer = content.GetComponent<TextSizer>();
+            if (sizer != null && (update != null || content.preferredWidth > sizer.MaxSize.x))
+            {
+                var width = sizer.MaxSize.x + sizer.Padding.x;
+                sizer.MaxSize = new Vector2(width, sizer.MaxSize.y);
+                sizer.MinSize = new Vector2(width, sizer.MinSize.y);
+                sizer.Padding = new Vector2(0f, sizer.Padding.y);
+                sizer.Refresh();
+            }
             update?.Configure(created, onAccept != null);
 
             void StyleButtons()

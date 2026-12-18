@@ -3,10 +3,10 @@ from collections import Counter
 from BaseClasses import Item, ItemClassification, Location, MultiWorld, Tutorial
 from worlds.AutoWorld import WebWorld, World
 
-from .catalog.items import filler_item_names, item_name_to_id, item_table
+from .catalog.items import filler_item_names, item_name_to_id, item_table, rewardNames
 from .catalog.locations import location_name_to_id, publishLocations
 from .generation.early import prepareEarly
-from .generation.pool import createItems
+from .generation.pool import configuredRewards, createItems
 from .generation.regions import createRegions
 from .generation.rules import LOGIC_VERSION, ORDINARY_CHEST_PRICE, applyQuestProgress, setRules
 from .generation.updates import warnAboutApworldUpdate
@@ -172,6 +172,7 @@ class MegabonkWorld(World):
             "traps_enabled",
             "traps",
             "skins_in_pool",
+            "hats_in_pool",
             "reward_gold_amount",
             "reward_gold_variance",
             "reward_silver_amount",
@@ -204,10 +205,14 @@ class MegabonkWorld(World):
         data["unlock_item_counts"] = dict(sorted(counts.items()))
         return data
 
-    fillerNames = filler_item_names
+    cosmeticNames = filler_item_names
+    replacedCosmetics = frozenset()
 
     def get_filler_item_name(self) -> str:
-        return self.random.choice(self.fillerNames)
+        name = self.random.choice(self.cosmeticNames)
+        if name in self.replacedCosmetics:
+            return self.random.choice(configuredRewards(self) or rewardNames)
+        return name
 
     def progressiveCount(self, name: str) -> int:
         from .generation.pool import progressiveCount

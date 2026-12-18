@@ -204,6 +204,9 @@ namespace Bonkipelago
             slotData.TryGetValue("enabled_characters", out var characters);
             CharacterRoster.Configure(characters);
             ResetRunProgress();
+            if (SlotNumber(slotData, "hats_in_pool", 1) == 0)
+                foreach (var hat in ItemNames.HatIds)
+                    Save.UnlockHat(hat);
             _linkState = LinkState.Connected;
             currentLogin = login;
             _serverBannerIndex = session.Items.Index;
@@ -415,7 +418,7 @@ namespace Bonkipelago
                 JValue token when token.Type == JTokenType.Integer => token.Value<long>(),
                 _ => -1
             };
-            return version == LogicVersion && data.ContainsKey("character_completion");
+            return version == LogicVersion && data.ContainsKey("character_completion") && data.ContainsKey("hats_in_pool");
         }
 
         static int SlotNumber(System.Collections.Generic.IDictionary<string, object> slotData, string key, int fallback)

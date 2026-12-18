@@ -61,6 +61,7 @@ namespace Bonkipelago
         public static void TickConnection()
         {
             Goals.TickReport();
+            CharacterCompletion.CheckAutomatic();
             UpdateAwayReport();
             FlushBurstReceipts();
             if (_questLoadRetryAt > 0 && Time.unscaledTime >= _questLoadRetryAt && IsSocketOpen())
@@ -110,6 +111,7 @@ namespace Bonkipelago
                 }
                 if (MenuVisibility.IsShopVisible())
                     ShopTab.RefreshOpen();
+                QuestTabs.RefreshHints();
                 if (MenuVisibility.IsMapsVisible())
                     MapProgression.RefreshOpenMapUi();
                 Performance.LogElapsed("Menu refresh", refreshStarted);

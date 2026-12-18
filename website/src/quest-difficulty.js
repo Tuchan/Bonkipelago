@@ -1,5 +1,5 @@
 import defaults from '../../APWorld/megabonk/data/difficulty_weights.json' with { type: 'json' };
-import enemyTiers from '../../APWorld/megabonk/data/enemy_tiers.json' with { type: 'json' };
+import { desertGrave, enemiesOnTier } from './quest-encounters.js';
 import interactableBaselines from '../../APWorld/megabonk/data/interactable_baselines.json' with { type: 'json' };
 import gameData from '../../shared/game_data.json' with { type: 'json' };
 export { defaults };
@@ -12,7 +12,6 @@ const defaultEquipment = {
   starting_count: 1,
   tome_slots: 2,
 };
-const desertGraveEnemies = new Set(['Ghost', 'GreaterGhost', 'GhostPurple', 'GhostRed', 'CalciumDad']);
 
 export function weaponPotCopies(level) {
   const extra = Math.max(0, Math.ceil(level) - 40);
@@ -111,11 +110,10 @@ export function questDifficulty(quest, weights = defaults, equipment = null, cha
   }
   let enemies = 0, available = true;
   if (kind === 'kill' || kind === 'weapon_kill') {
-    const targets = quest.enemies?.length ? quest.enemies : [quest.enemy || 'any'];
     const estimates = [];
     for (const tier of selectedTiers) {
       if (!(tier in weights.tiers)) continue;
-      const candidates = targets.filter(e => e === 'any' || enemyTiers[e]?.includes(tier));
+      const candidates = enemiesOnTier(quest, tier);
       if (!candidates.length) continue;
       const candidateScores = candidates.map(e => {
         const repeatable = (['Bush', 'MinibossGolem', 'MinibossPig'].includes(e) && /^Forest [123]$/.test(tier)) ||
@@ -124,7 +122,7 @@ export function questDifficulty(quest, weights = defaults, equipment = null, cha
           (tier === 'Graveyard' && ['Ghostham', 'CalciumDad'].includes(e) ? 2 : 1);
         const count = opportunities > 1 ? 1 + Math.max(0, value - 1) / opportunities : value;
         return enemyDifficulty(weights.enemies[e] || weights.enemies.any, count) +
-          (tier.startsWith('Desert ') && desertGraveEnemies.has(e) ? (mods.desert_grave_base ?? 0) + (mods.desert_grave_per_kill ?? 0) * value ** 1.2 : 0);
+          (desertGrave(e, tier) ? (mods.desert_grave_base ?? 0) + (mods.desert_grave_per_kill ?? 0) * value ** 1.2 : 0);
       });
       let score = Math.min(...candidateScores);
       if (candidates.length > 1 && score > 0 && (kind === 'weapon_kill' || (quest.count_mode || 'combined') === 'combined')) {

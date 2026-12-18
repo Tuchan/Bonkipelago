@@ -20,4 +20,4 @@ class TestTraps(unittest.TestCase):
         self.assertTrue(all(item.classification == ItemClassification.trap for item in traps))
         slot = multiworld.worlds[1].fill_slot_data()
         self.assertEqual(slot["traps"], {"chest_price_increase": {"count": 3, "enabled": True}})
-        self.assertEqual(slot["logic_version"], 4)
+        self.assertEqual(slot["logic_version"], 5)

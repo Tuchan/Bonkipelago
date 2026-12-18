@@ -88,9 +88,8 @@
       <div class="bonk-setting-stack">
         <text-header text="Character Completion"></text-header>
         <p>
-          To spend less time on each character, choose how much you want to complete yourself.
-          Once you reach the target, select that character in <strong>Unlocks</strong> and choose <strong>Finish</strong>.
-          Confirm to send their remaining chest checks and per-character quests. You can still play them.
+          Choose how much to complete on each character. Finishing sends that character’s remaining
+          chest checks and quests. You can still play them.
         </p>
         <setting-enum id="character-completion" label="Requirements" option="character_completion"
           values="off|quests|chests|both" options="Off|Quests|Chests|Both" initial-index="0"
@@ -103,6 +102,11 @@
           min="1" max="100" step="1" value="80" format="int" aria-label="Character chest check percentage"
           hint="Only Archipelago chest checks for this character count. At 80%, open at least 8 of 10." hidden></setting-slider>
         <p id="completion-details" hidden></p>
+        <p id="completion-release" hidden>
+          With automatic release, each character finishes as soon as they meet the requirements.
+          Otherwise, select the character in <strong>Unlocks</strong>. The <strong>Finish</strong> button
+          becomes available when you reach the target, even if the room blocks whole-world release.
+        </p>
         <p id="completion-no-quests" hidden>
           Add <a href="#jump-quests-per-character">per-character quests</a> later for this requirement to count.
         </p>
@@ -425,13 +429,18 @@
           hint-image="assets/guide/skins-before.webp" hint-second="assets/guide/skins-complete.webp" hint-layout="rows" hint-ratio="2.82"
           hint-alt="Fox’s skin selection starts with five locks in the top row. The bottom row shows all six skins available."
           hints="On adds skins for enabled characters to the pool. The top row shows Fox with only the default skin.
-            Off unlocks every skin from the start, as in the bottom row. Free item chests replace skin rewards."
+            Off unlocks every skin from the start, as in the bottom row."
           prev-label="Previous skin pool setting" next-label="Next skin pool setting"></setting-enum>
         <p id="skins-in-pool-on">
           Collect each skin in the pool once to unlock the rest. If no skins fit, all skins start unlocked.
         </p>
-        <p id="skins-in-pool-off" hidden>
-          All skins start unlocked. Skin rewards become free item chests in addition to those below.
+        <setting-enum id="hats-in-pool" label="Hats in Item Pool" option="hats_in_pool"
+          values="false|true" options="Off|On" initial-index="1"
+          hints="On adds hats to the item pool. Off unlocks all hats from the start."
+          prev-label="Previous hat pool setting" next-label="Next hat pool setting"></setting-enum>
+        <p id="cosmetic-replacements" hidden>
+          Skins and hats you leave out start unlocked. Their slots add rewards in proportion to the counts below.
+          Leave all counts at zero for an even mix of gold, silver, shrines, Moai and free chests.
         </p>
         <text-header text="Extra Rewards"></text-header>
         <p>Select a reward to set how many to add. Gold and silver can use a fixed amount with variance or a
