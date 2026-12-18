@@ -9,7 +9,8 @@ namespace Bonkipelago.UI
         public static void Tick()
         {
             var visible = (IsCharacterVisible() ? 1 : 0) | (IsUnlocksVisible() ? 2 : 0)
-                | (IsShopVisible() ? 4 : 0) | (IsMapsVisible() ? 8 : 0);
+                | (IsShopVisible() ? 4 : 0) | (IsMapsVisible() ? 8 : 0)
+                | (IsHomeVisible() ? 16 : 0);
             if ((visible & ~_previous) != 0)
                 Network.MenuRefreshPending = true;
             _previous = visible;
@@ -18,6 +19,11 @@ namespace Bonkipelago.UI
         private static bool IsInMainMenu()
         {
             return SceneManager.GetActiveScene().name == "MainMenu";
+        }
+
+        public static bool IsHomeVisible()
+        {
+            return IsInMainMenu() && Cache.IsGameObjectActive("UI/Tabs/Menu");
         }
 
         public static bool IsCharacterVisible()

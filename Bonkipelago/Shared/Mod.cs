@@ -33,6 +33,7 @@ namespace Bonkipelago
             Network.TickConnection();
             UnlocksRelease.Tick();
             UnlocksOther.Tick();
+            QuickQuests.Tick();
             QuestTabs.Tick();
             Objectives.SampleTomeLevels();
             Funfacts.Tick();
