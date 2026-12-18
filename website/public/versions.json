@@ -1,4 +1,8 @@
 {
+    "update_messages": {
+        "0.7.2-rc.4": "Your host must regenerate the seed with the new Megabonk APWorld. Seeds made with older versions won't work.",
+        "0.7.2": ""
+    },
     "versions": [
         {
             "version": [">=0.0.1", "<=2.0.0"],

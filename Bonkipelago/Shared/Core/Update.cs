@@ -1,16 +1,12 @@
 #if MELONLOADER
 using Il2Cpp;
-using Il2CppTMPro;
-#else
-using TMPro;
 #endif
 using System;
 using System.Collections;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using Bonkipelago;
-using Il2CppInterop.Runtime.Injection;
+using Bonkipelago.UI;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -101,28 +97,34 @@ namespace Bonkipelago
         {
             try
             {
-                if (!manual)
+                JObject metadata = null;
+                using (var handle = new RequestHandle(VersionsUrl))
                 {
-                    using var compatibilityHandle = new RequestHandle(VersionsUrl);
-                    var compatibility = compatibilityHandle.Request;
-                    compatibility.SendWebRequest();
-                    while (!compatibility.isDone) yield return null;
-                    if (compatibility.result == UnityWebRequest.Result.Success &&
-                        !IsVersionCompatible(compatibility.downloadHandler.text, Utils.GetModVersion(), Utils.GetGameVersion()))
+                    var request = handle.Request;
+                    request.timeout = 5;
+                    request.SendWebRequest();
+                    while (!request.isDone) yield return null;
+                    if (request.result == UnityWebRequest.Result.Success)
                     {
-                        Utils.ShowDynamicWindow("Version Mismatch", $"Bonkipelago {Utils.GetModVersion()} is not compatible with Megabonk {Utils.GetGameVersion()}. Please install the correct game version.");
-                        Utils.RunLater(() => Loader.StartCoroutine(AttachQuitOnDestroyCoroutine()));
-                        yield break;
+                        try { metadata = JObject.Parse(request.downloadHandler.text ?? ""); }
+                        catch (Newtonsoft.Json.JsonException error) { Log.Warning("Invalid version metadata: " + error.Message); }
                     }
                 }
+                if (!manual && metadata != null && !IsVersionCompatible(metadata, Utils.GetModVersion(), Utils.GetGameVersion()))
+                {
+                    Utils.ShowDynamicWindow("Version Mismatch", $"Bonkipelago {Utils.GetModVersion()} is not compatible with Megabonk {Utils.GetGameVersion()}. Please install the correct game version.");
+                    Utils.RunLater(() => Loader.StartCoroutine(AttachQuitOnDestroyCoroutine()));
+                    yield break;
+                }
 
+                var messages = metadata?["update_messages"] as JObject;
                 if (Loader.UpdatesViaModManager)
                 {
                     using var packageHandle = new RequestHandle(ThunderstorePackageUrl);
                     var package = packageHandle.Request;
                     package.SendWebRequest();
                     while (!package.isDone) yield return null;
-                    ShowThunderstoreUpdateStatus(package, manual);
+                    ShowThunderstoreUpdateStatus(package, manual, messages);
                     yield break;
                 }
 
@@ -159,16 +161,12 @@ namespace Bonkipelago
                         : "No newer stable release is available for your mod loader.");
                     yield break;
                 }
-                var kind = release.IsBeta ? "beta version" : "version";
-                Utils.ShowChoiceWindow(release.IsBeta ? "Beta update available" : "New version available",
-                    $"Bonkipelago {release.Version} is available. You have {Utils.GetModVersion()}." +
-                    (release.IsBeta ? " This is a beta release." : "") + $" Install this {kind}?",
-                    "Yes", Color.green, () => StartDownloadAndInstall(release), "No", Color.red, () => { });
+                ShowUpdateAvailable(release, messages);
             }
             finally { checking = false; }
         }
 
-        private static void ShowThunderstoreUpdateStatus(UnityWebRequest request, bool manual)
+        private static void ShowThunderstoreUpdateStatus(UnityWebRequest request, bool manual, JObject messages)
         {
             if (request.result != UnityWebRequest.Result.Success)
             {
@@ -190,10 +188,24 @@ namespace Bonkipelago
             }
 
             if (latest.CompareTo(installed) > 0)
-                Utils.ShowDynamicWindow("New version available", $"Bonkipelago {latestVersion} is available. You have {installedVersion}.\n\n" +
-                    "Close Megabonk and install the update through your mod manager.");
+                ShowUpdateAvailable(new UpdateRelease { Tag = latestVersion, ParsedVersion = latest }, messages);
             else if (manual)
                 Utils.ShowDynamicWindow("No updates available", "No newer version of Bonkipelago is available on Thunderstore.");
+        }
+
+        private static void ShowUpdateAvailable(UpdateRelease release, JObject messages)
+        {
+            var title = release.IsBeta ? "Beta update available" : "New version available";
+            var message = $"Bonkipelago {release.Version} is available. You have {Utils.GetModVersion()}.";
+            if (release.IsBeta) message += " This is a beta release.";
+            var note = messages?[release.Version] is JValue { Value: string text } ? text.Trim() : null;
+            var managed = Loader.UpdatesViaModManager;
+            var instructions = managed ? "Close Megabonk and install the update through your mod manager."
+                : release.IsBeta ? "Install this beta version?" : "Install this version?";
+            Utils.ShowChoiceWindow(title, message,
+                "Yes", Color.green, managed ? null : () => StartDownloadAndInstall(release),
+                managed ? "Close" : "No", Color.red, () => { },
+                update: new UpdatePrompt(note, instructions, () => Application.OpenURL(release.ReleaseUrl)));
         }
 
         private static void StartDownloadAndInstall(UpdateRelease release)
@@ -267,12 +279,11 @@ namespace Bonkipelago
             finally { downloading = false; }
         }
 
-        private static bool IsVersionCompatible(string versionsJson, string modVersion, string gameVersion)
+        private static bool IsVersionCompatible(JObject root, string modVersion, string gameVersion)
         {
             Log.Msg($"Checking if version {modVersion} is compatible with game version {gameVersion}");
             try
             {
-                var root = JObject.Parse(versionsJson);
                 var versions = root["versions"] as JArray;
                 if (versions == null) return true;
 
