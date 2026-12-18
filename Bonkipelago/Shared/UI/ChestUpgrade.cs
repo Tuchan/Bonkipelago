@@ -12,7 +12,6 @@ namespace Bonkipelago.UI
         const string RowName = "ChestUpgrade";
         const string Title = "Archipelago Chest";
         static RenderTexture _preview;
-        static readonly Color HintColor = new(1f, 0.2f, 1f, 0.8f);
 
         public static bool IsUpgrade(ShopContainer row)
         {
@@ -89,31 +88,7 @@ namespace Bonkipelago.UI
             Paint(row);
 
             var finished = Filled() >= Shown(row);
-            footer.buy.SetActive(!finished);
-            if (finished)
-                return;
-
-            var button = window.btnBuy;
-            button.gameObject.SetActive(!hinted);
-            window.t_buy.gameObject.SetActive(!hinted);
-            if (hinted)
-                return;
-
-            button.SetInteractable(true);
-            Utils.SetCustomButton(button.gameObject, "Hint", "Hint", HintColor, () =>
-            {
-                var currentPoints = Network.session?.RoomState.HintPoints ?? 0;
-                var currentCost = RoomRules.HintCost;
-                if (currentCost > 0 && currentPoints < currentCost)
-                {
-                    Utils.ShowPopup("Not enough points", button.transform.position);
-                    return;
-                }
-                Network.SendChat($"!hint {ArchipelagoChests.UpgradeItem}");
-            });
-            var points = Network.session?.RoomState.HintPoints ?? 0;
-            var cost = RoomRules.HintCost;
-            Utils.SetTextAndDisableLocalization(window.t_buy.transform, $"{points}/{cost} pts");
+            ShopTab.ShowHint(window, ArchipelagoChests.UpgradeItem, finished, hinted);
         }
 
         static ShopContainer Create(ShopWindow window, Transform content)

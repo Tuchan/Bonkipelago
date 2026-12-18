@@ -222,28 +222,15 @@ namespace Bonkipelago.UI
 
         internal static void SetHintButton(UnlocksFooter footer, bool canHint, string itemName, GameObject card)
         {
-            var show = canHint && Network.RoomConnected;
+            var online = Network.RoomConnected;
+            var show = canHint && (online || OfflineQueue.HasRoom());
             SetFooterWidth(footer, show);
             footer.buyContainer.SetActive(show);
             footer.buyButton.gameObject.SetActive(show);
             footer.t_buyPrice.gameObject.SetActive(show);
             if (!show) return;
 
-            var points = Network.session.RoomState.HintPoints;
-            Utils.SetTextAndDisableLocalization(footer.t_buyPrice.transform, $"{points}/{RoomRules.HintCost} pts");
-            Utils.SetCustomButton(footer.buyButton.gameObject, "Hint", "Hint", new Color(1f, 0.2f, 1f, 0.8f), () =>
-            {
-                if (!Network.RoomConnected) return;
-                var cost = RoomRules.HintCost;
-                if (cost > 0 && Network.session.RoomState.HintPoints < cost)
-                {
-                    Utils.ShowPopup("Not enough points", footer.buyButton.transform.position);
-                    return;
-                }
-                Network.SendChat($"!hint {itemName}");
-                if (card != null && card.activeInHierarchy)
-                    Utils.SelectElement(card);
-            });
+            MenuButtons.ConfigureHint(footer.buyButton.gameObject, footer.t_buyPrice.transform, itemName, card);
         }
     }
 

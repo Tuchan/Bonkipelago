@@ -325,7 +325,16 @@ namespace Bonkipelago
             _roomSeed = seed;
             _roomSlot = slot;
             _hasRoom = true;
-            OfflineQueue.Remember(_lastHost, _lastPort, _lastUsername, _lastPassword, seed, slot);
+            SortedDictionary<string, int> totals = null;
+            try
+            {
+                totals = UnlockItemCatalog.ReadCounts(slotData);
+            }
+            catch (Exception error)
+            {
+                Log.Warning("Could not read Other unlocks: " + error.Message);
+            }
+            OfflineQueue.Remember(_lastHost, _lastPort, _lastUsername, _lastPassword, seed, slot, totals);
             _savedItemIndex = OfflineQueue.ItemIndex();
             _loginItemIndex = session.Items.Index;
             _appliedItemEnd = 0;
@@ -341,6 +350,7 @@ namespace Bonkipelago
             else
                 Utils.RunNextFrame(ReleaseEmptyLoginPopups);
             _loginActions.Accept(generation);
+            HintCache.EnsureHintsFetched();
             ItemPopupsReady = true;
             QueueSavedChecks();
             _awaitingReconnect = false;

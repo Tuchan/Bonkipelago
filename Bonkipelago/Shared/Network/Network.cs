@@ -97,6 +97,7 @@ namespace Bonkipelago
             {
                 var refreshStarted = System.Diagnostics.Stopwatch.GetTimestamp();
                 MenuRefreshPending = false;
+                if (currentLogin != null) SessionCache.SaveUnlocks();
                 if (MenuVisibility.IsCharacterVisible())
                 {
                     CharacterSelection.RefreshCharacterGridHintIcons();
@@ -155,7 +156,10 @@ namespace Bonkipelago
             if (_linkState == LinkState.Disconnected) return;
 
             if (_linkState == LinkState.Connected)
+            {
+                SessionCache.SaveUnlocks();
                 RememberItemIndex();
+            }
             OfflineQueue.Hold(_pendingChecks);
             _linkState = LinkState.Disconnected;
             ItemPopupsReady = false;
@@ -185,7 +189,7 @@ namespace Bonkipelago
             SlotUnlocks.Reset();
             currentLogin = null;
             deathLinkService = null;
-            HintCache.ClearHints();
+            HintCache.ResetSession();
             ArchipelagoWindow.SetConnectionStatus(failed || unexpected ? "Something went wrong" : "Disconnected", Color.red);
             MenuButtons.OnDisconnect();
             ArchipelagoWindow.SetConnectButtonText("Connect");
@@ -301,7 +305,7 @@ namespace Bonkipelago
             MapProgression.Mode = MapMode.Vanilla;
             MapProgression.Gate = MapGate.Items;
             MapProgression.StartingTierFree = false;
-            HintCache.ClearHints();
+            HintCache.ResetSession();
         }
 
         static PauseUi FindPause()

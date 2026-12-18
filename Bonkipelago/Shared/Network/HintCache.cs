@@ -9,14 +9,15 @@ namespace Bonkipelago
     internal static class HintCache
     {
         internal const string NotHintedText = $"<color={Utils.TextColors.TextColor}>Not hinted yet!</color>";
-        private static readonly Dictionary<string, string> Hints = new(StringComparer.Ordinal);
-        private static readonly Dictionary<string, List<string>> PendingHints = new(StringComparer.Ordinal);
+        private static Dictionary<string, string> Hints => OfflineQueue.Hints.Known;
+        private static Dictionary<string, List<string>> PendingHints => OfflineQueue.Hints.Pending;
         private static readonly List<string> NoPendingHints = new();
         internal static bool HintsBulkFetched { get; set; }
         private static bool _hintsLoading;
         private static int _hintGeneration;
         private static float _hintRetryAt;
-        private static Hint[] _hintSnapshot = Array.Empty<Hint>();
+        private static readonly HashSet<string> ResolvedSources = new();
+        private static int _sourceRevision = -1;
 
         public static bool HasHint(string apItemName)
         {
@@ -59,7 +60,7 @@ namespace Bonkipelago
             if (!isUnlocked)
                 return GetHintText(apItemName);
 
-            var received = GetReceivedItemText(apItemName);
+            OfflineQueue.Hints.Sources.TryGetValue(apItemName, out var received);
             if (!string.IsNullOrEmpty(received))
                 return received;
 
@@ -72,7 +73,9 @@ namespace Bonkipelago
         public static void SetHint(string apItemName, string hintText)
         {
             Hints[apItemName] = hintText;
+            OfflineQueue.Save();
             HintsBulkFetched = false;
+            EnsureHintsFetched();
         }
 
         internal static bool IsReceivingSlot(ArchipelagoSession session, int slot, int receivingSlot)
@@ -82,37 +85,43 @@ namespace Bonkipelago
             return members != null && members.Any(member => member.Slot == slot);
         }
 
-        public static void ClearHints()
+        public static void ResetSession()
         {
             _hintGeneration++;
             _hintsLoading = false;
             _hintRetryAt = 0;
-            _hintSnapshot = Array.Empty<Hint>();
-            Hints.Clear();
-            PendingHints.Clear();
+            ResolvedSources.Clear();
+            _sourceRevision = -1;
             HintsBulkFetched = false;
         }
 
-        private static string GetReceivedItemText(string apItemName)
+        internal static void SyncDetails(ArchipelagoSession session, int revision)
         {
-            var session = Network.session;
-            if (session == null || string.IsNullOrEmpty(apItemName))
-                return "";
-
-            foreach (var item in session.Items.AllItemsReceived)
+            var saved = OfflineQueue.Hints;
+            var changed = false;
+            if (Network.RoomConnected && (saved.Points != session.RoomState.HintPoints || saved.Cost != RoomRules.HintCost))
             {
-                var itemName = item.ItemName ?? session.Items.GetItemName(item.ItemId);
-                if (itemName != apItemName)
-                    continue;
-
-                if (item.Player?.Slot == 0)
-                    return $"<color={Utils.TextColors.TextColor}>Unlocked by the server.</color>";
-
-                if (item.Player != null)
-                    return FormatFinderLocationText(session, item.Player.Slot, item.LocationId);
+                saved.Points = session.RoomState.HintPoints;
+                saved.Cost = RoomRules.HintCost;
+                changed = true;
             }
 
-            return "";
+            if (_sourceRevision != revision)
+            {
+                foreach (var item in session.Items.AllItemsReceived)
+                {
+                    var name = item.ItemName ?? session.Items.GetItemName(item.ItemId);
+                    if (string.IsNullOrEmpty(name) || item.Player == null || ResolvedSources.Contains(name)) continue;
+                    var text = FormatFinderLocationText(session, item.Player.Slot, item.LocationId);
+                    if (string.IsNullOrEmpty(text)) continue;
+                    ResolvedSources.Add(name);
+                    if (saved.Sources.TryGetValue(name, out var previous) && previous == text) continue;
+                    saved.Sources[name] = text;
+                    changed = true;
+                }
+                _sourceRevision = revision;
+            }
+            if (changed) OfflineQueue.Save();
         }
 
         private static string FormatFinderLocationText(ArchipelagoSession session, int finderSlot, long locationId)
@@ -159,17 +168,16 @@ namespace Bonkipelago
                         _hintRetryAt = Time.unscaledTime + 5f;
                         return;
                     }
-                    _hintSnapshot = task.Result ?? Array.Empty<Hint>();
-                    ApplyHints(session, login.Slot);
+                    ApplyHints(session, login.Slot, task.Result ?? Array.Empty<Hint>());
                     Network.MenuRefreshPending = true;
                 });
             });
         }
 
-        private static void ApplyHints(ArchipelagoSession session, int slot)
+        private static void ApplyHints(ArchipelagoSession session, int slot, Hint[] hints)
         {
-            var hints = _hintSnapshot;
-            PendingHints.Clear();
+            var known = new Dictionary<string, string>();
+            var pendingHints = new Dictionary<string, List<string>>();
             foreach (var h in hints)
             {
                 if (!IsReceivingSlot(session, slot, h.ReceivingPlayer))
@@ -185,18 +193,20 @@ namespace Bonkipelago
 
                 if (!h.Found)
                 {
-                    if (!PendingHints.TryGetValue(hintedItemName, out var pending))
+                    if (!pendingHints.TryGetValue(hintedItemName, out var pending))
                     {
                         pending = new List<string>();
-                        PendingHints[hintedItemName] = pending;
+                        pendingHints[hintedItemName] = pending;
                     }
                     pending.Add(hintText);
                 }
 
-                if (!Hints.ContainsKey(hintedItemName))
-                    Hints[hintedItemName] = hintText;
+                known.TryAdd(hintedItemName, hintText);
             }
 
+            OfflineQueue.Hints.Known = known;
+            OfflineQueue.Hints.Pending = pendingHints;
+            OfflineQueue.Save();
             HintsBulkFetched = true;
         }
     }

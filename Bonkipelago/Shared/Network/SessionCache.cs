@@ -60,6 +60,21 @@ namespace Bonkipelago
             _revision++;
         }
 
+        internal static void SaveUnlocks()
+        {
+            try
+            {
+                EnsureItems();
+                if (_session == null) return;
+                OfflineQueue.UpdateUnlocks(Items, Items.Values.Sum());
+                HintCache.SyncDetails(_session, _revision);
+            }
+            catch (Exception error)
+            {
+                Log.Warning("Could not sync Other unlocks: " + error.Message);
+            }
+        }
+
         public static int ItemRevision { get { EnsureItems(); return _revision; } }
         public static int Characters { get { EnsureItems(); return _characters; } }
         public static int ItemCount(string name)

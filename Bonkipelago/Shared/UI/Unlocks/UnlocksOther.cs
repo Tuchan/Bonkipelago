@@ -7,7 +7,6 @@ using TMPro;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using Archipelago.MultiClient.Net;
 using HarmonyLib;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
@@ -30,15 +29,19 @@ namespace Bonkipelago.UI
         private readonly int _index;
         private readonly List<GameObject> _stock = new();
         private readonly List<Card> _cards = new();
-        private readonly List<Card> _pending = new();
+        private readonly RectTransform _staging;
+        private int _built;
         private readonly List<(RectTransform Header, int Count)> _sections = new();
         private readonly GridLayoutGroup _grid;
         private readonly LayoutElement _layout;
         private readonly Dictionary<string, RenderTexture> _renders = new();
         private UnlockPreviews _previews;
         private bool _loadCatalog;
+        private bool _loadFailed;
         private float _stockMinHeight;
-        private LoginSuccessful _login;
+        private float _preparedWidth = -1;
+        private float _preparedHeight;
+        private OfflineQueue.UnlockState _unlocks;
         private Card _selected;
         private UnlockHintPages _hintPages;
         private bool _showing;
@@ -51,7 +54,6 @@ namespace Bonkipelago.UI
             private readonly bool _lockedUntilReceived;
             public RawImage Checkmark;
             public RectTransform Progress;
-            public readonly List<Card> Incoming = new();
             public Card Up, Down, Left, Right;
             public int Id;
             public UnlockContainer Container;
@@ -89,6 +91,14 @@ namespace Bonkipelago.UI
             _footer = footer;
             _tab = tab;
             _index = index;
+
+            var staging = new GameObject("OtherUnlocks");
+            staging.SetActive(false);
+            _staging = staging.AddComponent<RectTransform>();
+            _staging.SetParent(ui.contentParent, false);
+            _staging.anchorMin = Vector2.zero;
+            _staging.anchorMax = Vector2.one;
+            _staging.offsetMin = _staging.offsetMax = Vector2.zero;
         }
 
         internal static void Install(UnlocksUi ui)
@@ -198,7 +208,7 @@ namespace Bonkipelago.UI
                 for (var i = 0; i < content.childCount; i++)
                 {
                     var child = content.GetChild(i).gameObject;
-                    if (!child.activeSelf || child.name == CardName) continue;
+                    if (!child.activeSelf || child == _staging.gameObject) continue;
                     _stock.Add(child);
                     child.SetActive(false);
                 }
@@ -221,11 +231,7 @@ namespace Bonkipelago.UI
             _showing = false;
             _selected = null;
             _hintPages?.Hide();
-            foreach (var card in _cards)
-                if (card.Container != null) card.Object.SetActive(false);
-            ReleasePreviews();
-            foreach (var section in _sections)
-                section.Header.gameObject.SetActive(false);
+            _staging.gameObject.SetActive(false);
             _layout.minHeight = _stockMinHeight;
             _grid.enabled = true;
             foreach (var child in _stock)
@@ -234,35 +240,45 @@ namespace Bonkipelago.UI
             UnlocksTab.ClearFooter(_footer);
         }
 
-        private void RefreshCards(bool opening = false)
+        private bool SyncCatalog(bool opening = false)
         {
-            var login = Network.currentLogin;
+            var unlocks = OfflineQueue.Unlocks;
             var showSkins = BonkipelagoSettings.ShowSkinsInUnlocks;
-            var changed = !ReferenceEquals(_login, login) || _showSkins != showSkins;
+            var changed = !ReferenceEquals(_unlocks, unlocks) || _showSkins != showSkins || (opening && _loadFailed);
             if (changed)
             {
                 ClearCards(true);
-                UnlocksTab.ClearFooter(_footer);
-                _login = login;
+                if (_showing) UnlocksTab.ClearFooter(_footer);
+                _unlocks = unlocks;
                 _showSkins = showSkins;
-                _loadCatalog = login != null;
+                _loadCatalog = unlocks != null;
+                _loadFailed = false;
             }
 
+            return changed;
+        }
+
+        private void RefreshCards(bool opening = false)
+        {
+            var changed = SyncCatalog(opening);
             HintCache.EnsureHintsFetched();
             foreach (var card in _cards)
             {
                 if (card.Container == null) continue;
-                if (opening) card.Object.SetActive(true);
                 RefreshCard(card);
             }
-            if (_loadCatalog) return;
-            if (opening || changed) LayoutCards();
+            if (IsLoading())
+            {
+                ShowSelection();
+                return;
+            }
+            if (opening || changed) RevealCards();
             if (_selected == null) ShowSelection();
         }
 
-        private static void RefreshCard(Card card)
+        private void RefreshCard(Card card)
         {
-            var received = SessionCache.ItemCount(card.Name);
+            var received = _unlocks.Count(card.Name);
             var complete = card.Complete(received);
             var locked = card.Locked(received);
             UnlocksTab.SetLocked(card.Object, locked);
@@ -325,7 +341,6 @@ namespace Bonkipelago.UI
         {
             foreach (var window in Windows.Values)
             {
-                if (!window._showing || (!window._loadCatalog && window._pending.Count == 0)) continue;
                 if (window._ui == null || !window._ui.isActiveAndEnabled)
                 {
                     window.ReleasePreviews();
@@ -333,15 +348,24 @@ namespace Bonkipelago.UI
                 }
                 try
                 {
-                    window.LoadBatch();
+                    if (window.SyncCatalog() && window._showing)
+                        window.RefreshCards(true);
+                    if (window.IsLoading()) window.LoadBatch();
                 }
                 catch (Exception error)
                 {
-                    window._pending.Clear();
-                    window.ReleasePreviews();
+                    window._loadCatalog = false;
+                    window._loadFailed = true;
+                    window.ClearCards(true);
+                    if (window._showing) window.ShowSelection();
                     Log.Error("Could not load Other unlocks: " + error);
                 }
             }
+        }
+
+        private bool IsLoading()
+        {
+            return _loadCatalog || _built < _cards.Count;
         }
 
         private void LoadBatch()
@@ -350,34 +374,34 @@ namespace Bonkipelago.UI
             if (_loadCatalog)
             {
                 _loadCatalog = false;
-                foreach (var section in UnlockItemCatalog.Read(_login.SlotData, _showSkins))
+                foreach (var section in UnlockItemCatalog.Read(_unlocks.Totals, _showSkins))
                 {
                     _sections.Add((CreateHeader(section.Title), section.Items.Count));
                     foreach (var item in section.Items)
                         _cards.Add(new Card(item.Key, item.Value));
                 }
-                _pending.AddRange(_cards);
-                LayoutCards();
-                if (_cards.Count == 0) ShowSelection();
-                if (_pending.Count == 0 || timer.ElapsedMilliseconds >= BatchMilliseconds) return;
             }
 
-            _previews ??= new UnlockPreviews(_showSkins, _renders);
-            var content = _ui.contentParent.GetComponent<RectTransform>();
-            var top = content.anchoredPosition.y - _grid.cellSize.y;
-            var bottom = content.anchoredPosition.y + content.parent.GetComponent<RectTransform>().rect.height;
-            while (_pending.Count > 0 && timer.ElapsedMilliseconds < BatchMilliseconds)
+            while (_built < _cards.Count && timer.ElapsedMilliseconds < BatchMilliseconds)
             {
-                int index = _pending.FindIndex(c => c.Position.y >= top && c.Position.y < bottom);
-                if (index < 0) index = 0;
-                var card = _pending[index];
-                _pending.RemoveAt(index);
+                _previews ??= new UnlockPreviews(_showSkins, _renders);
+                if (timer.ElapsedMilliseconds >= BatchMilliseconds) return;
+                var card = _cards[_built];
                 CreateCard(card, _previews.Get(card.Name));
+                _built++;
             }
-            if (_pending.Count == 0)
+            if (IsLoading()) return;
+
+            ReleasePreviews();
+            if (_showing)
             {
-                ReleasePreviews();
-                Cache.GetComponent<Window>(_ui.gameObject)?.FindAllButtonsInWindow();
+                UnlocksTab.ClearFooter(_footer);
+                RevealCards();
+                ShowSelection();
+            }
+            else
+            {
+                PrepareLayout(_ui.contentParent.GetComponent<RectTransform>());
             }
         }
 
@@ -391,7 +415,7 @@ namespace Bonkipelago.UI
         {
             var label = new GameObject("OtherHeader - " + title).AddComponent<TextMeshProUGUI>();
             var rect = label.rectTransform;
-            rect.SetParent(_ui.contentParent, false);
+            rect.SetParent(_staging, false);
             label.font = _footer.t_unlockName.font;
             label.fontSize = 24;
             label.fontStyle = FontStyles.UpperCase;
@@ -404,7 +428,7 @@ namespace Bonkipelago.UI
 
         private void CreateCard(Card card, Texture texture)
         {
-            var go = UnityEngine.Object.Instantiate(_ui.unlockContainerPrefab, _ui.contentParent, false);
+            var go = UnityEngine.Object.Instantiate(_ui.unlockContainerPrefab, _staging, false);
             go.name = CardName;
             var container = go.GetComponent<UnlockContainer>();
             container.unlockable = null;
@@ -436,11 +460,6 @@ namespace Bonkipelago.UI
                 go.GetComponent<MyButton>()?.PlaySfx();
                 Select(card);
             }));
-            PositionCard(card);
-            LinkCard(card);
-            if (card == _cards[0]) LinkTab();
-            foreach (var neighbor in card.Incoming)
-                if (neighbor.Button != null) LinkCard(neighbor);
             RefreshCard(card);
             Cache.FindChild(go.transform, "UnavailableOverlay").GetComponent<Image>().raycastTarget = false;
             go.SetActive(true);
@@ -451,7 +470,9 @@ namespace Bonkipelago.UI
             _selected = null;
             if (destroy) _hintPages?.Hide();
             ReleasePreviews();
-            _pending.Clear();
+            _built = 0;
+            _preparedWidth = -1;
+            if (destroy) _staging.gameObject.SetActive(false);
             foreach (var card in _cards)
             {
                 if (card.Id != 0) Cards.Remove(card.Id);
@@ -474,9 +495,19 @@ namespace Bonkipelago.UI
             _renders.Clear();
         }
 
-        private void LayoutCards()
+        private void RevealCards()
         {
             var content = _ui.contentParent.GetComponent<RectTransform>();
+            if (_preparedWidth != content.rect.width) PrepareLayout(content);
+            _layout.minHeight = _preparedHeight;
+            _staging.gameObject.SetActive(true);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            LinkTab();
+            Cache.GetComponent<Window>(_ui.gameObject)?.FindAllButtonsInWindow();
+        }
+
+        private void PrepareLayout(RectTransform content)
+        {
             var cell = _grid.cellSize;
             var spacing = _grid.spacing;
             var padding = _grid.padding;
@@ -487,7 +518,6 @@ namespace Bonkipelago.UI
             var rows = new List<(int Start, int Count)>();
             foreach (var (header, count) in _sections)
             {
-                header.gameObject.SetActive(true);
                 header.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Left, padding.left, width);
                 header.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Top, y, HeaderHeight);
                 y += HeaderHeight;
@@ -500,16 +530,13 @@ namespace Bonkipelago.UI
                     {
                         var card = _cards[first + col];
                         card.Position = new Vector2(padding.left + col * (cell.x + spacing.x), y);
-                        card.Incoming.Clear();
-                        if (card.Container != null) PositionCard(card);
+                        PositionCard(card);
                     }
                     first += length;
                     y += cell.y + spacing.y;
                 }
             }
-            _layout.minHeight = y + padding.bottom - (rows.Count > 0 ? spacing.y : 0);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
-            LinkTab();
+            _preparedHeight = y + padding.bottom - (rows.Count > 0 ? spacing.y : 0);
             Card At(int row, int column)
             {
                 if (row < 0 || row >= rows.Count) return null;
@@ -527,15 +554,10 @@ namespace Bonkipelago.UI
                     card.Down = At(row + 1, col);
                     card.Left = col > 0 ? _cards[start + col - 1] : null;
                     card.Right = col + 1 < count ? _cards[start + col + 1] : null;
-                    card.Up?.Incoming.Add(card);
-                    card.Down?.Incoming.Add(card);
-                    card.Left?.Incoming.Add(card);
-                    card.Right?.Incoming.Add(card);
-                    if (card.Button != null) LinkCard(card);
+                    LinkCard(card);
                 }
             }
-            if (_pending.Count == 0)
-                Cache.GetComponent<Window>(_ui.gameObject)?.FindAllButtonsInWindow();
+            _preparedWidth = content.rect.width;
         }
 
         private void PositionCard(Card card)
@@ -577,22 +599,26 @@ namespace Bonkipelago.UI
         {
             if (_selected == null)
             {
-                if (_cards.Count == 0 && !_loadCatalog)
+                if (IsLoading())
+                    Utils.SetTextAndDisableLocalization(_footer.t_unlockName.transform, "Loading unlocks...");
+                else if (_loadFailed)
+                    Utils.SetTextAndDisableLocalization(_footer.t_unlockName.transform, "Could not load unlocks. Reopen Other to retry.");
+                else if (_cards.Count == 0)
                 {
-                    var message = Network.currentLogin == null ? "Connect to Archipelago to view these unlocks." : "No extra unlocks in this seed.";
+                    var message = _unlocks == null ? MenuButtons.ConnectFirstMessage : "No extra unlocks in this seed.";
                     Utils.SetTextAndDisableLocalization(_footer.t_unlockName.transform, message);
                 }
                 return;
             }
 
             var card = _selected;
-            var received = SessionCache.ItemCount(card.Name);
+            var received = _unlocks.Count(card.Name);
             var pending = HintCache.PendingHintTexts(card.Name);
             var complete = card.Complete(received);
             Utils.SetTextAndDisableLocalization(_footer.t_unlockName.transform, card.Name);
             _footer.t_unlockDescription.gameObject.SetActive(true);
             UnlocksTab.SetFooterDescription(_footer, card.Status(received));
-            var canHint = HintCache.HintsBulkFetched && (card.Total > 0 ? received + pending.Count < card.Total : pending.Count == 0);
+            var canHint = (!Network.RoomConnected || HintCache.HintsBulkFetched) && (card.Total > 0 ? received + pending.Count < card.Total : pending.Count == 0);
             UnlocksTab.SetHintButton(_footer, canHint, card.Name, card.Object);
             if (!complete && pending.Count > 0)
             {

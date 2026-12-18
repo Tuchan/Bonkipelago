@@ -16,7 +16,36 @@ namespace Bonkipelago.UI
 {
     internal static class MenuButtons
     {
+        internal const string ConnectFirstMessage = "Connect to Archipelago server first!";
         private static Button _discordButton;
+
+        internal static void ConfigureHint(GameObject button, Transform priceLabel, string itemName, GameObject card = null)
+        {
+            var online = Network.RoomConnected;
+            var saved = OfflineQueue.Hints;
+            var points = online ? Network.session.RoomState.HintPoints : saved.Points;
+            var price = online ? RoomRules.HintCost : saved.Cost;
+            var color = online ? new Color(1f, 0.2f, 1f, 0.8f) : new Color(0.38f, 0.38f, 0.38f, 0.8f);
+            var label = points.HasValue ? $"{points}/{price} pts" : "Offline";
+            Utils.SetTextAndDisableLocalization(priceLabel, online ? label : $"<color=#BDBDBD>{label}</color>");
+            Utils.SetCustomButton(button, "Hint", "Hint", color, () =>
+            {
+                if (!online || !Network.RoomConnected)
+                {
+                    Utils.ShowPopup(ConnectFirstMessage, button.transform.position);
+                    return;
+                }
+                var cost = RoomRules.HintCost;
+                if (cost > 0 && Network.session.RoomState.HintPoints < cost)
+                {
+                    Utils.ShowPopup("Not enough points", button.transform.position);
+                    return;
+                }
+                Network.SendChat($"!hint {itemName}");
+                if (card != null && card.activeInHierarchy)
+                    Utils.SelectElement(card);
+            });
+        }
 
         public static void Initialize()
         {
@@ -148,7 +177,7 @@ namespace Bonkipelago.UI
             if (!enable)
             {
                 var tooltipObject = Cache.GetOrAddComponent<ToolTipObject>(playButton);
-                if (tooltipObject != null) tooltipObject.text = "Connect to Archipelago server first!";
+                if (tooltipObject != null) tooltipObject.text = ConnectFirstMessage;
                 Utils.RunNextFrame(() =>
                 {
                     var arrows = SelectionArrow.Instance;

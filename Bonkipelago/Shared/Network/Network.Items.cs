@@ -184,8 +184,8 @@ namespace Bonkipelago
             {
                 var row = rows[i];
                 LogWindow.HandleItemReceivedLog(row.Player, row.Item, !many && row.FromServer);
-                OfflineQueue.NoteItemIndex(start + i + 1);
             }
+            if (rows.Count > 0) OfflineQueue.NoteItemIndex(start + rows.Count);
             if (many && !(IsReleaseBurstActive() && _collapseSummary))
             {
                 LogWindow.ShowCatchUpSummary(rows.Count);

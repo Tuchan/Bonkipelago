@@ -11,9 +11,9 @@ namespace Bonkipelago.UI
 
         internal sealed record Section(string Title, List<KeyValuePair<string, int>> Items);
 
-        internal static List<Section> Read(IDictionary<string, object> slot, bool showSkins)
+        internal static List<Section> Read(IDictionary<string, int> totals, bool showSkins)
         {
-            var items = ReadCounts(slot);
+            var items = new SortedDictionary<string, int>(totals, StringComparer.Ordinal);
             var sections = new List<Section>();
 
             void AddSection(string title, IEnumerable<string> names)
@@ -59,7 +59,7 @@ namespace Bonkipelago.UI
             return sections;
         }
 
-        private static SortedDictionary<string, int> ReadCounts(IDictionary<string, object> slot)
+        internal static SortedDictionary<string, int> ReadCounts(IDictionary<string, object> slot)
         {
             JToken Option(string key)
             {
