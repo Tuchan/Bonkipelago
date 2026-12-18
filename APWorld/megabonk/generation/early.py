@@ -1,11 +1,11 @@
 from Options import OptionError
 
-from ..catalog.items import REWARD_CHEST, filler_item_names, item_table
-from ..catalog.load import CHARACTERS, ITEM_RARITIES, SKINS_MAP, STARTING_MAP, STARTER_WEAPONS, WEAPONS
-from ..catalog.names import characterItem, passiveItem, progressiveTierItem, skinItem
+from ..catalog.items import filler_item_names, item_table
+from ..catalog.load import CHARACTERS, HATS, ITEM_RARITIES, SKINS_MAP, STARTING_MAP, STARTER_WEAPONS, WEAPONS
+from ..catalog.names import characterItem, hatItem, passiveItem, progressiveTierItem, skinItem
 from ..options import GoalCharacters, GoalLevelMode, GoalWinMode, MapGate, MapProgression, RandomizeCharacterWeapons, StartingItemMode
 from .goals import GoalSpec
-from .rules import prepareGates, requestEarlyFog
+from .rules import prepareGates, requestEarlyItem
 
 def prepareCharacters(world) -> None:
     options = world.options
@@ -19,19 +19,21 @@ def prepareCharacters(world) -> None:
     disabled = set(CHARACTERS) - selected
     world.disabledItems = {characterItem(name) for name in disabled}
     world.disabledItems.update(skinItem(skin) for name in disabled for skin in SKINS_MAP.get(name, [])[1:])
-    world.replacedSkins = set() if options.skins_in_pool else {
-        skinItem(skin) for name in world.characters for skin in SKINS_MAP[name][1:]
-    }
-    world.fillerNames = tuple(
-        REWARD_CHEST if name in world.replacedSkins else name
-        for name in filler_item_names if name not in world.disabledItems
-    )
+    world.cosmeticNames = tuple(name for name in filler_item_names if name not in world.disabledItems)
+    excluded = {}
+    if not options.skins_in_pool:
+        excluded.update({
+            skinItem(skin): "skins_in_pool" for name in world.characters for skin in SKINS_MAP[name][1:]
+        })
+    if not options.hats_in_pool:
+        excluded.update({hatItem(hat): "hats_in_pool" for hat in HATS})
+    world.replacedCosmetics = frozenset(excluded)
     for option in (options.forced_items, options.start_inventory):
         for name, count in option.value.items():
             if count > 0 and name in world.disabledItems:
                 raise OptionError(f"{name} belongs to a disabled character in {option.display_name}")
-            if count > 0 and name in world.replacedSkins:
-                raise OptionError(f"Remove {name} from {option.display_name} or enable skins_in_pool")
+            if count > 0 and name in excluded:
+                raise OptionError(f"Remove {name} from {option.display_name} or enable {excluded[name]}")
     if options.goal_characters.value == GoalCharacters.option_specific:
         for name in options.goal_character_list.value:
             if name not in selected:
@@ -88,7 +90,7 @@ def prepareEarly(world) -> None:
     world.quests = assignQuestCharacters(world)
     world.promoteTomes = False
     prepareGates(world)
-    requestEarlyFog(world)
+    requestEarlyItem(world)
     world.goalSpec = GoalSpec.fromWorld(world)
 
 def assignQuestCharacters(world) -> list[dict]:

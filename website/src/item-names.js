@@ -40,12 +40,13 @@ function labeled(prefix, group, ids) {
   return ids.map((id) => `${prefix} - ${gameData.names[group][id]}`);
 }
 
-export function disabledCharacterItems(roster, skinsInPool = true) {
+export function disabledPoolItems(roster, skinsInPool, hatsInPool) {
   const disabled = gameData.characters.filter(id => !roster.includes(id));
   const disabledSkins = skinsInPool ? disabled : gameData.characters;
   return new Set([
     ...labeled("Character", "characters", disabled),
     ...labeled("Skin", "skins", disabledSkins.flatMap(id => gameData.skins[id].slice(1))),
+    ...labeled("Hat", "hats", hatsInPool ? [] : gameData.hats),
   ]);
 }
 

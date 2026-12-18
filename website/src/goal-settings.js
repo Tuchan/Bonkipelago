@@ -66,9 +66,10 @@ export function syncCompletion() {
   show("completion-quests", mode === "quests" || mode === "both");
   show("completion-chests", mode === "chests" || mode === "both");
   show("completion-details", mode !== "off");
+  show("completion-release", mode !== "off");
   const targets = mode === "both" ? "Meet both targets separately. Each rounds up." : "The target rounds up.";
   document.getElementById("completion-details").textContent =
-    `${targets} A character needs at least one check of each selected type. Your room must allow manual release.`;
+    `${targets} A character needs at least one check of each selected type.`;
 }
 
 export function syncGoal() {

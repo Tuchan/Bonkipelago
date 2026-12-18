@@ -139,7 +139,7 @@ All selection grids (characters, items, powerups, traps and quest targets) use c
 
 Keep the whole-playthrough character pool in Intro, before Start. Explain the effect of removing a character before the grid. For a reduced roster, show a titleless reminder on a dark amber background below the grid. Highlight the advice to finish choosing settings first. Link to the controls and keep the exact shortage in Finish. Players choose their own location counts and ranges. Never add checks automatically or offer a button that balances the pool for them. A shortage alone for a reduced roster blocks YAML generation without raising the floating error count.
 
-Keep Character Completion below the roster in Intro. Default it to Off. Show just the chosen percentages and keep their values when switching modes. Explain the manual Finish action in Unlocks and the room’s release permission. Missing chest or quest checks get a link to the relevant setting. Leave the counts unchanged.
+Keep Character Completion below the roster in Intro. Default it to Off. Show just the chosen percentages and keep their values when switching modes. Explain that automatic release finishes each character at their target. All other rooms use Finish in Unlocks, even when whole-world release is disabled. Missing chest or quest checks get a link to the relevant setting. Leave the counts unchanged.
 
 In Goal, Total wins counts repeats across any tiers. Each tier applies one count to every tier, and Per tier offers a separate count for each. Keep the existing `overall` preset value for Each tier.
 
@@ -205,6 +205,8 @@ After creation, each row can be customized independently. Exact controls and wor
 ### Filters and amount controls
 
 Filters is for applicable context: tiers, character assignment and progression eligibility. Targets belong in their target picker. Do not duplicate the enemy grid as dozens of text buttons in Filters. Apply this rule to **Kill with weapon too**, not only Kill. If weapon kills can restrict enemy types, give that restriction the same reusable enemy picker, with a clear entry point; do not remove the capability while removing the redundant button list.
+
+Keep the character assignment summary directly below the portrait grid, inside the same scrolling section and dropdown border.
 
 Move counting into the relevant target picker when it operates on that pool. Omit inapplicable controls. A simple Open chests amount choice can stay compact: a clearly labeled quantity versus All in one run, without a huge mostly empty panel. Evaluate stacked labeled options or a small enum instead of one long line stretched across an oversized popup.
 

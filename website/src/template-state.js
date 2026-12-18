@@ -6,7 +6,7 @@ import { deathLinkDeaths } from "./death-link.js";
 import { characterWeaponMode } from "./weapon-settings.js";
 import { syncCompletion, syncGoal } from "./goal-settings.js";
 import { sanitizePowerups } from "./components/powerup-settings.js";
-import { canonicalItemName, disabledCharacterItems } from "./item-names.js";
+import { canonicalItemName, disabledPoolItems } from "./item-names.js";
 import gameData from "../../shared/game_data.json";
 
 const CHARACTER_IDS = new Set(gameData.characters);
@@ -46,6 +46,7 @@ const KEYS = [
   "run_start_epic",
   "run_start_legendary",
   "skins_in_pool",
+  "hats_in_pool",
   "reward_chest",
   "reward_moai",
   "reward_shrine",
@@ -357,6 +358,7 @@ export function sanitizeSettings(raw) {
     run_start_epic: slotCount(raw.run_start_epic),
     run_start_legendary: slotCount(raw.run_start_legendary),
     skins_in_pool: flag(raw.skins_in_pool, true),
+    hats_in_pool: flag(raw.hats_in_pool, true),
     reward_chest: countBetween(raw.reward_chest, 0, 0, 500),
     reward_moai: countBetween(raw.reward_moai, 0, 0, 500),
     reward_shrine: countBetween(raw.reward_shrine, 0, 0, 500),
@@ -614,6 +616,7 @@ export function currentSettings() {
     run_start_epic: slotValue("run_start_epic"),
     run_start_legendary: slotValue("run_start_legendary"),
     skins_in_pool: enumValue("skins_in_pool"),
+    hats_in_pool: enumValue("hats_in_pool"),
     ...Object.fromEntries(fillers.flatMap((filler) => [
       [`reward_${filler.id}`, filler.on ? filler.count : 0],
       ...Object.entries(filler.fields).map(([field, value]) => [`reward_${filler.id}_${field}`, value]),
@@ -728,24 +731,24 @@ function enumValue(option) {
 
 const preferredCounts = new Map();
 
-function syncForcedItems() {
+function syncPoolItems() {
   const roster = document.querySelector("character-pool").roster.map(({ id }) => id);
   const skins = enumValue("skins_in_pool") === "true";
-  document.querySelector("forced-items").disabledItems = disabledCharacterItems(roster, skins);
+  const hats = enumValue("hats_in_pool") === "true";
+  document.getElementById("skins-in-pool-on").hidden = !skins;
+  document.getElementById("cosmetic-replacements").hidden = skins && hats;
+  document.querySelector("forced-items").disabledItems = disabledPoolItems(roster, skins, hats);
 }
 
-document.getElementById("skins-in-pool").addEventListener("bonk-change", event => {
-  document.getElementById("skins-in-pool-on").hidden = event.detail !== "true";
-  document.getElementById("skins-in-pool-off").hidden = event.detail === "true";
-  syncForcedItems();
-});
+document.getElementById("skins-in-pool").addEventListener("bonk-change", syncPoolItems);
+document.getElementById("hats-in-pool").addEventListener("bonk-change", syncPoolItems);
 
 function applyRoster(roster) {
   for (const host of document.querySelectorAll("starting-loadout, goal-character-picks, goal-character-counts, quest-objectives")) {
     host.roster = roster;
   }
   document.querySelector("chest-silver").characterCount = roster.length;
-  syncForcedItems();
+  syncPoolItems();
   for (const key of ["goal_character_amount", "goal_win_size", "goal_level_size", "map_desert_characters", "map_graveyard_characters"]) {
     const control = document.querySelector(`[option="${key}"]`);
     const previous = preferredCounts.get(key);

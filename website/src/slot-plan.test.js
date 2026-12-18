@@ -203,18 +203,28 @@ test("insufficient location ranges block export at the player's upper limits", (
   assert.deepEqual(input.ranges, { chest_locations: [1, 12], shop_locations: [0, 1] });
 });
 
-test("skin pool only blocks forced skins when off and preserves the number of checks", () => {
+test("cosmetic pools independently block forced items and keep the same checks", () => {
   const skin = `Skin - ${gameData.names.skins[gameData.skins.Fox[1]]}`;
-  const forced_items = { [skin]: 1 };
+  const hat = `Hat - ${gameData.names.hats[gameData.hats[0]]}`;
   for (const randomize of [false, true]) {
-    const original = planSlot(settings({ forced_items }), randomize);
+    const original = planSlot(settings({ forced_items: { [skin]: 1, [hat]: 1 } }), randomize);
     checkFit(original.summary);
-    const off = planSlot(settings({ skins_in_pool: "false" }), randomize);
-    checkFit(off.summary);
-    assert.deepEqual(off.summary.items, original.summary.items);
-    assert.deepEqual(off.summary.locations, original.summary.locations);
-    const conflict = planSlot(settings({ skins_in_pool: "false", forced_items }), randomize);
-    assert.match(conflict.summary.warnings.join(" "), /Skins in Item Pool/);
+    for (const [options, blocked, allowed, message] of [
+      [{ skins_in_pool: "false" }, skin, hat, /Skins in Item Pool/],
+      [{ hats_in_pool: false }, hat, skin, /Hats in Item Pool/],
+    ]) {
+      const off = planSlot(settings({ ...options, forced_items: { [allowed]: 1 } }), randomize);
+      checkFit(off.summary);
+      assert.deepEqual(off.summary.items, original.summary.items);
+      assert.deepEqual(off.summary.locations, original.summary.locations);
+      const conflict = planSlot(settings({ ...options, forced_items: { [blocked]: 1 } }), randomize);
+      assert.match(conflict.summary.warnings.join(" "), message);
+    }
+    const both = planSlot(settings({
+      skins_in_pool: false, hats_in_pool: "false", forced_items: { [skin]: 1, [hat]: 1 },
+    }), randomize);
+    assert.match(both.summary.warnings.join(" "), /Skins in Item Pool/);
+    assert.match(both.summary.warnings.join(" "), /Hats in Item Pool/);
   }
 });
 
@@ -235,4 +245,59 @@ test("empty character selections and grants for disabled characters block export
       assert.match(plan.summary.warnings.join(" "), message);
     }
   }
+});
+
+test("a forced chest upgrade needs a usable step even on the lowest roll", t => {
+  t.mock.method(Math, "random", () => 0);
+  const input = settings({ archipelago_chests: 0, forced_items: { "Shop - Archipelago Chest": 1 } });
+  for (const randomize of [false, true]) {
+    assert.match(planSlot(input, randomize).summary.warnings.join(" "), /upgrade step/);
+  }
+  input.ranges = { archipelago_chests: [0, 3], chest_upgrade_steps: [0, 3] };
+  const base = planSlot(input, true);
+  checkFit(base.summary);
+  assert.equal(base.settings.archipelago_chests, 1);
+  delete input.ranges.archipelago_chests;
+  input.ranges.chest_upgrade_chests = [0, 2];
+  const upgrade = planSlot(input, true);
+  checkFit(upgrade.summary);
+  assert.equal(upgrade.settings.archipelago_chests, 0);
+  assert.equal(upgrade.settings.chest_upgrade_steps, 1);
+  assert.equal(upgrade.settings.chest_upgrade_chests, 1);
+});
+
+test("Desert grave encounters require Calcium unless another enemy or tier works", () => {
+  const roster = gameData.characters.filter(id => id !== "Calcium");
+  for (const kind of ["kill", "weapon_kill"]) {
+    const quest = { scope: "global", kind, enemy: "Ghost", tiers: ["Desert 2", "Desert 3"] };
+    const plan = (q, enabled_characters = roster) => planSlot(settings({ quests: [q], enabled_characters }));
+    assert.match(plan(quest).summary.warnings.join(" "), /Enable Calcium/);
+    checkFit(plan(quest, gameData.characters).summary);
+    checkFit(plan({ ...quest, tiers: ["Desert 2", "Graveyard"] }).summary);
+    checkFit(plan({ ...quest, enemies: ["Ghost", "MinibossScorpion"] }).summary);
+    assert.match(plan({ ...quest, tiers: ["Forest 1"] }).summary.warnings.join(" "), /do not spawn/);
+    const assigned = { ...quest, scope: "character", characters: ["Calcium", "Fox"], character_count: 1 };
+    assert.match(plan(assigned, gameData.characters).summary.warnings.join(" "), /Calcium only/);
+    checkFit(plan({ ...assigned, characters: ["Calcium"] }, gameData.characters).summary);
+  }
+});
+
+test("an upgrade cannot depend on a quest assigned only to a locked character", t => {
+  t.mock.method(Math, "random", () => 0);
+  const quest = { scope: "character", kind: "kill", enemy: "any", tiers: ["Forest 1"], characters: ["Calcium"] };
+  const input = settings({ starting_characters: ["Fox"], quests: [quest], archipelago_chests: 0, chest_upgrade_steps: 1 });
+  for (const randomize of [false, true]) {
+    assert.match(planSlot(input, randomize).summary.warnings.join(" "), /starting character/);
+    checkFit(planSlot({ ...input, forced_items: { "Character - Calcium": 1 } }, randomize).summary);
+    checkFit(planSlot({ ...input, starting_characters: ["Calcium"] }, randomize).summary);
+    checkFit(planSlot({ ...input, shop_locations: 1 }, randomize).summary);
+  }
+  const randomized = ranges => planSlot({ ...input, ranges }, true);
+  assert.equal(randomized({ archipelago_chests: [0, 3] }).settings.archipelago_chests, 1);
+  assert.equal(randomized({ shop_locations: [0, 3] }).settings.shop_locations, 1);
+  quest.characters.push("Fox");
+  quest.ranges = { characterCount: [1, 2] };
+  assert.equal(randomized({}).settings.quests[0].characterCount, 2);
+  quest.tiers = ["Desert 1"];
+  assert.match(planSlot(input).summary.warnings.join(" "), /starting character/);
 });

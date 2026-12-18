@@ -1,5 +1,4 @@
 using Archipelago.MultiClient.Net;
-using Archipelago.MultiClient.Net.Enums;
 
 namespace Bonkipelago
 {
@@ -10,12 +9,13 @@ namespace Bonkipelago
         const int Both = 3;
         static int _questPercent;
         static int _chestPercent;
+        static (int Checks, int Characters)? _lastAutomaticProgress;
+        static bool Enabled => _questPercent != 0 || _chestPercent != 0;
 
         readonly ArchipelagoSession _session = Network.session;
         readonly HashSet<long> _remaining = new();
         readonly string _character;
 
-        internal int Remaining => _remaining.Count;
         internal string Progress { get; }
         internal bool CanFinish { get; }
 
@@ -23,11 +23,34 @@ namespace Bonkipelago
         {
             _questPercent = mode is Quests or Both ? Math.Clamp(quests, 1, 100) : 0;
             _chestPercent = mode is Chests or Both ? Math.Clamp(chests, 1, 100) : 0;
+            _lastAutomaticProgress = null;
+        }
+
+        internal static void CheckAutomatic()
+        {
+            if (!Enabled || !RoomRules.AutomaticRelease)
+            {
+                _lastAutomaticProgress = null;
+                return;
+            }
+
+            var characters = Save.Data.unlockedCharacters;
+            var progress = (RoomRules.ConfirmedCheckCount, characters.Count);
+            if (progress == _lastAutomaticProgress)
+                return;
+            _lastAutomaticProgress = progress;
+
+            foreach (var character in characters)
+            {
+                var completion = For(character);
+                if (completion?.CanFinish == true && RoomRules.AutomaticRelease)
+                    Network.CompleteCharacterChecks(character, completion._remaining);
+            }
         }
 
         internal static CharacterCompletion For(string character)
         {
-            if ((_questPercent == 0 && _chestPercent == 0) || !Network.RoomConnected
+            if (!Enabled || !Network.RoomConnected
                 || !CharacterRoster.Includes(character) || !Save.IsCharacterUnlocked(character))
                 return null;
             return new CharacterCompletion(character);
@@ -44,9 +67,9 @@ namespace Bonkipelago
                     quests.Add(id);
             }
             var chests = ArchipelagoChests.CharacterCheckIds(character).ToArray();
-            var targets = new List<string>();
+            var needed = new List<string>(2);
             var pending = false;
-            bool CheckTarget(string label, IReadOnlyCollection<long> ids, int percent)
+            bool CheckTarget(string unit, IReadOnlyCollection<long> ids, int percent)
             {
                 var confirmed = 0;
                 foreach (var id in ids)
@@ -60,32 +83,30 @@ namespace Bonkipelago
                 }
                 if (percent == 0)
                     return true;
-                var need = (ids.Count * percent + 99) / 100;
-                targets.Add(need == 0 ? $"No {label.ToLowerInvariant()}" : $"{label} {Math.Min(confirmed, need)}/{need}");
-                return need > 0 && confirmed >= need;
+                var target = (ids.Count * percent + 99) / 100;
+                if (target > 0 && confirmed >= target)
+                    return true;
+                var left = target - confirmed;
+                needed.Add(target == 0 ? $"No {unit}s" : $"{left} more {unit}{(left == 1 ? "" : "s")}");
+                return false;
             }
 
-            var questsMet = CheckTarget("Quests", quests, _questPercent);
-            var chestsMet = CheckTarget("Chests", chests, _chestPercent);
+            var questsMet = CheckTarget("quest", quests, _questPercent);
+            var chestsMet = CheckTarget("chest", chests, _chestPercent);
             if (quests.Count == 0 && chests.Length == 0)
-                Progress = "No character checks";
-            else if (Remaining == 0)
-                Progress = pending ? "Sending checks..." : "All character checks complete";
+                Progress = "Unavailable";
+            else if (_remaining.Count == 0)
+                Progress = pending ? "Sending..." : "Complete";
             else
             {
-                Progress = string.Join("   ", targets);
-                if (!questsMet || !chestsMet)
-                    return;
-                CanFinish = RoomRules.AllowsManualRelease;
-                if (!CanFinish)
-                    Progress += _session.RoomState.ReleasePermissions == Permissions.Goal
-                        ? "   Release locked until victory" : "   Release locked by room";
+                CanFinish = questsMet && chestsMet;
+                Progress = CanFinish ? "Ready" : string.Join("\n", needed);
             }
         }
 
         internal void Finish()
         {
-            if (!CanFinish || _session != Network.session)
+            if (!CanFinish || _session != Network.session || RoomRules.AutomaticRelease)
                 return;
             var current = For(_character);
             if (current == null || !current.CanFinish || !current._remaining.IsSubsetOf(_remaining))

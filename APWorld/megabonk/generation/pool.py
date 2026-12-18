@@ -1,3 +1,5 @@
+from collections import Counter
+
 from BaseClasses import ItemClassification
 from Options import OptionError
 
@@ -56,9 +58,6 @@ def createItems(world) -> None:
     for name, data in item_table.items():
         if name in deferred or name in world.precollected:
             continue
-        if name in world.replacedSkins:
-            items.append(world.create_item(REWARD_CHEST))
-            continue
         if data["classification"] == ItemClassification.trap:
             continue
         count = takeForced(world, name, progressiveCount(world, name))
@@ -70,7 +69,7 @@ def createItems(world) -> None:
     for name in world.precollected:
         if name == progressiveTierItem(STARTING_MAP):
             continue
-        items.append(world.create_item(world.get_filler_item_name()))
+        items.append(world.create_item(world.random.choice(world.cosmeticNames)))
     for name in activeMapItems(world):
         count = progressiveCount(world, name)
         if name in world.precollected or int(world.options.start_inventory.value.get(name, 0) or 0) >= 1:
@@ -93,7 +92,7 @@ def createItems(world) -> None:
         items.append(world.create_item(name))
 
     locations = len(world.multiworld.get_unfilled_locations(world.player))
-    fillerNames = set(world.fillerNames)
+    fillerNames = set(world.cosmeticNames)
     if len(items) > locations:
         overflow = len(items) - locations
         trimmed: list[MegabonkItem] = []
@@ -106,9 +105,10 @@ def createItems(world) -> None:
             raise OptionError(f"Required items exceed the {locations} available checks by {overflow}. Add chest/shop checks or quests, or reduce item copies")
         items = trimmed
     while len(items) < locations:
-        items.append(world.create_item(world.get_filler_item_name()))
+        items.append(world.create_item(world.random.choice(world.cosmeticNames)))
 
-    extraNames = withoutForced(world, configuredTraps(world) + configuredRewards(world) + configuredStartingItems(world) + configuredMapFog(world))
+    rewards = configuredRewards(world)
+    extraNames = withoutForced(world, configuredTraps(world) + rewards + configuredStartingItems(world) + configuredMapFog(world))
     if extraNames:
         fillerIndexes = []
         for index, item in enumerate(items):
@@ -120,6 +120,11 @@ def createItems(world) -> None:
                 f"but only {len(fillerIndexes)} are available"
             )
         for index, name in zip(fillerIndexes, extraNames):
+            items[index] = world.create_item(name)
+
+    if world.replacedCosmetics:
+        indexes = [i for i, item in enumerate(items) if item.name in world.replacedCosmetics]
+        for index, name in zip(indexes, replacementRewards(world, len(indexes), rewards)):
             items[index] = world.create_item(name)
 
     progressItems = set()
@@ -211,6 +216,23 @@ def configuredInteractables(world) -> list[str]:
         names.extend(DIFFICULTY_TYPE_NAMES)
     if world.options.succ_shrine:
         names.append(SUCC_UNLOCK)
+    return names
+
+def replacementRewards(world, count: int, rewards: list[str]) -> list[str]:
+    if not count:
+        return []
+    weights = Counter(rewards or rewardNames)
+    total = sum(weights.values())
+    names = []
+    remainders = []
+    for name, weight in weights.items():
+        copies, remainder = divmod(count * weight, total)
+        names.extend([name] * copies)
+        remainders.append((remainder, name))
+    world.random.shuffle(remainders)
+    remainders.sort(key=lambda entry: entry[0], reverse=True)
+    names.extend(name for _, name in remainders[:count - len(names)])
+    world.random.shuffle(names)
     return names
 
 def configuredRewards(world) -> list[str]:

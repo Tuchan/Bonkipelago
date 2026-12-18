@@ -87,6 +87,8 @@ namespace Bonkipelago
             return Join("Shop", "shop", id);
         }
 
+        public static IEnumerable<string> HatIds => Labels["hats"].Keys;
+
         public static string Hat(string id)
         {
             return Join("Hat", "hats", id);

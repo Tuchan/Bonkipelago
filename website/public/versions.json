@@ -1,5 +1,6 @@
 {
     "update_messages": {
+        "0.7.2-rc.5": "Your host must regenerate the seed with Megabonk APWorld 1.0.2. Everyone playing Megabonk needs the matching mod.",
         "0.7.2-rc.4": "Your host must regenerate the seed with the new Megabonk APWorld. Seeds made with older versions won't work.",
         "0.7.2": ""
     },

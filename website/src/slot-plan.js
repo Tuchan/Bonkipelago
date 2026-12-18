@@ -1,7 +1,8 @@
 import gameData from "../../shared/game_data.json" with { type: "json" };
-import { disabledCharacterItems, STARTING_ITEM_RARITIES, TOME_SLOT_ITEM, WEAPON_SLOT_ITEM } from "./item-names.js";
+import { disabledPoolItems, STARTING_ITEM_RARITIES, TOME_SLOT_ITEM, WEAPON_SLOT_ITEM } from "./item-names.js";
 import { bounds, roll, slotPair } from "./random-ranges.js";
-import { questCheckParts, summarizeSlot } from "./slot-summary.js";
+import { hasStartingQuest, questCheckParts, summarizeSlot } from "./slot-summary.js";
+import { encounterWarning } from "./quest-encounters.js";
 
 const TRAP_LABELS = {
   lose_money: "Lose Money",
@@ -119,31 +120,23 @@ export function planSlot(settings, randomize = false) {
   const upgrades = range("chest_upgrade_steps", 0, 20);
   const perUpgrade = range("chest_upgrade_chests", 0, 20);
   const forcedUpgrade = slot.forced_items["Shop - Archipelago Chest"] > 0;
-  const openQuest = slot.quests.some(q => q.progression !== "exclude");
   const errors = [];
   const skinsInPool = slot.skins_in_pool !== "false" && slot.skins_in_pool !== false;
-  const disabled = disabledCharacterItems(roster, skinsInPool);
+  const hatsInPool = slot.hats_in_pool !== "false" && slot.hats_in_pool !== false;
+  const disabled = disabledPoolItems(roster, skinsInPool, hatsInPool);
   for (const name of Object.keys(slot.forced_items)) {
     if (!disabled.has(name)) continue;
-    const setting = !skinsInPool && name.startsWith("Skin - ") ? "Skins in Item Pool" : "its character";
+    let setting = "its character";
+    if (!skinsInPool && name.startsWith("Skin - ")) setting = "Skins in Item Pool";
+    if (name.startsWith("Hat - ")) setting = "Hats in Item Pool";
     errors.push(`Remove ${name} from Forced Items or enable ${setting}.`);
   }
   if (slot.goal_characters === "specific" && !slot.goal_character_list.some(id => roster.includes(id))) {
     errors.push("Pick an enabled character for the specific character goal.");
   }
-  if (chests[1] && !spawns[1]) {
-    const canUpgrade = perUpgrade[1] && (forcedUpgrade || (upgrades[1] && (shops[1] || openQuest)));
-    if (!canUpgrade) {
-      if (chests[0]) errors.push("Chest checks need a way to spawn chests. Enable starting chests or a reachable spawn upgrade.");
-      else chests[1] = 0;
-    } else if (!forcedUpgrade) {
-      upgrades[0] = Math.max(1, upgrades[0]);
-      if (!openQuest) shops[0] = Math.max(1, shops[0]);
-    }
-  }
-  choose(checks, slot, "chest_locations", chests);
-  choose(checks, slot, "shop_locations", shops);
-  for (const q of slot.quests) {
+  for (const [index, q] of slot.quests.entries()) {
+    const warning = encounterWarning(q, roster);
+    if (warning) errors.push(`Quest ${index + 1}. ${warning}`);
     if (q.scope !== "character") continue;
     if (!q.characters.length) errors.push("Select at least one enabled character for each per-character quest.");
     else if (q.ranges?.characterCount) {
@@ -154,6 +147,20 @@ export function planSlot(settings, randomize = false) {
   if (slot.starting_character_count > slot.starting_characters.length) {
     errors.push("Select enough enabled starting characters for the starting count.");
   }
+  if (chests[1] && !spawns[1]) {
+    const openQuest = hasStartingQuest(slot);
+    const addsChests = perUpgrade[1] && upgrades[1];
+    if (!addsChests || !(forcedUpgrade || shops[1] || openQuest)) {
+      if (!chests[0]) chests[1] = 0;
+      else if (!addsChests) errors.push("Chest checks need a way to spawn chests. Set Spawns per map above zero or enable at least one upgrade step that adds a chest.");
+      else errors.push("No starting character can get the chest upgrade. Add a shop check, a reachable starting quest or a starting chest.");
+    } else {
+      upgrades[0] = Math.max(1, upgrades[0]);
+      if (!forcedUpgrade && !openQuest) shops[0] = Math.max(1, shops[0]);
+    }
+  }
+  choose(checks, slot, "chest_locations", chests);
+  choose(checks, slot, "shop_locations", shops);
   choose(sources, slot, "starting_item_count", range("starting_item_count", 1, Object.keys(gameData.items).length));
   for (const id of RARITIES) {
     const max = Object.values(gameData.items).filter(rarity => rarity === id).length;
@@ -194,11 +201,13 @@ export function planSlot(settings, randomize = false) {
   if (!randomize || summary.warnings.length) return { settings: slot, summary, questParts, hasRanges };
 
   let { free, open } = summary;
+  const needsQuest = () => slot.chest_locations && !spawns[1] && !forcedUpgrade && !slot.shop_locations;
   for (const { target, key, low, high } of shuffled(checks)) {
     const excluded = target.progression === "exclude";
     const unit = key === "chest_locations" ? roster.length : 1;
     const available = excluded ? free : Math.min(free, open);
     target[key] = roll([Math.max(low, high - Math.floor(available / unit)), high]);
+    if (needsQuest() && !hasStartingQuest(slot)) target[key] = high;
     const used = (high - target[key]) * unit;
     free -= used;
     if (!excluded) open -= used;
@@ -208,10 +217,11 @@ export function planSlot(settings, randomize = false) {
   for (const { target, key, low, high } of shuffled(sources)) {
     target[key] = low;
     let first = low;
-    let last = summarize(slot, questParts).warnings.length ? high : low;
+    const fits = () => !summarize(slot, questParts).warnings.length && (!needsQuest() || hasStartingQuest(slot));
+    let last = fits() ? low : high;
     while (first < last) {
       target[key] = Math.floor((first + last) / 2);
-      if (summarize(slot, questParts).warnings.length) first = target[key] + 1;
+      if (!fits()) first = target[key] + 1;
       else last = target[key];
     }
     target[key] = roll([first, high]);
@@ -226,7 +236,7 @@ export function planSlot(settings, randomize = false) {
     const room = summarize(slot, questParts);
     target[key] = roll([low, high - Math.max(0, -room.free, -room.open)]);
   }
-  const canStartWithUpgrade = forcedUpgrade || (slot.chest_upgrade_steps && (slot.shop_locations || openQuest));
+  const canStartWithUpgrade = slot.chest_upgrade_steps && (forcedUpgrade || slot.shop_locations || hasStartingQuest(slot));
   if (slot.chest_locations && !(canStartWithUpgrade && perUpgrade[1])) spawns[0] = Math.max(1, spawns[0]);
   slot.archipelago_chests = roll(spawns);
   if (slot.chest_locations && !slot.archipelago_chests) perUpgrade[0] = Math.max(1, perUpgrade[0]);

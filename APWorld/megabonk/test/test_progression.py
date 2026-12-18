@@ -177,6 +177,37 @@ class TestProgression(unittest.TestCase):
         state.collect(world.worlds[1].create_item("Shop - Archipelago Chest"), True)
         self.assertTrue(loc.can_reach(state))
 
+    def test_forced_chest_upgrade_needs_an_enabled_spawn_step(self):
+        options = {
+            "quests": [], "shop_locations": 0, "chest_locations": 12, "archipelago_chests": 0,
+            "forced_items": {"Shop - Archipelago Chest": 1},
+        }
+        for steps, extra in ((0, 1), (1, 0)):
+            with self.subTest(steps=steps, extra=extra), self.assertRaisesRegex(OptionError, "upgrade step"):
+                setup_multiworld(MegabonkWorld, seed=305, options={
+                    **options, "chest_upgrade_steps": steps, "chest_upgrade_chests": extra,
+                })
+
+        world = setup_multiworld(MegabonkWorld, seed=305, options={
+            **options, "chest_upgrade_steps": 1, "chest_upgrade_chests": 1,
+        })
+        state = CollectionState(world)
+        starter = next(name for name in CHARACTERS if state.has(characterItem(name), 1))
+        self.assertTrue(world.get_location(f"AP Chest 1 - {starter}", 1).can_reach(state))
+
+    def test_only_starting_quest_can_hold_the_first_spawn_upgrade(self):
+        from Fill import distribute_items_restrictive
+        world = setup_multiworld(MegabonkWorld, seed=305, options={
+            "starting_characters": ["Calcium"], "shop_locations": 0, "chest_locations": 12,
+            "archipelago_chests": 0, "chest_upgrade_steps": 1, "fogged_map": "unlock",
+            "quests": normalizeQuests([dict(scope="character", kind="kill", enemy="any", count=1,
+                                            tiers=["Forest 1"], characters=["Calcium"], progression="allow")]),
+        })
+        distribute_items_restrictive(world)
+        opening = next(loc for loc in world.get_locations(1) if loc.name.startswith("Quest - "))
+        self.assertEqual(opening.item.name, "Shop - Archipelago Chest")
+        self.assertTrue(world.can_beat_game())
+
     def test_fixed_seed_multiworld_fills(self):
         from Fill import distribute_items_restrictive
         from worlds.AutoWorld import AutoWorldRegister
