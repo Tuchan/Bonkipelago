@@ -37,9 +37,10 @@ namespace Bonkipelago
                 if (box == null)
                     continue;
                 var weapon = box.TryCast<WeaponData>();
-                if (weapon != null && !LevelupOffers.Owns(weapon) && !MyAchievements.IsAvailable(weapon))
+                if (weapon != null)
                 {
-                    __result.RemoveAt(i);
+                    if (!LevelupOffers.CanOfferWeapon(weapon))
+                        __result.RemoveAt(i);
                     continue;
                 }
                 var tome = box.TryCast<TomeData>();
@@ -120,11 +121,18 @@ namespace Bonkipelago
             leveled.Add(entry);
         }
 
+        internal static bool CanOfferWeapon(WeaponData weapon)
+        {
+            if (RunUnlockables.banishedUpgradables?.Contains(weapon) == true)
+                return false;
+            return MyAchievements.IsAvailable(weapon) || (Owns(weapon) && Items.IsTurnedOn(weapon));
+        }
+
         static bool Allowed(Il2CppObjectBase entry)
         {
             var weapon = entry.TryCast<WeaponData>();
             if (weapon != null)
-                return (Owns(weapon) || MyAchievements.IsAvailable(weapon)) && TurnedOn(entry);
+                return CanOfferWeapon(weapon);
             var tome = entry.TryCast<TomeData>();
             if (tome != null)
                 return (Owns(tome) || MyAchievements.IsAvailable(tome)) && TurnedOn(entry);
