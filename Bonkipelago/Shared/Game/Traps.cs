@@ -40,7 +40,7 @@ using UnityEngine;
 
 namespace Bonkipelago
 {
-    internal static class Traps
+    internal static partial class Traps
     {
         const string DeliveryStateKey = "bonkipelago_delivery_state";
 
@@ -52,6 +52,7 @@ namespace Bonkipelago
             public int Distance;
             public int Multiplier;
             public int Steps;
+            public int Tornadoes;
             public int Minibosses;
             public int Items;
             public int Vision;
@@ -93,7 +94,7 @@ namespace Bonkipelago
         static int _nextIndex;
         static BaseSummoner _trapSwarm;
         static float _trapSwarmUntil;
-        static readonly Queue<int> _warpDistances = new();
+        static readonly Queue<(int Distance, bool Crowd)> _warps = new();
         static IEnumerator<object> _warp;
         static int _warpFailures;
         static float _warpRetryAt;
@@ -110,7 +111,7 @@ namespace Bonkipelago
             _settings.Clear();
             _batches.Clear();
             _queued.Clear();
-            _warpDistances.Clear();
+            _warps.Clear();
             _warpFailures = 0;
             _warpRetryAt = 0f;
             StopWarpAnimation();
@@ -214,7 +215,7 @@ namespace Bonkipelago
                 if (_trapSwarm != null && now >= _trapSwarmUntil)
                     EndTrapSwarm();
             }
-            if (_warp == null && _warpDistances.Count == 0)
+            if (_warp == null && _warps.Count == 0)
                 return;
 
             var player = MyPlayer.Instance;
@@ -228,7 +229,8 @@ namespace Bonkipelago
             {
                 if (now < _warpRetryAt || IsWarpBlocked(game))
                     return;
-                _warp = Warp(player, _warpDistances.Peek());
+                var warp = _warps.Peek();
+                _warp = Warp(player, warp.Distance, warp.Crowd);
             }
             if (!_warp.MoveNext())
                 _warp = null;
@@ -306,12 +308,6 @@ namespace Bonkipelago
                 ? multiplier : 1f;
         }
 
-        internal static void ApplyCrowdTrap(string id, int value)
-        {
-            var setting = new Setting { Percent = value, Duration = value, Steps = value };
-            Apply(id, setting, crowd: true);
-        }
-
         static void DeliverTrap(string name)
         {
             if (!Ids.TryGetValue(name, out var id) || !_settings.TryGetValue(id, out var setting))
@@ -328,18 +324,19 @@ namespace Bonkipelago
             Apply(id, setting);
         }
 
-        static void Apply(string id, Setting setting, bool crowd = false)
+        static bool Apply(string id, Setting setting, bool crowd = false)
         {
             var inventory = GameManager.Instance != null ? GameManager.Instance.GetPlayerInventory() : null;
             if (inventory == null || (id == "chest_price_increase" && Rewards.IsBlockingUiOpen()))
             {
                 if (!crowd) _queued.Add(id);
-                return;
+                return false;
             }
 
             switch (id)
             {
                 case "lose_money":
+                    if (crowd && inventory.goldInt <= 0) return false;
                     ShowTrapScore("-" + TakeGold(inventory, setting.Percent), "Gold", crowd);
                     break;
                 case "slow_player":
@@ -347,18 +344,20 @@ namespace Bonkipelago
                     ShowTrapScore(setting.Speed + "%", "Move Speed");
                     break;
                 case "swarm_spawn":
-                    StartSwarm(setting.Duration);
-                    ShowTrapScore(setting.Duration + "s", "Swarm");
+                    if (crowd && !CanStartCrowdSwarm(EnemyManager.Instance)) return false;
+                    if (!StartSwarm(setting.Duration) && crowd) return false;
+                    ShowTrapScore(setting.Duration + "s", "Swarm", crowd);
                     break;
                 case "enemy_speedup":
                     ChangeStat(inventory, EStat.EnemySpeedMultiplier, setting.Speed, setting.Duration);
-                    ShowTrapScore(setting.Speed + "%", "Enemy Speed");
+                    ShowTrapScore(crowd ? $"+{setting.Speed - 100}%" : setting.Speed + "%", "Enemy Speed", crowd);
                     break;
                 case "random_warp":
                     if (setting.Distance > 0)
-                        _warpDistances.Enqueue(setting.Distance);
+                        _warps.Enqueue((setting.Distance, crowd));
                     break;
                 case "disable_jump":
+                    if (crowd && IsJumpDisabled()) return false;
                     if (setting.Duration >= 1)
                     {
                         _statuses.RemoveAll(status => status.Id == "disable_jump");
@@ -368,14 +367,15 @@ namespace Bonkipelago
                     break;
                 case "tornado_spawn":
                 {
-                    var tornadoes = 25 * setting.Multiplier;
+                    var tornadoes = crowd ? setting.Tornadoes : 25 * setting.Multiplier;
                     if (tornadoes >= 1)
                     {
                         var effects = EffectManager.Instance;
+                        if (effects == null && crowd) return false;
                         if (effects != null)
                             effects.SpawnTornadoes(tornadoes);
                     }
-                    ShowTrapScore(setting.Multiplier + "x", "Tornado");
+                    ShowTrapScore(crowd ? tornadoes.ToString() : setting.Multiplier + "x", crowd ? "Tornadoes" : "Tornado", crowd);
                     break;
                 }
                 case "greed_shrine":
@@ -384,33 +384,44 @@ namespace Bonkipelago
                     ShowTrapScore(crowd ? "+" + increase : increase, "Difficulty", crowd);
                     break;
                 case "miniboss_spawn":
-                    ShowTrapScore(SpawnMinibosses(setting.Minibosses, setting.Multiplier).ToString() + " spawned", "Miniboss");
+                {
+                    var spawned = SpawnMinibosses(setting.Minibosses, setting.Multiplier);
+                    if (crowd && spawned == 0) return false;
+                    ShowTrapScore(spawned + " spawned", "Miniboss", crowd);
                     break;
+                }
+                case "weapon_level":
+                    return LoseWeaponLevel(inventory.weaponInventory);
                 case "remove_item":
                 {
-                    var removed = RemoveItems(inventory, setting.Items);
+                    var removed = RemoveItems(inventory, setting.Items, crowd);
+                    if (crowd && removed.Count == 0) return false;
                     if (removed.Count == 1)
-                        ShowTrapScore("-1", removed[0]);
+                        ShowTrapScore("-1", removed[0], crowd);
                     else
-                        ShowTrapScore("-" + removed.Count, "Item");
+                        ShowTrapScore("-" + removed.Count, "Item", crowd);
                     break;
                 }
                 case "map_fog":
+                    if (crowd && MapFog.CrowdTrapVision() == 0) return false;
                     MapFog.BeginTrap(setting.Vision, setting.Duration);
-                    ShowTrapScore(setting.Vision.ToString(), "Vision");
+                    ShowTrapScore(crowd ? setting.Duration + "s" : setting.Vision.ToString(), crowd ? "Map Fog" : "Vision", crowd);
                     break;
                 case "boss_curse":
                     AddBossCurses(setting.Curses);
-                    ShowTrapScore("+" + setting.Curses, "Boss Curse");
+                    ShowTrapScore("+" + setting.Curses, "Boss Curse", crowd);
                     break;
                 case "chest_price_increase":
                 {
                     var price = MoneyUtility.GetChestPrice();
                     MoneyUtility.IncreaseChestPrice();
-                    ShowTrapScore("+" + (MoneyUtility.GetChestPrice() - price), "Chest Price");
+                    ShowTrapScore("+" + (MoneyUtility.GetChestPrice() - price), "Chest Price", crowd);
                     break;
                 }
+                default:
+                    return false;
             }
+            return true;
         }
 
         static int TakeGold(PlayerInventory inventory, int percent)
@@ -482,7 +493,7 @@ namespace Bonkipelago
             return 0.05f;
         }
 
-        static IEnumerator<object> Warp(MyPlayer player, int distance)
+        static IEnumerator<object> Warp(MyPlayer player, int distance, bool crowd)
         {
             var game = GameManager.Instance;
             var movement = player.playerMovement;
@@ -616,13 +627,13 @@ namespace Bonkipelago
                         yield break;
                     }
 
-                    _warpDistances.Dequeue();
+                    _warps.Dequeue();
                     _warpFailures = 0;
                     _warpRetryAt = 0f;
                     _warpRecoveryPlayer = movement;
                     _warpReturnPoint = returnPoint;
                     movement.lastGroundedPosition = returnPoint;
-                    ShowTrapScore(distance.ToString() + " units", "Warp");
+                    ShowTrapScore(distance.ToString() + " units", "Warp", crowd);
                     if (source == null)
                         yield break;
 
@@ -705,7 +716,7 @@ namespace Bonkipelago
             }
 
             Log.Warning("Random Warp expired without a safe teleport after " + _warpFailures + " attempts.");
-            _warpDistances.Dequeue();
+            _warps.Dequeue();
             _warpFailures = 0;
             _warpRetryAt = 0f;
         }
@@ -840,19 +851,19 @@ namespace Bonkipelago
             _warp = null;
         }
 
-        static void StartSwarm(int duration)
+        static bool StartSwarm(int duration)
         {
             var manager = EnemyManager.Instance;
             var controller = manager != null ? manager.summonerController : null;
             var stage = controller != null ? controller.stageSummoner : null;
             if (stage == null || duration < 1)
-                return;
+                return false;
 
             var enemies = CopyEnemies(stage.currentEnemies);
             if (enemies.Count == 0 && controller.timeline != null)
                 enemies = CopyEnemies(controller.timeline.startEnemies);
             if (enemies.Count == 0)
-                return;
+                return false;
 
             if (controller.swarmSummoner != null)
                 controller.DestroySummoner(controller.swarmSummoner);
@@ -865,6 +876,7 @@ namespace Bonkipelago
             controller.swarmOverAtTime = MyTime.stageTimer + duration;
             _trapSwarm = controller.swarmSummoner;
             _trapSwarmUntil = MyTime.time + duration;
+            return _trapSwarm != null;
         }
 
         static void EndTrapSwarm()
@@ -945,7 +957,7 @@ namespace Bonkipelago
             }
         }
 
-        static List<string> RemoveItems(PlayerInventory inventory, int count)
+        static List<string> RemoveItems(PlayerInventory inventory, int count, bool crowd)
         {
             var removed = new List<string>();
             var items = inventory.itemInventory;
@@ -956,9 +968,11 @@ namespace Bonkipelago
             for (var i = 0; i < count; i++)
             {
                 var sorted = items.itemsSorted;
-                if (sorted == null || sorted.Count == 0)
-                    break;
-                var pick = sorted[UnityEngine.Random.Range(0, sorted.Count)];
+                var candidates = crowd ? RemovableItems(items) : null;
+                var available = candidates?.Count ?? sorted?.Count ?? 0;
+                if (available == 0) break;
+                var index = UnityEngine.Random.Range(0, available);
+                var pick = crowd ? candidates[index] : sorted[index];
                 removed.Add(DisplayName(pick));
                 items.RemoveItem(pick, true);
             }

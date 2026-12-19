@@ -62,7 +62,7 @@ namespace Bonkipelago.UI
             controls.Find("B_Right").GetComponent<Button>().interactable = allowed;
             var tooltip = !connected
                 ? "Connect to an Archipelago server before using Crowd Control."
-                : allowed ? "Let Twitch viewers vote on rewards and traps."
+                : allowed ? "Let Twitch viewers vote on three choices. Each vote includes one to three traps, even those disabled in the seed."
                 : "This option has not been enabled by your host. The host needs to enter 'bonkcc approve " + Network.playerName + "' in the server console.";
             var label = Cache.GetChild(_toggle, "Content/Left");
             if (label != null) SettingsTab.AddHitboxToolTip(label, tooltip);

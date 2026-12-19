@@ -213,7 +213,7 @@ namespace Bonkipelago
                 var result = await Request(HttpMethod.Post, "polls", new
                 {
                     broadcaster_id = broadcaster,
-                    title = "Choose a Bonkipelago reward or trap",
+                    title = choices.All(choice => choice.IsTrap) ? "Choose a Bonkipelago trap" : "Choose a Bonkipelago reward or trap",
                     choices = choices.Select(c => new { title = c.Title }).ToArray(),
                     duration
                 });
