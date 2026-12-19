@@ -66,10 +66,11 @@ namespace Bonkipelago
                 Randomized.Add(pickup);
         }
 
-        public static bool HasAllowed()
+        public static bool HasAllowed(bool requireBoost = false)
         {
             foreach (var pair in All)
             {
+                if (requireBoost && pair.Key == EPickup.Magnet) continue;
                 if (!Randomized.Contains(pair.Key) || Save.IsPowerupUnlocked(pair.Value[0]))
                     return true;
             }

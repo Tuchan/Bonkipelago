@@ -134,6 +134,11 @@ namespace Bonkipelago
             return !IsFilteringOffers() || HasStat();
         }
 
+        public static bool CanBoost(EStat stat)
+        {
+            return CanCharge() && (!IsFilteringOffers() || !Stats.ContainsValue(stat) || Save.IsShrineStatUnlocked(stat.ToString()));
+        }
+
         public static bool IsChargeLocked()
         {
             return Mode == ShrineMode.Charge || Mode == ShrineMode.Stats;

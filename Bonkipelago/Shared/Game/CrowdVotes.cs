@@ -6,10 +6,10 @@ using Il2CppAssets.Scripts.Inventory__Items__Pickups;
 using Il2CppAssets.Scripts.Inventory__Items__Pickups.Interactables;
 using Il2CppAssets.Scripts.Inventory__Items__Pickups.Items;
 using Il2CppAssets.Scripts.Inventory__Items__Pickups.Pickups;
-using Il2CppAssets.Scripts.Inventory__Items__Pickups.Stats;
 using Il2CppAssets.Scripts.Managers;
-using Il2CppAssets.Scripts.Menu.Shop;
+using Il2CppAssets.Scripts.Saves___Serialization.Progression.Challenges;
 using Il2CppAssets.Scripts.Utility;
+using Il2CppInventory__Items__Pickups;
 #else
 using Assets.Scripts._Data;
 using Assets.Scripts.Actors.Player;
@@ -17,10 +17,10 @@ using Assets.Scripts.Inventory__Items__Pickups;
 using Assets.Scripts.Inventory__Items__Pickups.Interactables;
 using Assets.Scripts.Inventory__Items__Pickups.Items;
 using Assets.Scripts.Inventory__Items__Pickups.Pickups;
-using Assets.Scripts.Inventory__Items__Pickups.Stats;
 using Assets.Scripts.Managers;
-using Assets.Scripts.Menu.Shop;
+using Assets.Scripts.Saves___Serialization.Progression.Challenges;
 using Assets.Scripts.Utility;
+using Inventory__Items__Pickups;
 #endif
 using Bonkipelago.UI;
 using Il2CppInterop.Runtime.InteropTypes;
@@ -44,24 +44,73 @@ namespace Bonkipelago
         }
     }
 
-    internal static class CrowdVotes
+    internal static partial class CrowdVotes
     {
         static readonly Random Random = new();
 
         internal static List<CrowdChoice> CreateChoices()
         {
             Data.Initialize();
+            var traps = Traps.CrowdChoices(Random);
+            var trapCount = Random.Next(6) switch { < 3 => 1, < 5 => 2, _ => 3 };
+            var benefits = new List<CrowdChoice>();
+            AddStatChoices(benefits, traps, trapCount < 3);
+            var ballot = new List<CrowdChoice>(3);
+            while (ballot.Count < trapCount)
+                ballot.Add(Draw(traps));
+            if (ballot.Count == 3)
+                return ballot;
+
+            var inventory = GameManager.Instance.GetPlayerInventory();
             var goldPercent = RollGoldPercent();
             var gold = $"+{goldPercent}%";
-            var benefits = new List<CrowdChoice>
+            benefits.Add(new(gold + " gold", () => GiveGold(goldPercent), CrowdFeedback.Benefit(gold) + " gold"));
+            benefits.Add(new("+10 silver", () =>
             {
-                new(gold + " gold", () => GiveGold(goldPercent), CrowdFeedback.Benefit(gold) + " gold"),
-                new("+10 silver", () =>
+                GameManager.Instance.GetPlayerInventory().AddSilver(10);
+                CrowdFeedback.ShowScore("+10", "Silver");
+            }, CrowdFeedback.Benefit("+10") + " silver"));
+
+            if (CanGainXp(inventory))
+            {
+                var cost = XpUtility.XpToNextLevelTotal(inventory.playerXp.GetXpInt());
+                var amount = Math.Max(1, UnityEngine.Mathf.RoundToInt(cost * (Random.Next(20, 41) / 100f)));
+                benefits.Add(Reward("+" + amount + " base XP", () =>
                 {
-                    GameManager.Instance.GetPlayerInventory().AddSilver(10);
-                    CrowdFeedback.ShowScore("+10", "Silver");
-                }, CrowdFeedback.Benefit("+10") + " silver")
-            };
+                    var current = GameManager.Instance.GetPlayerInventory();
+                    if (!CanGainXp(current)) return false;
+                    var before = current.pendingXp;
+                    current.AddXp(amount);
+                    if (current.pendingXp <= before) return false;
+                    CrowdFeedback.ShowScore("+" + amount, "Base XP");
+                    return true;
+                }, CrowdFeedback.Benefit("+" + amount) + " base XP"));
+            }
+
+            var charges = new List<CrowdChoice>();
+            AddCharge("Refresh", inv => inv.refreshes, inv => inv.refreshesUsed, inv => inv.refreshes++);
+            AddCharge("Skip", inv => inv.skips, inv => inv.skipsUsed, inv => inv.skips++);
+            AddCharge("Banish", inv => inv.banishes, inv => inv.banishesUsed, inv => inv.banishes++);
+            AddOne(benefits, charges);
+
+            void AddCharge(string tool, Func<PlayerInventory, int> remaining, Func<PlayerInventory, int> used, Action<PlayerInventory> restore)
+            {
+                bool CanRestore(PlayerInventory inv)
+                {
+                    var count = remaining(inv);
+                    return used(inv) > 0 && count >= 0 && count < Save.GetShopItemLevel(tool);
+                }
+
+                if (!CanRestore(inventory)) return;
+                charges.Add(Reward("+1 " + tool + " charge", () =>
+                {
+                    var current = GameManager.Instance.GetPlayerInventory();
+                    if (!CanRestore(current)) return false;
+                    restore(current);
+                    CrowdFeedback.ShowScore("+1", tool + " charge");
+                    return true;
+                }, CrowdFeedback.Benefit("+1") + " " + tool + " charge"));
+            }
 
             var weapons = new List<CrowdChoice>();
             foreach (var weapon in Data.WeaponData.Values)
@@ -117,51 +166,7 @@ namespace Bonkipelago
                     benefits.Add(Reward("Free Moai", () => RunInteractables.AllowsMoai() && Rewards.OpenCrowdReward("Moai")));
             }
 
-            (EStat Stat, string Name, int Percent, int Seconds)[] boosts =
-            {
-                (EStat.DamageMultiplier, "Damage", 8, 0),
-                (EStat.MoveSpeedMultiplier, "Speed", 5, 0),
-                (EStat.XpIncreaseMultiplier, "XP gain", 10, 0),
-                (EStat.GoldIncreaseMultiplier, "Gold gain", 10, 0),
-                (EStat.SizeMultiplier, "Size", 150, 30),
-                (EStat.PickupRange, "Pickup range", 200, 30),
-                (EStat.AttackSpeed, "Attack speed", 60, 20),
-                (EStat.ProjectileSpeedMultiplier, "Shot speed", 75, 30)
-            };
-            var eligible = boosts.Where(boost => CanBoost(boost.Stat)).ToList();
-            if (eligible.Count > 0)
-            {
-                var boost = Draw(eligible);
-                var permanent = boost.Seconds == 0;
-                var amount = $"+{boost.Percent}%";
-                var duration = permanent ? " (run)" : $" {boost.Seconds}s";
-                var title = boost.Name + " " + amount + duration;
-                benefits.Add(Reward(title, () =>
-                {
-                    if (!CanBoost(boost.Stat)) return false;
-                    var modifier = new StatModifier
-                    {
-                        stat = boost.Stat,
-                        modifyType = EStatModifyType.Multiplication,
-                        modification = 1f + boost.Percent / 100f
-                    };
-                    GameManager.Instance.GetPlayerInventory().statInventory.ChangeStat(modifier, permanent, boost.Seconds, permanent);
-                    var ui = UiManager.Instance;
-                    if (ui != null && ui.scoreUi != null)
-                    {
-                        var scoreModifier = new StatModifier
-                        {
-                            stat = boost.Stat,
-                            modifyType = EStatModifyType.Multiplication,
-                            modification = boost.Percent / 100f
-                        };
-                        ui.scoreUi.AddScore(scoreModifier, true);
-                    }
-                    return true;
-                }, boost.Name + " " + CrowdFeedback.Benefit(permanent ? amount : amount + duration) + (permanent ? duration : "")));
-            }
-
-            var health = GameManager.Instance.GetPlayerInventory().playerHealth;
+            var health = inventory.playerHealth;
             CrowdChoice heal = null;
             if (CanHeal(health))
             {
@@ -214,17 +219,9 @@ namespace Bonkipelago
             }
 
             var priority = urgent ? heal : nuke;
-            var ballot = new List<CrowdChoice> { priority ?? Draw(benefits), Draw(benefits) };
-            var position = Random.Next(3);
-            var loss = RollGoldPercent();
-            var durationSeconds = Random.Next(5, 21);
-            var steps = Random.Next(1, 4);
-            ballot.Insert(position, Random.Next(3) switch
-            {
-                0 => TrapChoice("Lose gold", $"{loss}%", "lose_money", loss),
-                1 => TrapChoice("Disable jump", $"{durationSeconds}s", "disable_jump", durationSeconds),
-                _ => TrapChoice("Difficulty", $"+{steps * 5}%", "greed_shrine", steps)
-            });
+            ballot.Insert(Random.Next(ballot.Count + 1), priority ?? Draw(benefits));
+            if (ballot.Count < 3)
+                ballot.Insert(Random.Next(3), Draw(benefits));
             return ballot;
         }
 
@@ -249,7 +246,7 @@ namespace Bonkipelago
             }, displayTitle);
         }
 
-        static int RollGoldPercent() => Random.Next(10, 41);
+        internal static int RollGoldPercent() => Random.Next(10, 41);
 
         static void GiveGold(int percent)
         {
@@ -276,6 +273,12 @@ namespace Bonkipelago
                     CrowdFeedback.ShowScore("+" + added, "Gold");
             }
             PayGold();
+        }
+
+        static bool CanGainXp(PlayerInventory inventory)
+        {
+            return inventory.playerXp != null && inventory.playerXp.level < XpUtility.maxLevel
+                && !ChallengesTracker.HasChallengeModifier(ChallengesTracker.MODIFIER_NO_XP);
         }
 
         static bool CanHeal(PlayerHealth health)
@@ -339,13 +342,5 @@ namespace Bonkipelago
                 && (!Powerups.IsRandomized(pickup) || Powerups.IsUnlocked(pickup))
                 && (pickup != EPickup.Health || CanHeal(GameManager.Instance.GetPlayerInventory().playerHealth));
         }
-
-        static bool CanBoost(EStat stat)
-        {
-            return Shrines.CanCharge() && (!Shrines.IsFilteringOffers() || Save.IsShrineStatUnlocked(stat.ToString()));
-        }
-
-        static CrowdChoice TrapChoice(string name, string amount, string id, int value) =>
-            new(name + " " + amount, () => Traps.ApplyCrowdTrap(id, value), name + " " + CrowdFeedback.Tint(amount, "#FF7777")) { IsTrap = true };
     }
 }
