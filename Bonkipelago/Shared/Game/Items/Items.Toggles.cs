@@ -242,7 +242,7 @@ namespace Bonkipelago
             for (int i = __result.Count - 1; i >= 0; i--)
             {
                 var weapon = __result[i];
-                if (weapon != null && MyAchievements.IsAvailable(weapon))
+                if (weapon != null && LevelupOffers.CanOfferWeapon(weapon))
                     continue;
                 __result.RemoveAt(i);
             }
