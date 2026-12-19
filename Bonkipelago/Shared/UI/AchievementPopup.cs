@@ -20,20 +20,6 @@ namespace Bonkipelago
 {
     internal static class AchievementPopup
     {
-        internal readonly struct PopupLine
-        {
-            public readonly string Title;
-            public readonly string Description;
-
-            public PopupLine(string title, string description)
-            {
-                Title = title;
-                Description = description;
-            }
-        }
-
-        internal static readonly Dictionary<string, PopupLine> PopupText = new();
-        static int _popupId;
         static int _trapSounds;
         static AudioClip _greedLaugh;
 
@@ -42,18 +28,12 @@ namespace Bonkipelago
             if (!Network.ItemPopupsReady)
                 return;
 
-            var achievement = ScriptableObject.CreateInstance<MyAchievement>();
-            var key = "popup_" + (++_popupId);
-            achievement.internalName = key;
-            achievement.icon = icon != null ? icon : Items.LogoSmallOutlineColorTexture;
-            PopupText[key] = new PopupLine(title ?? "", description ?? "");
-
             if (playCheer)
                 ApplyAchievementPopupSound();
             else
                 PlayTrapSound();
-            var achievementPopup = Cache.GetComponent<GameAchievementPopup>(Cache.GetGameObject("AlwaysManagers/AlwaysUI/Canvas/AchievementPopup/"));
-            achievementPopup.OnAchievementUnlocked(achievement);
+            var popup = Cache.GetComponent<GameAchievementPopup>(Cache.GetGameObject("AlwaysManagers/AlwaysUI/Canvas/AchievementPopup/"));
+            AchievementPopupCorner.Enqueue(popup, title, description, icon);
         }
 
         static void PlayTrapSound()
@@ -194,7 +174,9 @@ namespace Bonkipelago
     [HarmonyPatch(typeof(GameAchievementPopup), nameof(GameAchievementPopup.OnAchievementUnlocked))]
     internal static class AchievementPopupCorner
     {
-        static readonly Queue<MyAchievement> Pending = new();
+        readonly record struct Notification(string Title, string Description, Texture Icon);
+
+        static readonly Queue<Notification> Pending = new();
         static bool _playing;
 
         public static bool Prefix(GameAchievementPopup __instance, MyAchievement achievement)
@@ -205,13 +187,19 @@ namespace Bonkipelago
                 return false;
             }
 
-            __instance.isAnimating = true;
-            Pending.Enqueue(achievement);
-            if (_playing)
-                return false;
-            _playing = true;
-            Loader.StartCoroutine(Show(__instance));
+            if (achievement != null)
+                Enqueue(__instance, achievement.GetDisplayName(), achievement.GetUnlockRequirement(), achievement.GetIcon());
             return false;
+        }
+
+        internal static void Enqueue(GameAchievementPopup popup, string title, string description, Texture icon)
+        {
+            popup.isAnimating = true;
+            Pending.Enqueue(new Notification(title ?? "", description ?? "", icon));
+            if (_playing)
+                return;
+            _playing = true;
+            Loader.StartCoroutine(Show(popup));
         }
 
         public static void Postfix(GameAchievementPopup __instance)
@@ -245,15 +233,15 @@ namespace Bonkipelago
             {
                 while (Pending.Count > 0)
                 {
-                    var achievement = Pending.Dequeue();
+                    var notification = Pending.Dequeue();
                     var corner = BonkipelagoSettings.ItemPopupCorner;
                     var hidden = Hidden(popup.contentHeight, corner);
                     Place(content, corner);
                     content.anchoredPosition = hidden;
                     content.gameObject.SetActive(true);
-                    popup.icon.texture = achievement.GetIcon();
-                    popup.t_title.text = achievement.GetDisplayName();
-                    popup.t_description.text = achievement.GetUnlockRequirement();
+                    popup.icon.texture = notification.Icon != null ? notification.Icon : Items.LogoSmallOutlineColorTexture;
+                    popup.t_title.text = notification.Title;
+                    popup.t_description.text = notification.Description;
                     popup.sfx.Play(0f, 1f);
                     var fade = BonkipelagoSettings.ItemPopupFade;
                     var stay = BonkipelagoSettings.ItemPopupStay;

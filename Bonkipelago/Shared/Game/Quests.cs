@@ -254,12 +254,6 @@ namespace Bonkipelago
             }
             if (string.IsNullOrEmpty(__instance.internalName))
                 return true;
-            if (!string.IsNullOrEmpty(__instance.internalName)
-                && AchievementPopup.PopupText.TryGetValue(__instance.internalName, out var line))
-            {
-                __result = line.Title;
-                return false;
-            }
 
             if (!Quests.Definitions.TryGetValue(__instance.internalName, out var def))
                 return true;
@@ -281,12 +275,6 @@ namespace Bonkipelago
             }
             if (string.IsNullOrEmpty(__instance.internalName))
                 return true;
-            if (!string.IsNullOrEmpty(__instance.internalName)
-                && AchievementPopup.PopupText.TryGetValue(__instance.internalName, out var line))
-            {
-                __result = line.Description;
-                return false;
-            }
 
             if (!Quests.Definitions.TryGetValue(__instance.internalName, out var def))
                 return true;
