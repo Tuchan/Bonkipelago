@@ -238,6 +238,9 @@ namespace Bonkipelago.UI
                 Fills[i].raycastTarget = false;
                 Labels[i] = Text(rect, "Choice" + i, "", 15, top, 300, 30, 21);
                 Labels[i].richText = true;
+                Labels[i].enableAutoSizing = true;
+                Labels[i].fontSizeMin = 12;
+                Labels[i].fontSizeMax = 21;
                 Counts[i] = Text(rect, "Count" + i, "", 320, top, 125, 30, 21);
                 Counts[i].enableAutoSizing = true;
                 Counts[i].fontSizeMin = 12;

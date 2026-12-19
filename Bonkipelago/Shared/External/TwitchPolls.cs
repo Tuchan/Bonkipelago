@@ -22,7 +22,7 @@ namespace Bonkipelago
     {
         static readonly HttpClient Client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
         static readonly Random Random = new Random();
-        static readonly Queue<(CrowdChoice Choice, double DeliverAt)> PendingVotes = new();
+        static readonly Queue<(Action Apply, double DeliverAt)> PendingVotes = new();
         static bool _busy;
         static bool _wasPlaying;
         static bool _chatMode;
@@ -80,12 +80,7 @@ namespace Bonkipelago
             ChatVoteOverlay.Tick();
 
             if (!playing) return;
-            if (PendingVotes.Count > 0 && Time.unscaledTimeAsDouble >= PendingVotes.Peek().DeliverAt && Rewards.CanDeliverVote())
-            {
-                var pending = PendingVotes.Dequeue();
-                try { pending.Choice.Apply(); }
-                catch (Exception e) { Log.Error("Crowd vote delivery failed: " + e); }
-            }
+            DeliverPendingVote();
             if (_busy) return;
             if (_poll != null && !chat)
             {
@@ -118,6 +113,20 @@ namespace Bonkipelago
             else _ = StartPoll(choices, _run);
         }
 
+        internal static void ScheduleReward(Action apply, double delay = 0)
+        {
+            PendingVotes.Enqueue((apply, Time.unscaledTimeAsDouble + delay));
+        }
+
+        static void DeliverPendingVote()
+        {
+            if (PendingVotes.Count == 0 || Time.unscaledTimeAsDouble < PendingVotes.Peek().DeliverAt || !Rewards.CanDeliverVote())
+                return;
+            var pending = PendingVotes.Dequeue();
+            try { pending.Apply(); }
+            catch (Exception e) { Log.Error("Crowd vote delivery failed: " + e); }
+        }
+
         static void FinishVote(int[] votes, bool completed)
         {
             var chat = _poll == "chat";
@@ -138,7 +147,7 @@ namespace Bonkipelago
             ChatVoteOverlay.ShowResult(votes, leaders, selected, isTrap, index =>
             {
                 var winner = index < 0 ? null : choices[index];
-                if (winner != null) PendingVotes.Enqueue((winner, Time.unscaledTimeAsDouble + 2));
+                if (winner != null) ScheduleReward(winner.Apply, 2);
                 if (!chat && winner != null) Log.Msg("Twitch chose " + winner.Title);
             });
         }
