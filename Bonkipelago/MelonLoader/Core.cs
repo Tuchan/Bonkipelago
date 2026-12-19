@@ -28,7 +28,7 @@ namespace Bonkipelago
                 MelonCoroutines.Stop);
 
             Mod.Initialize();
-            HarmonyInstance.PatchAll();
+            HarmonyInstance.PatchAll(typeof(Core).Assembly);
         }
 
         public override void OnUpdate()
