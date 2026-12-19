@@ -3,7 +3,6 @@ using Il2Cpp;
 using Il2CppAssets.Scripts._Data;
 using Il2CppAssets.Scripts.Actors.Player;
 using Il2CppAssets.Scripts.Inventory__Items__Pickups;
-using Il2CppAssets.Scripts.Inventory__Items__Pickups.GoldAndMoney;
 using Il2CppAssets.Scripts.Inventory__Items__Pickups.Interactables;
 using Il2CppAssets.Scripts.Inventory__Items__Pickups.Items;
 using Il2CppAssets.Scripts.Inventory__Items__Pickups.Pickups;
@@ -15,7 +14,6 @@ using Il2CppAssets.Scripts.Utility;
 using Assets.Scripts._Data;
 using Assets.Scripts.Actors.Player;
 using Assets.Scripts.Inventory__Items__Pickups;
-using Assets.Scripts.Inventory__Items__Pickups.GoldAndMoney;
 using Assets.Scripts.Inventory__Items__Pickups.Interactables;
 using Assets.Scripts.Inventory__Items__Pickups.Items;
 using Assets.Scripts.Inventory__Items__Pickups.Pickups;
@@ -53,10 +51,11 @@ namespace Bonkipelago
         internal static List<CrowdChoice> CreateChoices()
         {
             Data.Initialize();
-            var gold = GoldAmount();
+            var goldPercent = RollGoldPercent();
+            var gold = $"+{goldPercent}%";
             var benefits = new List<CrowdChoice>
             {
-                new($"+{gold} gold", () => GiveGold(gold), CrowdFeedback.Benefit($"+{gold}") + " gold"),
+                new(gold + " gold", () => GiveGold(goldPercent), CrowdFeedback.Benefit(gold) + " gold"),
                 new("+10 silver", () =>
                 {
                     GameManager.Instance.GetPlayerInventory().AddSilver(10);
@@ -217,7 +216,7 @@ namespace Bonkipelago
             var priority = urgent ? heal : nuke;
             var ballot = new List<CrowdChoice> { priority ?? Draw(benefits), Draw(benefits) };
             var position = Random.Next(3);
-            var loss = Random.Next(10, 41);
+            var loss = RollGoldPercent();
             var durationSeconds = Random.Next(5, 21);
             var steps = Random.Next(1, 4);
             ballot.Insert(position, Random.Next(3) switch
@@ -246,19 +245,37 @@ namespace Bonkipelago
         {
             return new CrowdChoice(title, () =>
             {
-                if (!grant()) GiveGold(GoldAmount());
+                if (!grant()) GiveGold(RollGoldPercent());
             }, displayTitle);
         }
 
-        static int GoldAmount()
-        {
-            return Math.Max(1, MoneyUtility.GetChestPrice() / 4);
-        }
+        static int RollGoldPercent() => Random.Next(10, 41);
 
-        static void GiveGold(int amount)
+        static void GiveGold(int percent)
         {
-            GameManager.Instance.GetPlayerInventory().ChangeGold(amount);
-            CrowdFeedback.ShowScore("+" + amount, "Gold");
+            var inventory = GameManager.Instance.GetPlayerInventory();
+            var gold = Math.Max(0, inventory.goldInt);
+            var remaining = Math.Max(1, UnityEngine.Mathf.RoundToInt(gold * (percent / 100f)));
+            var added = 0;
+            void PayGold()
+            {
+                if (GameManager.Instance.GetPlayerInventory().Pointer != inventory.Pointer)
+                    return;
+                var before = inventory.goldInt;
+                var available = PlayerInventory.maxGoldPerFrame - PlayerInventory.goldThisFrame;
+                var amount = Math.Min(remaining, available);
+                if (amount > 0)
+                {
+                    inventory.ChangeGold(amount);
+                    added += inventory.goldInt - before;
+                    remaining -= amount;
+                }
+                if (remaining > 0)
+                    TwitchPolls.ScheduleReward(PayGold);
+                else
+                    CrowdFeedback.ShowScore("+" + added, "Gold");
+            }
+            PayGold();
         }
 
         static bool CanHeal(PlayerHealth health)
@@ -270,26 +287,40 @@ namespace Bonkipelago
         {
             if (!equipped()) return;
             var target = gear.TryCast<IUpgradable>();
-            if (!CanUpgrade(target)) return;
+            var available = RemainingUpgrades(target);
+            if (available <= 0) return;
+            var count = Random.Next(1, Math.Min(3, available) + 1);
             var name = target.GetName();
-            var title = name + " +1";
-            if (title.Length > 25) title = kind + " +1 level";
+            var label = UpgradeLabel(name, count);
+            var amount = "+" + count;
+            var title = amount + " " + label;
+            if (title.Length > 25) title = $"Upgrade {name}×{count}";
+            if (title.Length > 25) title = amount + " " + UpgradeLabel(kind, count);
             options.Add(Reward(title, () =>
             {
-                if (!equipped() || !CanUpgrade(target)) return false;
-                var offer = target.GetUpgradeOffer(ERarity.Common);
-                if (offer == null || offer.Count == 0) return false;
-                GameManager.Instance.GetPlayerInventory().AddUpgrade(target, offer, ERarity.Common);
-                CrowdFeedback.ShowScore("+1", name);
+                var applied = 0;
+                while (applied < count && equipped() && RemainingUpgrades(target) > 0)
+                {
+                    var level = target.GetLevel();
+                    var offer = target.GetUpgradeOffer(ERarity.Common);
+                    if (offer == null || offer.Count == 0) break;
+                    GameManager.Instance.GetPlayerInventory().AddUpgrade(target, offer, ERarity.Common);
+                    if (target.GetLevel() <= level) break;
+                    applied++;
+                }
+                if (applied == 0) return false;
+                CrowdFeedback.ShowScore("+" + applied, UpgradeLabel(name, applied));
                 return true;
-            }, name + " " + CrowdFeedback.Benefit("+1")));
+            }, CrowdFeedback.Benefit(amount) + " " + label));
         }
 
-        static bool CanUpgrade(IUpgradable target)
+        static string UpgradeLabel(string name, int count) => name + (count == 1 ? " Upgrade" : " Upgrades");
+
+        static int RemainingUpgrades(IUpgradable target)
         {
-            if (target == null) return false;
+            if (target == null) return 0;
             var level = target.GetLevel();
-            return level > 0 && level < target.GetMaxLevel();
+            return level > 0 ? target.GetMaxLevel() - level : 0;
         }
 
         static int ColorChannel(float value) => (int)Math.Round(Math.Clamp(value, 0f, 1f) * 255f);
