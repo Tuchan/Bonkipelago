@@ -41,33 +41,33 @@ namespace Bonkipelago
         static readonly StatOption[] StatOptions =
         {
             new(EStat.SizeMultiplier, "Size", new(15, 50, 150), new(-10, -35, -60)),
-            new(EStat.AttackSpeed, "Attack speed", new(8, 35, 60), new(-6, -25, -45)),
+            new(EStat.AttackSpeed, "Attack Speed", new(8, 35, 60), new(-6, -25, -45)),
             new(EStat.DamageMultiplier, "Damage", new(8, 40, 90), new(-6, -25, -50)),
             new(EStat.DurationMultiplier, "Duration", new(12, 50, 100), new(-8, -30, -55)),
-            new(EStat.ProjectileSpeedMultiplier, "Shot speed", new(15, 75, 150), new(-10, -35, -65)),
+            new(EStat.ProjectileSpeedMultiplier, "Shot Speed", new(15, 75, 150), new(-10, -35, -65)),
             new(EStat.KnockbackMultiplier, "Knockback", new(20, 75, 200), new(-10, -40, -75)),
-            new(EStat.EliteDamageMultiplier, "Elite damage", new(15, 60, 120), new(-10, -30, -55)),
-            new(EStat.CritDamage, "Crit damage", new(10, 50, 100), new(-8, -25, -50)),
-            new(EStat.MoveSpeedMultiplier, "Move speed", new(5, 20, 45), new(-5, -15, -35)),
-            new(EStat.JumpHeight, "Jump height", new(8, 30, 75), new(-5, -20, -40)),
-            new(EStat.PickupRange, "Pickup range", new(20, 100, 200), new(-10, -40, -75)),
-            new(EStat.XpIncreaseMultiplier, "XP gain", new(10, 40, 80), new(-7, -25, -50)),
-            new(EStat.GoldIncreaseMultiplier, "Gold gain", new(10, 50, 100), new(-8, -30, -60)),
-            new(EStat.PowerupChance, "Powerup drops", new(15, 400), new(-15)),
-            new(EStat.PowerupBoostMultiplier, "Powerup boost", new(15, 100), new(-10)),
+            new(EStat.EliteDamageMultiplier, "Elite Damage", new(15, 60, 120), new(-10, -30, -55)),
+            new(EStat.CritDamage, "Crit Damage", new(10, 50, 100), new(-8, -25, -50)),
+            new(EStat.MoveSpeedMultiplier, "Move Speed", new(5, 20, 45), new(-5, -15, -35)),
+            new(EStat.JumpHeight, "Jump Height", new(8, 30, 75), new(-5, -20, -40)),
+            new(EStat.PickupRange, "Pickup Range", new(20, 100, 200), new(-10, -40, -75)),
+            new(EStat.XpIncreaseMultiplier, "XP Gain", new(10, 40, 80), new(-7, -25, -50)),
+            new(EStat.GoldIncreaseMultiplier, "Gold Gain", new(10, 50, 100), new(-8, -30, -60)),
+            new(EStat.PowerupChance, "Powerup Drops", new(15, 400), new(-15)),
+            new(EStat.PowerupBoostMultiplier, "Powerup Boost", new(15, 100), new(-10)),
             new(EStat.MaxHealth, "Max HP", new(10)),
-            new(EStat.Shield, "Max shield", new(15), Unit: StatUnit.Count),
+            new(EStat.Shield, "Max Shield", new(15), Unit: StatUnit.Count),
             new(EStat.Armor, "Armor", new(8), new(-5), StatUnit.PercentagePoints),
             new(EStat.Evasion, "Evasion", new(6), Unit: StatUnit.PercentagePoints),
-            new(EStat.HealthRegen, "HP regen", new(10), new(-8)),
+            new(EStat.HealthRegen, "HP Regen", new(10), new(-8)),
             new(EStat.HealingMultiplier, "Healing", new(10), new(-10)),
             new(EStat.Thorns, "Thorns", new(5), Unit: StatUnit.Count),
             new(EStat.Lifesteal, "Lifesteal", new(2, 15), Unit: StatUnit.PercentagePoints),
             new(EStat.Luck, "Luck", new(5, 20, 50), new(-4, -15, -30), StatUnit.PercentagePoints),
-            new(EStat.CritChance, "Crit chance", new(4, 20, 40), Unit: StatUnit.PercentagePoints),
+            new(EStat.CritChance, "Crit Chance", new(4, 20, 40), Unit: StatUnit.PercentagePoints),
             new(EStat.Projectiles, "Projectiles", new(1, 2, 4), Unit: StatUnit.Count),
-            new(EStat.ProjectileBounces, "Shot bounces", new(1, 4), Unit: StatUnit.Count),
-            new(EStat.ExtraJumps, "Extra jumps", new(1, 2, 4), Unit: StatUnit.Count)
+            new(EStat.ProjectileBounces, "Shot Bounces", new(1, 4), Unit: StatUnit.Count),
+            new(EStat.ExtraJumps, "Extra Jumps", new(1, 2, 4), Unit: StatUnit.Count)
         };
 
         static void AddStatChoices(List<CrowdChoice> benefits, List<CrowdChoice> traps, bool allowBoosts)
@@ -122,7 +122,8 @@ namespace Bonkipelago
             var (amount, seconds) = (trap ? option.Penalty : option.Boost).Roll();
             var permanent = seconds == 0;
             var value = (amount > 0 ? "+" : "") + amount + (option.Unit == StatUnit.Count ? "" : "%");
-            var duration = permanent ? " (run)" : $" {seconds}s";
+            var duration = permanent ? null : CrowdFeedback.Duration(seconds);
+            var label = permanent ? option.Name : $"{option.Name} {duration}";
 
             bool Grant()
             {
@@ -141,12 +142,13 @@ namespace Bonkipelago
                     }
                 };
                 inventory.statInventory.ChangeStat(modifier, permanent, seconds, permanent);
-                CrowdFeedback.ShowScore(value, option.Name + duration, trap);
+                CrowdFeedback.ShowScore(value, label, trap);
                 return true;
             }
 
-            if (trap) return Traps.CrowdTrap(option.Name, value + duration, Grant);
-            return Reward(option.Name + " " + value + duration, Grant, option.Name + " " + CrowdFeedback.Benefit(value + duration));
+            if (trap)
+                return Traps.CrowdTrap("{0} " + option.Name + (permanent ? "" : " {1}"), value, Grant, duration);
+            return Reward(value + " " + label, Grant, CrowdFeedback.BenefitLabel(value, option.Name, duration));
         }
     }
 }

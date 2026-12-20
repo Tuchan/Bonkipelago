@@ -168,7 +168,7 @@ namespace Bonkipelago.UI
                 return false;
             }
 
-            frame.GetComponent<RectTransform>().sizeDelta = new Vector2(860f, 410f);
+            frame.GetComponent<RectTransform>().sizeDelta = new Vector2(860f, 570f);
             var title = Cache.GetChild(frame, "Header/Header/T_Title");
             if (title != null) Utils.SetTextAndDisableLocalization(title.transform, "Crowd Control");
             back.onClick.AddListener(new Action(RestoreLauncher));
@@ -215,6 +215,25 @@ namespace Bonkipelago.UI
             FitRow(SettingsTab.CreateFloatSliderWithInput(_settingsWindow, durationParent, "Vote duration (sec)",
                 "Real seconds viewers have to vote, including during pause.", 15, 1800, true, TwitchAuth.Current.PollSeconds, 0,
                 value => TwitchAuth.SetPollDuration((int)value), value => TwitchAuth.SetPollDuration((int)value)));
+            var opacityParent = Place(body, "VoteOpacityRow", 0.06f, 0.94f, 265, 50);
+            FitRow(SettingsTab.CreateFloatSliderWithInput(_settingsWindow, opacityParent, "Background opacity",
+                "Adjust the background behind chat votes and Twitch polls. Set to 0 for a transparent background.",
+                0f, 1f, false, BonkipelagoSettings.VoteOpacity, 2,
+                value => ChatVoteOverlay.SetBackgroundAlpha(value, false), value => ChatVoteOverlay.SetBackgroundAlpha(value, true)));
+            var particlesParent = Place(body, "VoteParticlesRow", 0.06f, 0.94f, 325, 50);
+            FitRow(SettingsTab.CreateEnum(_settingsWindow, particlesParent, "Vote particles",
+                "Show sparks when a vote opens, a winner is chosen and the panel closes.",
+                new[] { "Off", "On" }, BonkipelagoSettings.VoteParticles ? 1 : 0, value =>
+                {
+                    BonkipelagoSettings.SetVoteParticles(value == 1);
+                    if (value == 0) VoteEffects.Clear();
+                }));
+            var layoutParent = Place(body, "VoteLayoutRow", 0.06f, 0.94f, 385, 50);
+            FitRow(SettingsTab.CreateButton(_settingsWindow, layoutParent, "EditVoteLayout", "Edit Vote Layout", () =>
+            {
+                Close();
+                LogWindow.BeginEdit(_settingsWindow, votes: true);
+            }));
             _window = root;
             return true;
         }

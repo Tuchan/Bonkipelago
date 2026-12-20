@@ -349,7 +349,7 @@ namespace Bonkipelago.UI
 
         #region Helper methods
 
-        private static GameObject CreateButton(GameObject w_settings, Transform parent, string name, string label, Action onClick)
+        internal static GameObject CreateButton(GameObject w_settings, Transform parent, string name, string label, Action onClick)
         {
             var buttonTemplate = Utils.FindAndCheckIfObjectExists(w_settings, "WindowLayers/Content/Settings/SettingsMask/Other/Other_Content/B_SyncProgress");
             var button = UnityEngine.Object.Instantiate(buttonTemplate.gameObject, parent);

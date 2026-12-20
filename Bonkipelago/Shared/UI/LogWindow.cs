@@ -26,10 +26,13 @@ namespace Bonkipelago.UI
         private static TMP_FontAsset _font;
         private static bool _layoutApplied;
         private static bool _editing;
-        private static bool _editingGame = true;
+        private enum EditorTarget { Game, Menu, Votes }
+        private static EditorTarget _target;
+        private static RectTransform _votePanel;
         private static GameObject _editorBar;
         private static Image _gameTab;
         private static Image _menuTab;
+        private static Image _voteTab;
         private static bool _dragging;
         private static bool _resizeLeft;
         private static bool _resizeRight;
@@ -60,6 +63,7 @@ namespace Bonkipelago.UI
 
         private static NormRect _gameNorm;
         private static NormRect _menuNorm;
+        private static NormRect _voteNorm;
         private static Vector2 _layoutCanvasSize;
         private static bool _rebaseDrag;
         private const string WaitingText = "<b>Waiting for connection...</b>";
@@ -67,6 +71,9 @@ namespace Bonkipelago.UI
         private const float LogPad = 12f;
         private const float MinWidth = 200f;
         private const float MinHeight = 80f;
+        private const float VoteMinWidth = 320f;
+        private const float VoteMinHeight = 156f;
+        private const float EditorWidth = 900f;
         private const float EdgeInside = 18f;
         private const float EdgeOutside = 18f;
         private const float GameDefaultX = 20f;
@@ -124,7 +131,7 @@ namespace Bonkipelago.UI
             SetGameLogVisible(showOnLeft);
         }
 
-        private static bool IsInRun()
+        internal static bool IsInRun()
         {
             var scene = SceneManager.GetActiveScene().name;
             return scene == "GeneratedMap" || scene == "FinalBossMap";
@@ -151,9 +158,11 @@ namespace Bonkipelago.UI
             return _pause != null && _pause.gameObject.activeInHierarchy;
         }
 
-        public static void BeginEdit(GameObject settingsWindow)
+        public static void BeginEdit(GameObject settingsWindow, bool votes = false)
         {
             if (_logWindowGame == null || _logWindowMenu == null)
+                return;
+            if (votes && !ChatVoteOverlay.EnsureCreated())
                 return;
 
             EnsureLayouts();
@@ -162,13 +171,25 @@ namespace Bonkipelago.UI
             if (_dragging)
                 FinishDrag();
             _editing = true;
-            _editingGame = true;
+            _target = votes ? EditorTarget.Votes : EditorTarget.Game;
             if (_menuPane != null && _menuPane.Scroll != null)
                 _menuPane.Scroll.enabled = false;
             ShowEditingWindow();
             _editorBar.SetActive(true);
-            _editorBar.transform.SetAsLastSibling();
             BlockOtherCanvases();
+            if (IsInRun() && IsPauseMenuOpen())
+                Utils.RunNextFrame(RefreshCollapsedInventory);
+        }
+
+        private static void RefreshCollapsedInventory()
+        {
+            if (!_editing || _pause == null) return;
+            var inventory = _pause.inventory;
+            if (inventory == null || !inventory.isActiveAndEnabled || inventory.weaponParent == null) return;
+            var panel = inventory.GetComponent<RectTransform>();
+            var grid = inventory.weaponParent.GetComponent<RectTransform>();
+            if (panel != null && grid != null && panel.rect.width < grid.rect.width)
+                inventory.Refresh();
         }
 
         private static void CloseSettings(GameObject settings)
@@ -200,13 +221,16 @@ namespace Bonkipelago.UI
                 best.onClick.Invoke();
         }
 
-        private static void EndEdit()
+        internal static void EndEdit()
         {
             if (_dragging)
                 FinishDrag();
             else
                 SaveCurrent();
             _editing = false;
+            _armedButton = -1;
+            _rebaseDrag = false;
+            ChatVoteOverlay.SetEditing(false);
             if (_editorBar != null)
                 _editorBar.SetActive(false);
             if (_menuPane != null && _menuPane.Scroll != null)
@@ -219,41 +243,52 @@ namespace Bonkipelago.UI
             UpdatePlacement();
         }
 
-        private static void SelectLayout(bool game)
+        private static void SelectLayout(EditorTarget target)
         {
-            if (_editingGame == game)
+            if (_target == target || (target == EditorTarget.Votes && !ChatVoteOverlay.EnsureCreated()))
                 return;
             if (_dragging)
                 FinishDrag();
             else
                 SaveCurrent();
-            _editingGame = game;
+            _target = target;
             ShowEditingWindow();
         }
 
         private static void ShowEditingWindow()
         {
-            _logWindowGame.SetActive(_editingGame);
-            _logWindowMenu.SetActive(!_editingGame);
+            _logWindowGame.SetActive(_target == EditorTarget.Game);
+            _logWindowMenu.SetActive(_target == EditorTarget.Menu);
+            ChatVoteOverlay.SetEditing(_target == EditorTarget.Votes);
+            _editorBar.transform.SetAsLastSibling();
             var gameImage = _logWindowGame.GetComponent<Image>();
             if (gameImage != null)
-                gameImage.raycastTarget = _editingGame;
-            var game = new Color(0.39f, 0.74f, 0.28f, 1f);
-            var menu = new Color(0.76f, 0.21f, 0.64f, 1f);
-            if (_gameTab != null)
-                _gameTab.color = _editingGame ? game : new Color(game.r * 0.45f, game.g * 0.45f, game.b * 0.45f, 1f);
-            if (_menuTab != null)
-                _menuTab.color = !_editingGame ? menu : new Color(menu.r * 0.45f, menu.g * 0.45f, menu.b * 0.45f, 1f);
+                gameImage.raycastTarget = _target == EditorTarget.Game;
+            SetTabColor(_gameTab, EditorTarget.Game, new Color(0.39f, 0.74f, 0.28f));
+            SetTabColor(_menuTab, EditorTarget.Menu, new Color(0.76f, 0.21f, 0.64f));
+            SetTabColor(_voteTab, EditorTarget.Votes, new Color(0.55f, 0.36f, 0.85f));
+        }
+
+        private static void SetTabColor(Image tab, EditorTarget target, Color color)
+        {
+            if (tab != null)
+                tab.color = _target == target ? color : Color.Lerp(Color.black, color, 0.45f);
         }
 
         private static void ResetCurrent()
         {
-            if (_dragging)
-                _dragging = false;
+            _dragging = false;
+            if (_target == EditorTarget.Votes)
+            {
+                _voteNorm = default;
+                ChatVoteOverlay.ResetPosition();
+                BonkipelagoSettings.SetVoteRect(0f, 0f, 0f, 0f);
+                return;
+            }
             var rect = CurrentRect();
             var canvasSize = CanvasSize(rect);
-            var norm = DefaultNorm(_editingGame);
-            if (_editingGame)
+            var norm = DefaultNorm(_target == EditorTarget.Game);
+            if (_target == EditorTarget.Game)
                 _gameNorm = norm;
             else
                 _menuNorm = norm;
@@ -363,8 +398,8 @@ namespace Bonkipelago.UI
                 }
 
                 var canvasSize = canvas.rect.size;
-                var minW = Mathf.Min(MinWidth, canvasSize.x);
-                var minH = Mathf.Min(MinHeight, canvasSize.y);
+                var minW = Mathf.Min(rect == _votePanel ? VoteMinWidth : MinWidth, canvasSize.x);
+                var minH = Mathf.Min(rect == _votePanel ? VoteMinHeight : MinHeight, canvasSize.y);
                 if (next.x < minW)
                 {
                     if (_resizeLeft)
@@ -470,7 +505,7 @@ namespace Bonkipelago.UI
             rect.anchorMax = new Vector2(0.5f, 1f);
             rect.pivot = new Vector2(0.5f, 1f);
             rect.anchoredPosition = new Vector2(0f, -16f);
-            rect.sizeDelta = new Vector2(760f, 118f);
+            rect.sizeDelta = new Vector2(EditorWidth, 118f);
 
             var background = bar.AddComponent<Image>();
             background.color = new Color(0.09f, 0.11f, 0.09f, 1f);
@@ -520,8 +555,9 @@ namespace Bonkipelago.UI
             layout.childForceExpandHeight = true;
 
             _editorButtons.Clear();
-            _gameTab = MakeEditorButton(content.transform, template, "In-game", () => SelectLayout(true));
-            _menuTab = MakeEditorButton(content.transform, template, "Menu", () => SelectLayout(false));
+            _gameTab = MakeEditorButton(content.transform, template, "In-game", () => SelectLayout(EditorTarget.Game));
+            _menuTab = MakeEditorButton(content.transform, template, "Menu", () => SelectLayout(EditorTarget.Menu));
+            _voteTab = MakeEditorButton(content.transform, template, "Votes", () => SelectLayout(EditorTarget.Votes));
             var spacer = new GameObject("Spacer");
             spacer.transform.SetParent(content.transform, false);
             var gap = spacer.AddComponent<LayoutElement>();
@@ -539,7 +575,7 @@ namespace Bonkipelago.UI
 
         internal static GameObject FindEditorButtonTemplate()
         {
-            var template = Cache.GetGameObject("UI/Tabs/Character/W_Character/W_Stats (1)/Content/Footer/B_Confirm");
+            var template = Cache.GetGameObjectWithoutError("UI/Tabs/Character/W_Character/W_Stats (1)/Content/Footer/B_Confirm");
             if (template != null)
                 return template;
 
@@ -643,6 +679,27 @@ namespace Bonkipelago.UI
             return image;
         }
 
+        internal static bool VoteFollowsObjective => _voteNorm.Width <= 0f;
+
+        internal static void AttachVotePanel(RectTransform panel)
+        {
+            _votePanel = panel;
+            var saved = BonkipelagoSettings.VoteRect;
+            _voteNorm = saved != null && saved.Width > 0f && saved.Height > 0f
+                ? new NormRect { X = saved.X, Y = saved.Y, Width = saved.Width, Height = saved.Height }
+                : default;
+            ApplyVoteLayout(CanvasSize(panel));
+        }
+
+        private static void ApplyVoteLayout(Vector2 canvasSize)
+        {
+            if (_votePanel == null || VoteFollowsObjective || canvasSize.x < 1f || canvasSize.y < 1f)
+                return;
+            var pos = new Vector2(_voteNorm.X * canvasSize.x, _voteNorm.Y * canvasSize.y);
+            var size = new Vector2(_voteNorm.Width * canvasSize.x, _voteNorm.Height * canvasSize.y);
+            Place(_votePanel, pos, size, canvasSize, false);
+        }
+
         private static void EnsureLayouts()
         {
             if (_logWindowGame == null || _logWindowMenu == null)
@@ -658,22 +715,20 @@ namespace Bonkipelago.UI
             {
                 _gameNorm = LoadNorm(true, canvasSize);
                 _menuNorm = LoadNorm(false, canvasSize);
-                ApplyNorm(_logWindowGame.GetComponent<RectTransform>(), _gameNorm, canvasSize);
-                ApplyNorm(_logWindowMenu.GetComponent<RectTransform>(), _menuNorm, canvasSize);
-                FitEditorBar(canvasSize);
-                _layoutCanvasSize = canvasSize;
                 _layoutApplied = true;
-                return;
             }
-
-            if (Mathf.Abs(canvasSize.x - _layoutCanvasSize.x) < 0.5f && Mathf.Abs(canvasSize.y - _layoutCanvasSize.y) < 0.5f)
+            else if (Mathf.Abs(canvasSize.x - _layoutCanvasSize.x) < 0.5f && Mathf.Abs(canvasSize.y - _layoutCanvasSize.y) < 0.5f)
                 return;
 
             _layoutCanvasSize = canvasSize;
-            if (_dragging)
-                RebaseDrag(canvasSize);
             ApplyNorm(_logWindowGame.GetComponent<RectTransform>(), _gameNorm, canvasSize);
             ApplyNorm(_logWindowMenu.GetComponent<RectTransform>(), _menuNorm, canvasSize);
+            ApplyVoteLayout(canvasSize);
+            if (_dragging)
+            {
+                ReadPixels(CurrentRect(), canvasSize, out _dragStartPos, out _dragStartSize);
+                _rebaseDrag = true;
+            }
             FitEditorBar(canvasSize);
         }
 
@@ -726,20 +781,14 @@ namespace Bonkipelago.UI
             };
         }
 
-        private static void RebaseDrag(Vector2 canvasSize)
-        {
-            var norm = _editingGame ? _gameNorm : _menuNorm;
-            _dragStartPos = new Vector2(norm.X * canvasSize.x, norm.Y * canvasSize.y);
-            _dragStartSize = new Vector2(norm.Width * canvasSize.x, norm.Height * canvasSize.y);
-            _rebaseDrag = true;
-        }
-
         private static void SaveCurrent()
         {
-            var norm = _editingGame ? _gameNorm : _menuNorm;
+            var norm = _target == EditorTarget.Votes ? _voteNorm : _target == EditorTarget.Game ? _gameNorm : _menuNorm;
             if (norm.Width <= 0f || norm.Height <= 0f)
                 return;
-            if (_editingGame)
+            if (_target == EditorTarget.Votes)
+                BonkipelagoSettings.SetVoteRect(norm.X, norm.Y, norm.Width, norm.Height);
+            else if (_target == EditorTarget.Game)
                 BonkipelagoSettings.SetGameLogRect(norm.X, norm.Y, norm.Width, norm.Height);
             else
                 BonkipelagoSettings.SetMenuLogRect(norm.X, norm.Y, norm.Width, norm.Height);
@@ -749,13 +798,6 @@ namespace Bonkipelago.UI
         {
             var min = rect.anchorMin;
             var max = rect.anchorMax;
-            if (max.x <= min.x + 0.0001f && max.y <= min.y + 0.0001f)
-            {
-                size = rect.rect.size;
-                pos = rect.anchoredPosition - Vector2.Scale(size, rect.pivot);
-                return;
-            }
-
             pos = new Vector2(min.x * canvasSize.x + rect.offsetMin.x, min.y * canvasSize.y + rect.offsetMin.y);
             size = new Vector2(
                 (max.x - min.x) * canvasSize.x + rect.offsetMax.x - rect.offsetMin.x,
@@ -768,8 +810,8 @@ namespace Bonkipelago.UI
                 return;
             var bar = _editorBar.GetComponent<RectTransform>();
             var width = canvasSize.x - 32f;
-            if (width > 760f)
-                width = 760f;
+            if (width > EditorWidth)
+                width = EditorWidth;
             if (width < 1f)
                 width = canvasSize.x;
             bar.sizeDelta = new Vector2(width, 118f);
@@ -777,7 +819,9 @@ namespace Bonkipelago.UI
 
         private static RectTransform CurrentRect()
         {
-            var window = _editingGame ? _logWindowGame : _logWindowMenu;
+            if (_target == EditorTarget.Votes)
+                return _votePanel;
+            var window = _target == EditorTarget.Game ? _logWindowGame : _logWindowMenu;
             return window.GetComponent<RectTransform>();
         }
 
@@ -836,7 +880,7 @@ namespace Bonkipelago.UI
 
         private static void Place(RectTransform rect, Vector2 pos, Vector2 size, Vector2 canvasSize, bool remember)
         {
-            ClampLayout(ref pos, ref size, canvasSize);
+            ClampLayout(ref pos, ref size, canvasSize, rect == _votePanel);
             var norm = new NormRect
             {
                 X = pos.x / canvasSize.x,
@@ -846,7 +890,9 @@ namespace Bonkipelago.UI
             };
             if (remember)
             {
-                if (rect.gameObject == _logWindowGame)
+                if (rect == _votePanel)
+                    _voteNorm = norm;
+                else if (rect.gameObject == _logWindowGame)
                     _gameNorm = norm;
                 else
                     _menuNorm = norm;
@@ -854,10 +900,10 @@ namespace Bonkipelago.UI
             ApplyAnchors(rect, norm.X, norm.Y, norm.Width, norm.Height);
         }
 
-        private static void ClampLayout(ref Vector2 pos, ref Vector2 size, Vector2 canvasSize)
+        private static void ClampLayout(ref Vector2 pos, ref Vector2 size, Vector2 canvasSize, bool votes = false)
         {
-            var minW = Mathf.Min(MinWidth, canvasSize.x);
-            var minH = Mathf.Min(MinHeight, canvasSize.y);
+            var minW = Mathf.Min(votes ? VoteMinWidth : MinWidth, canvasSize.x);
+            var minH = Mathf.Min(votes ? VoteMinHeight : MinHeight, canvasSize.y);
             size.x = Mathf.Clamp(size.x, minW, canvasSize.x);
             size.y = Mathf.Clamp(size.y, minH, canvasSize.y);
             pos.x = Mathf.Clamp(pos.x, 0f, Mathf.Max(0f, canvasSize.x - size.x));

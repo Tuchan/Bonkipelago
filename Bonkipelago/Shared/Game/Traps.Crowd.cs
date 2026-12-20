@@ -1,11 +1,13 @@
 #if MELONLOADER
 using Il2Cpp;
 using Il2CppAssets.Scripts.Actors.Player;
+using Il2CppAssets.Scripts.Inventory__Items__Pickups.GoldAndMoney;
 using Il2CppAssets.Scripts.Inventory__Items__Pickups.Items;
 using Il2CppAssets.Scripts.Inventory__Items__Pickups.Weapons;
 using Il2CppAssets.Scripts.Managers;
 #else
 using Assets.Scripts.Actors.Player;
+using Assets.Scripts.Inventory__Items__Pickups.GoldAndMoney;
 using Assets.Scripts.Inventory__Items__Pickups.Items;
 using Assets.Scripts.Inventory__Items__Pickups.Weapons;
 using Assets.Scripts.Managers;
@@ -21,76 +23,106 @@ namespace Bonkipelago
             var inventory = GameManager.Instance.GetPlayerInventory();
             var choices = new List<CrowdChoice>();
 
-            void Add(string name, string amount, string id, Setting setting)
+            void Add(string format, string amount, string id, Setting setting, string detail = null, string pollTitle = null)
             {
-                choices.Add(CrowdTrap(name, amount, () => Apply(id, setting, crowd: true)));
+                choices.Add(CrowdTrap(format, amount, () => Apply(id, setting, crowd: true), detail, pollTitle));
             }
 
             if (inventory.goldInt > 0)
             {
                 var loss = CrowdVotes.RollGoldPercent();
-                Add("Lose gold", $"{loss}%", "lose_money", new Setting { Percent = loss });
+                var estimate = CrowdVotes.Estimate(CrowdVotes.PercentAmount(inventory.goldInt, loss));
+                Add("{0} Gold {1}", $"-{loss}%", "lose_money", new Setting { Percent = loss }, estimate);
             }
 
             if (!IsJumpDisabled())
             {
                 var jump = random.Next(5, 21);
-                Add("Disable jump", $"{jump}s", "disable_jump", new Setting { Duration = jump });
+                Add("Disable Jump {0}", CrowdFeedback.Duration(jump), "disable_jump", new Setting { Duration = jump });
             }
             var steps = random.Next(1, 4);
-            Add("Difficulty", $"+{steps * 5}%", "greed_shrine", new Setting { Steps = steps });
+            Add("{0} Difficulty", $"+{steps * 5}%", "greed_shrine", new Setting { Steps = steps });
 
             var fast = random.Next(3, 9) * 5;
             var fastTime = random.Next(10, 26);
-            Add("Enemy speed", $"+{fast}% {fastTime}s", "enemy_speedup", new Setting { Speed = 100 + fast, Duration = fastTime });
+            Add("{0} Enemy Speed {1}", $"+{fast}%", "enemy_speedup",
+                new Setting { Speed = 100 + fast, Duration = fastTime }, CrowdFeedback.Duration(fastTime));
 
-            var vision = MapFog.CrowdTrapVision();
-            if (vision > 0)
+            var vision = MapFog.CrowdVision();
+            if (vision > 0f)
             {
                 var fog = random.Next(10, 26);
-                Add("Map fog", $"{fog}s", "map_fog", new Setting { Vision = vision, Duration = fog });
+                var fraction = Math.Min(40, Math.Floor(vision * 0.65f)) / vision;
+                var loss = $"-{Math.Round((1 - fraction) * 100)}%";
+                choices.Add(CrowdTrap("{0} Vision {1}", loss, () =>
+                {
+                    var current = MapFog.CrowdVision();
+                    if (current <= 0f) return false;
+                    MapFog.BeginTrap((int)Math.Round(current * fraction), fog);
+                    ShowTrapScore(loss, $"Vision ({fog}s)", crowd: true);
+                    return true;
+                }, CrowdFeedback.Duration(fog)));
             }
             if (CanWarp(MyPlayer.Instance))
             {
-                var distance = random.Next(3, 9) * 10;
-                Add("Random warp", $"{distance}m", "random_warp", new Setting { Distance = distance });
+                var distance = random.Next(10, 21) * 10;
+                Add("Random Warp {0}", $"{distance}m", "random_warp", new Setting { Distance = distance });
             }
 
             var enemies = EnemyManager.Instance;
             if (CanStartCrowdSwarm(enemies))
             {
-                var duration = random.Next(8, 21);
-                Add("Enemy swarm", $"{duration}s", "swarm_spawn", new Setting { Duration = duration });
+                var duration = random.Next(20, 61);
+                Add("Enemy Swarm {0}", CrowdFeedback.Duration(duration), "swarm_spawn", new Setting { Duration = duration });
             }
             if (enemies != null && PlayerMovement.Instance != null && MinibossPool(enemies).Count > 0)
             {
                 var count = random.Next(1, 3);
-                Add("Spawn miniboss", $"×{count}", "miniboss_spawn", new Setting { Minibosses = count, Multiplier = 1 });
+                Add(count == 1 ? "Spawn {0} Miniboss" : "Spawn {0} Minibosses", count.ToString(),
+                    "miniboss_spawn", new Setting { Minibosses = count, Multiplier = 1 });
             }
             if (EffectManager.Instance != null)
             {
-                var count = random.Next(3, 9);
-                Add("Spawn tornadoes", $"×{count}", "tornado_spawn", new Setting { Tornadoes = count });
+                var multiplier = random.Next(1, 11);
+                Add("{0} Tornado Storm", $"{multiplier}x", "tornado_spawn", new Setting { Multiplier = multiplier });
             }
 
-            Add("Boss curse", "+1", "boss_curse", new Setting { Curses = 1 });
-            Add("Chest price", "+1 step", "chest_price_increase", new Setting());
+            Add("{0} Boss Curse", "+1", "boss_curse", new Setting { Curses = 1 });
+
+            var purchased = MoneyUtility.chestsPurchased;
+            int nextPrice;
+            try
+            {
+                MoneyUtility.chestsPurchased = purchased + 1;
+                nextPrice = MoneyUtility.GetChestPrice();
+            }
+            finally
+            {
+                MoneyUtility.chestsPurchased = purchased;
+            }
+            var target = $"(to {nextPrice})";
+            var pollTitle = $"Chest Price {target}";
+            if (pollTitle.Length > CrowdChoice.PollTitleLimit) pollTitle = $"Chest {target}";
+            Add("{0} Chest Price Step {1}", "+1", "chest_price_increase", new Setting(), target, pollTitle);
+
             if (RemovableItems(inventory.itemInventory).Count > 0)
-                Add("Random item", "-1", "remove_item", new Setting { Items = 1 });
+                Add("Lose {0} Random Item", "1", "remove_item", new Setting { Items = 1 });
             if (UpgradedWeapons(inventory.weaponInventory).Count > 0)
-                Add("Random weapon", "-1 level", "weapon_level", new Setting());
+                Add("Random Weapon {0}", "-1 LVL", "weapon_level", new Setting());
 
             return choices;
         }
 
-        internal static CrowdChoice CrowdTrap(string name, string amount, Func<bool> apply)
+        internal static CrowdChoice CrowdTrap(string format, string amount, Func<bool> apply, string detail = null,
+            string pollTitle = null)
         {
-            var display = name + " " + CrowdFeedback.Tint(amount, "#FF7777");
-            return new CrowdChoice(name + " " + amount, () =>
+            var title = string.Format(format, amount, detail);
+            var display = string.Format(format, CrowdFeedback.Penalty(amount), detail == null ? null : CrowdFeedback.Penalty(detail));
+            return new CrowdChoice(title, () =>
             {
                 if (!apply())
                     Apply("greed_shrine", new Setting { Steps = 1 }, crowd: true);
-            }, display) { IsTrap = true };
+            }, display, pollTitle) { IsTrap = true };
         }
 
         static bool CanStartCrowdSwarm(EnemyManager enemies)
@@ -140,7 +172,7 @@ namespace Bonkipelago
                 weapon.WeaponPassiveChanged(modifier.stat);
             inventory.CheckMaxed();
             SlotUnlocks.RefreshHud();
-            ShowTrapScore("-1", weapon.weaponData.GetName() + " level", crowd: true);
+            ShowTrapScore("-1", weapon.weaponData.GetName() + " LVL", crowd: true);
             return true;
         }
     }

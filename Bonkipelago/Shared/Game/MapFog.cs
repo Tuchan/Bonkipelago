@@ -46,10 +46,10 @@ namespace Bonkipelago
         static float _trapVision;
         static bool _trap;
 
-        internal static int CrowdTrapVision()
+        internal static float CrowdVision()
         {
-            if (_trap) return 0;
-            return IsOn() ? Mathf.Min(40, Mathf.FloorToInt(CurrentVision() * 0.65f)) : 40;
+            if (_trap) return 0f;
+            return IsOn() ? CurrentVision() : 200f;
         }
 
         public static void BeginTrap(int vision, int duration)

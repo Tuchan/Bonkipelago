@@ -12,17 +12,21 @@ namespace Bonkipelago.UI
         {
             internal RawImage Image;
             internal RectTransform Rect;
-            internal Vector2 Origin;
             internal Vector2 Velocity;
+            internal float Gravity;
+            internal float Drag;
+            internal float Spin;
+            internal bool Streak;
             internal float Start;
             internal float Life;
             internal Color Tint;
         }
 
-        static readonly Spark[] Sparks = new Spark[96];
+        static readonly Spark[] Sparks = new Spark[64];
         static readonly System.Random Random = new();
         static int _next;
         static int _active;
+        internal static bool Active => _active > 0;
         static Texture2D _shine;
         static int _total;
         static double _nextVoteSound;
@@ -32,13 +36,10 @@ namespace Bonkipelago.UI
         static AudioClip _find;
         static AudioClip _trap;
 
-        internal static void Open(Transform root)
+        internal static void Open(RectTransform panel)
         {
-            Clear();
             _total = 0;
             _nextVoteSound = 0;
-            if (_shine == null)
-                _shine = Array.Find(Cache.FindAllObjects<Texture2D>(), texture => texture != null && texture.name == "ShinePixel");
             if (_open == null || _vote == null || _shake == null || _find == null || _trap == null)
             {
                 foreach (var clip in Cache.FindAllObjects<AudioClip>())
@@ -55,11 +56,34 @@ namespace Bonkipelago.UI
                 }
             }
             Play(_open, 0.85f);
-            var panel = root.GetComponent<RectTransform>().rect;
-            var purple = new Color(0.8f, 0.61f, 1f);
-            var rowHeight = panel.height / 4f;
-            for (int row = 0; row < 4; row++)
-                Burst(root, Vector2.down * (row * rowHeight), panel.width, 8, purple, height: rowHeight);
+            PanelBurst(panel);
+        }
+
+        internal static void PanelBurst(RectTransform panel)
+        {
+            Clear();
+            if (!BonkipelagoSettings.VoteParticles) return;
+            if (_shine == null)
+                _shine = Array.Find(Cache.FindAllObjects<Texture2D>(), texture => texture != null && texture.name == "ShinePixel");
+            var purple = new Color(0.73f, 0.51f, 1f);
+            for (int corner = 0; corner < 4; corner++)
+            {
+                var side = (corner & 1) == 0 ? -1f : 1f;
+                var vertical = (corner & 2) == 0 ? -1f : 1f;
+                var direction = Mathf.Atan2(side, vertical);
+                for (int i = 0; i < 7; i++)
+                {
+                    var origin = new Vector2(
+                        0.5f + side * Range(0.03f, 0.49f),
+                        0.5f + vertical * Range(0.04f, 0.48f));
+                    var angle = direction + Range(-1.05f, 1.05f);
+                    var speed = Range(90f, 230f);
+                    var delay = Range(0.03f, 0.065f);
+                    if (i < 2)
+                        Emit(panel, origin, purple, delay, angle, Range(310f, 490f), streak: true);
+                    Emit(panel, origin, purple, delay, angle, speed);
+                }
+            }
         }
 
         internal static void UpdateTotal(int total)
@@ -74,27 +98,33 @@ namespace Bonkipelago.UI
             Play(_vote, 0.8f);
         }
 
-        internal static void Highlight(RectTransform bar, Color color, bool first)
+        internal static void Highlight(bool first)
         {
             var audio = AudioManager.Instance;
             if (first) Play(_shake, 0.9f);
             else if (audio != null && audio.uiSelect != null) audio.uiSelect.Play(0f, 0.65f);
-            color.a *= 0.85f;
-            BarBurst(bar, color, 0.8f, 24f);
         }
 
-        internal static void Winner(RectTransform bar, Color color, bool isTrap)
+        internal static void Winner(RectTransform panel, RectTransform bar, Color color, bool isTrap)
         {
             if (isTrap) Play(_trap, 1f);
             else Play(_find, 1f);
-            BarBurst(bar, color, 3f, 44f);
-        }
-
-        static void BarBurst(RectTransform bar, Color color, float scale, float height)
-        {
+            if (!BonkipelagoSettings.VoteParticles) return;
             var track = bar.parent.GetComponent<RectTransform>();
-            var origin = track.anchoredPosition + Vector2.up * ((height - track.rect.height) * 0.5f);
-            Burst(track.parent, origin, bar.rect.width, 24, color, scale, height);
+            var left = track.anchorMin.x;
+            var right = track.anchorMax.x;
+            var bottom = track.anchorMin.y;
+            var top = track.anchorMax.y;
+            const int count = 30;
+            for (int i = 0; i < count; i++)
+            {
+                var x = (i + Range(0f, 1f)) / count;
+                var origin = new Vector2(Mathf.Lerp(left, right, x), Range(bottom, top));
+                var angle = (x - 0.5f) * 0.9f + Range(-0.7f, 0.7f);
+                if (i % 5 == 2)
+                    Emit(panel, origin, color, 0f, angle, Range(385f, 575f), streak: true);
+                Emit(panel, origin, color, Range(0f, 0.075f), angle, Range(145f, 290f));
+            }
         }
 
         static void Play(AudioClip clip, float volume)
@@ -108,34 +138,36 @@ namespace Bonkipelago.UI
 
         static float Range(float min, float max) => min + (max - min) * (float)Random.NextDouble();
 
-        static void Burst(Transform root, Vector2 origin, float width, int count, Color tint, float scale = 1f, float height = 0f)
+        static void Emit(RectTransform panel, Vector2 anchor, Color tint, float delay, float angle, float speed, bool streak = false)
         {
-            for (int i = 0; i < count; i++)
+            ref var spark = ref Sparks[_next];
+            _next = (_next + 1) % Sparks.Length;
+            if (spark.Image == null)
             {
-                ref var spark = ref Sparks[_next];
-                _next = (_next + 1) % Sparks.Length;
-                if (spark.Image == null)
-                {
-                    var go = new GameObject("VoteSpark");
-                    spark.Rect = go.AddComponent<RectTransform>();
-                    spark.Rect.SetParent(root, false);
-                    spark.Rect.anchorMin = spark.Rect.anchorMax = Vector2.up;
-                    spark.Image = go.AddComponent<RawImage>();
-                    spark.Image.raycastTarget = false;
-                }
-                if (spark.Life == 0f) _active++;
-                spark.Start = Time.unscaledTime;
-                spark.Life = Range(0.32f, 0.6f);
-                spark.Origin = origin + new Vector2(width * (i + Range(0f, 1f)) / count, -Range(0f, height));
-                spark.Velocity = new Vector2(Range(-68f, 68f), Range(25f, 145f));
-                spark.Tint = tint;
-                spark.Image.texture = _shine;
-                spark.Image.color = tint;
-                spark.Rect.sizeDelta = Vector2.one * scale * (_shine == null ? 3f : Range(10f, 22f));
-                spark.Rect.anchoredPosition = spark.Origin;
-                spark.Rect.localScale = Vector3.one;
-                spark.Image.enabled = true;
+                var go = new GameObject("VoteSpark");
+                spark.Rect = go.AddComponent<RectTransform>();
+                spark.Rect.SetParent(panel, false);
+                spark.Image = go.AddComponent<RawImage>();
+                spark.Image.raycastTarget = false;
             }
+            var scale = ChatVoteOverlay.Scale(panel.rect.size);
+            var mass = Range(0f, 1f);
+            var glint = !streak && _shine != null && mass > 0.76f;
+            var size = glint ? Range(14f, 21f) : 2.5f + 3f * mass;
+            if (spark.Life == 0f) _active++;
+            spark.Streak = streak;
+            spark.Start = Time.unscaledTime + delay;
+            spark.Life = streak ? Range(0.12f, 0.18f) : Range(0.26f, 0.45f) + mass * 0.13f;
+            spark.Velocity = new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)) * (speed * scale);
+            spark.Gravity = streak ? 0f : 660f * scale;
+            spark.Drag = streak ? 11f : Mathf.Lerp(6f, 2.5f, mass);
+            spark.Spin = Range(-260f, 260f);
+            spark.Tint = Color.Lerp(tint, Color.white, streak ? 0.65f : Range(0f, 0.48f));
+            spark.Image.enabled = false;
+            spark.Image.texture = glint ? _shine : null;
+            spark.Rect.anchorMin = spark.Rect.anchorMax = anchor;
+            spark.Rect.sizeDelta = streak ? new Vector2(3f, speed * 0.032f) * scale : Vector2.one * (size * scale);
+            if (streak) spark.Rect.localEulerAngles = Vector3.forward * (-angle * Mathf.Rad2Deg);
         }
 
         internal static void Tick()
@@ -153,12 +185,22 @@ namespace Bonkipelago.UI
                     _active--;
                     continue;
                 }
-                var remaining = 1f - age / spark.Life;
-                spark.Rect.anchoredPosition = spark.Origin + spark.Velocity * age + Vector2.down * (145f * age * age);
-                spark.Rect.localScale = Vector3.one * Mathf.Sqrt(remaining);
+                if (age < 0f) continue;
+                var progress = age / spark.Life;
+                var speedRatio = Mathf.Exp(-spark.Drag * age);
+                var travel = (1f - speedRatio) / spark.Drag;
+                spark.Rect.anchoredPosition = spark.Velocity * travel + Vector2.down * (spark.Gravity * (age - travel) / spark.Drag);
+                if (spark.Streak)
+                    spark.Rect.localScale = new Vector3(1f - progress, speedRatio, 1f);
+                else
+                {
+                    spark.Rect.localEulerAngles = Vector3.forward * (spark.Spin * age);
+                    spark.Rect.localScale = Vector3.one * (1f - 0.65f * progress * progress);
+                }
                 var color = spark.Tint;
-                color.a *= remaining;
+                color.a *= Mathf.SmoothStep(1f, 0f, (progress - 0.38f) / 0.62f);
                 spark.Image.color = color;
+                if (!spark.Image.enabled) spark.Image.enabled = true;
             }
         }
 

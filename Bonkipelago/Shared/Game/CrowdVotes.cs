@@ -29,16 +29,20 @@ namespace Bonkipelago
 {
     internal sealed class CrowdChoice
     {
+        internal const int PollTitleLimit = 25;
+
         internal string Title { get; }
+        internal string PollTitle { get; }
         internal string DisplayTitle { get; }
         internal Action Apply { get; }
         internal string TwitchId { get; set; }
 
         internal bool IsTrap { get; init; }
 
-        internal CrowdChoice(string title, Action apply, string displayTitle = null)
+        internal CrowdChoice(string title, Action apply, string displayTitle = null, string pollTitle = null)
         {
             Title = title;
+            PollTitle = pollTitle ?? title;
             DisplayTitle = displayTitle ?? title;
             Apply = apply;
         }
@@ -62,20 +66,46 @@ namespace Bonkipelago
                 return ballot;
 
             var inventory = GameManager.Instance.GetPlayerInventory();
-            var goldPercent = RollGoldPercent();
-            var gold = $"+{goldPercent}%";
-            benefits.Add(new(gold + " gold", () => GiveGold(goldPercent), CrowdFeedback.Benefit(gold) + " gold"));
-            benefits.Add(new("+10 silver", () =>
+            if (inventory.goldInt < int.MaxValue)
             {
-                GameManager.Instance.GetPlayerInventory().AddSilver(10);
-                CrowdFeedback.ShowScore("+10", "Silver");
-            }, CrowdFeedback.Benefit("+10") + " silver"));
+                var percent = RollGoldPercent();
+                benefits.Add(PercentageReward("Gold", percent, CurrencyGain(inventory.goldInt, percent), () =>
+                {
+                    GiveGold(percent);
+                    return true;
+                }));
+            }
+
+            var progression = SaveManager.Instance.progression;
+            if (progression != null && progression.silver < int.MaxValue)
+            {
+                var balance = Math.Max(0, progression.silver);
+                var rate = Math.Max(0.25, 100d / (100d + balance));
+
+                int SilverGain(int silver)
+                {
+                    silver = Math.Max(0, silver);
+                    var amount = Math.Max(10, (int)Math.Ceiling(silver * rate));
+                    return Math.Min(int.MaxValue - silver, amount);
+                }
+
+                benefits.Add(PercentageReward("Silver", (int)Math.Round(rate * 100), SilverGain(balance), () =>
+                {
+                    var save = SaveManager.Instance.progression;
+                    if (save == null || save.silver == int.MaxValue) return false;
+                    var before = save.silver;
+                    GameManager.Instance.GetPlayerInventory().AddSilver(SilverGain(before));
+                    CrowdFeedback.ShowScore("+" + (save.silver - before), "Silver");
+                    return true;
+                }));
+            }
 
             if (CanGainXp(inventory))
             {
                 var cost = XpUtility.XpToNextLevelTotal(inventory.playerXp.GetXpInt());
-                var amount = Math.Max(1, UnityEngine.Mathf.RoundToInt(cost * (Random.Next(20, 41) / 100f)));
-                benefits.Add(Reward("+" + amount + " base XP", () =>
+                var percent = Random.Next(20, 41);
+                var amount = PercentAmount(cost, percent);
+                benefits.Add(PercentageReward("Level XP", percent, amount, () =>
                 {
                     var current = GameManager.Instance.GetPlayerInventory();
                     if (!CanGainXp(current)) return false;
@@ -84,7 +114,7 @@ namespace Bonkipelago
                     if (current.pendingXp <= before) return false;
                     CrowdFeedback.ShowScore("+" + amount, "Base XP");
                     return true;
-                }, CrowdFeedback.Benefit("+" + amount) + " base XP"));
+                }));
             }
 
             var charges = new List<CrowdChoice>();
@@ -102,14 +132,15 @@ namespace Bonkipelago
                 }
 
                 if (!CanRestore(inventory)) return;
-                charges.Add(Reward("+1 " + tool + " charge", () =>
+                var label = tool + " (This Run)";
+                charges.Add(OneReward(label, () =>
                 {
                     var current = GameManager.Instance.GetPlayerInventory();
                     if (!CanRestore(current)) return false;
                     restore(current);
-                    CrowdFeedback.ShowScore("+1", tool + " charge");
+                    CrowdFeedback.ShowScore("+1", tool);
                     return true;
-                }, CrowdFeedback.Benefit("+1") + " " + tool + " charge"));
+                }));
             }
 
             var weapons = new List<CrowdChoice>();
@@ -140,7 +171,7 @@ namespace Bonkipelago
                 var chosen = Draw(candidates);
                 var name = chosen.GetName();
                 var title = "+1 " + name;
-                if (title.Length > 25) title = "Bonus " + chosen.rarity + " item";
+                var pollTitle = title.Length > CrowdChoice.PollTitleLimit ? $"Bonus {chosen.rarity} Item" : title;
                 var rarityColor = "#FFFFFF";
                 if (chosen.rarity != EItemRarity.Common)
                 {
@@ -155,30 +186,31 @@ namespace Bonkipelago
                     GameManager.Instance.GetPlayerInventory().itemInventory.AddItem(chosen.eItem, 1);
                     CrowdFeedback.ShowScore("+1", CrowdFeedback.Tint(name, rarityColor));
                     return true;
-                }, CrowdFeedback.Benefit("+1") + " " + CrowdFeedback.Tint(name, rarityColor)));
+                }, CrowdFeedback.Benefit("+1") + " " + CrowdFeedback.Tint(name, rarityColor), pollTitle));
             }
 
             if (ArchipelagoChests.HasRollableItem())
             {
                 if (RunInteractables.AllowsChest(EChest.Free))
-                    benefits.Add(Reward("Free chest", () => RunInteractables.AllowsChest(EChest.Free) && Rewards.OpenCrowdReward("Chest")));
+                    benefits.Add(OneReward("Free Chest Encounter", () => RunInteractables.AllowsChest(EChest.Free) && Rewards.OpenCrowdReward("Chest")));
                 if (RunInteractables.AllowsMoai())
-                    benefits.Add(Reward("Free Moai", () => RunInteractables.AllowsMoai() && Rewards.OpenCrowdReward("Moai")));
+                    benefits.Add(OneReward("Free Moai Encounter", () => RunInteractables.AllowsMoai() && Rewards.OpenCrowdReward("Moai")));
             }
 
             var health = inventory.playerHealth;
             CrowdChoice heal = null;
             if (CanHeal(health))
             {
-                heal = Reward("Heal 25% max HP", () =>
+                var percent = Random.Next(25, 51);
+                heal = HealReward(health, percent, () =>
                 {
                     var current = GameManager.Instance.GetPlayerInventory().playerHealth;
                     if (!CanHeal(current)) return false;
-                    var restored = current.Heal(Math.Max(1, current.maxHp / 4), false);
+                    var restored = current.Heal(PercentAmount(current.maxHp, percent), false);
                     if (restored <= 0) return false;
                     CrowdFeedback.ShowScore("+" + restored, "HP");
                     return true;
-                }, "Heal " + CrowdFeedback.Benefit("25%") + " max HP");
+                });
             }
             var urgent = heal != null && health.hp <= health.maxHp * 0.35f;
 
@@ -190,7 +222,7 @@ namespace Bonkipelago
             {
                 var pickup = Enum.Parse<EPickup>(entry.Pickup);
                 if (!CanReceivePowerup(pickup)) continue;
-                var choice = Reward(entry.Name + " powerup", () =>
+                bool Spawn()
                 {
                     if (!CanReceivePowerup(pickup)) return false;
                     var player = MyPlayer.Instance.transform;
@@ -198,7 +230,8 @@ namespace Bonkipelago
                     if (drop == null) return false;
                     drop.StartFollowingPlayer(player);
                     return true;
-                });
+                }
+                var choice = OneReward(entry.Name + " Spawn", Spawn);
                 if (pickup == EPickup.Nuke && crowded && !urgent)
                 {
                     nuke = choice;
@@ -219,9 +252,10 @@ namespace Bonkipelago
             }
 
             var priority = urgent ? heal : nuke;
-            ballot.Insert(Random.Next(ballot.Count + 1), priority ?? Draw(benefits));
-            if (ballot.Count < 3)
-                ballot.Insert(Random.Next(3), Draw(benefits));
+            if (priority != null)
+                ballot.Insert(Random.Next(ballot.Count + 1), priority);
+            while (ballot.Count < 3)
+                ballot.Insert(Random.Next(ballot.Count + 1), Draw(benefits.Count > 0 ? benefits : traps));
             return ballot;
         }
 
@@ -238,27 +272,64 @@ namespace Bonkipelago
             if (candidates.Count > 0) options.Add(Draw(candidates));
         }
 
-        static CrowdChoice Reward(string title, Func<bool> grant, string displayTitle = null)
+        static CrowdChoice Reward(string title, Func<bool> grant, string displayTitle = null, string pollTitle = null)
         {
             return new CrowdChoice(title, () =>
             {
                 if (!grant()) GiveGold(RollGoldPercent());
-            }, displayTitle);
+            }, displayTitle, pollTitle);
         }
 
         internal static int RollGoldPercent() => Random.Next(10, 41);
 
+        static CrowdChoice OneReward(string label, Func<bool> grant) =>
+            Reward("+1 " + label, grant, CrowdFeedback.Benefit("+1") + " " + label);
+
+        internal static int PercentAmount(int total, int percent) =>
+            Math.Max(1, UnityEngine.Mathf.RoundToInt(total * (percent / 100f)));
+
+        static int CurrencyGain(int balance, int percent)
+        {
+            balance = Math.Max(0, balance);
+            return Math.Min(int.MaxValue - balance, PercentAmount(balance, percent));
+        }
+
+        internal static string Estimate(int amount)
+        {
+            if (amount < 10000) return $"(~{amount})";
+            if (amount < 1000000) return FormattableString.Invariant($"(~{amount / 1000d:0.#}K)");
+            return FormattableString.Invariant($"(~{amount / 1000000d:0.#}M)");
+        }
+
+        static CrowdChoice PercentageReward(string name, int percent, int amount, Func<bool> grant)
+        {
+            var value = $"+{percent}%";
+            var estimate = Estimate(amount);
+            return Reward($"{value} {name} {estimate}", grant, CrowdFeedback.BenefitLabel(value, name, estimate));
+        }
+
+        static CrowdChoice HealReward(PlayerHealth health, int percent, Func<bool> grant)
+        {
+            var amount = Math.Min(health.maxHp - health.hp, PercentAmount(health.maxHp, percent));
+            var estimate = Estimate(amount);
+            var value = percent + "%";
+            var title = $"Heal {value} Max HP {estimate}";
+            var pollTitle = title.Length <= CrowdChoice.PollTitleLimit ? title : $"Heal {value} HP {estimate}";
+            return Reward(title, grant, "Heal " + CrowdFeedback.BenefitLabel(value, "Max HP", estimate), pollTitle);
+        }
+
         static void GiveGold(int percent)
         {
             var inventory = GameManager.Instance.GetPlayerInventory();
-            var gold = Math.Max(0, inventory.goldInt);
-            var remaining = Math.Max(1, UnityEngine.Mathf.RoundToInt(gold * (percent / 100f)));
+            var remaining = CurrencyGain(inventory.goldInt, percent);
+            if (remaining == 0) return;
             var added = 0;
             void PayGold()
             {
                 if (GameManager.Instance.GetPlayerInventory().Pointer != inventory.Pointer)
                     return;
                 var before = inventory.goldInt;
+                remaining = Math.Min(remaining, int.MaxValue - Math.Max(0, before));
                 var available = PlayerInventory.maxGoldPerFrame - PlayerInventory.goldThisFrame;
                 var amount = Math.Min(remaining, available);
                 if (amount > 0)
@@ -297,8 +368,14 @@ namespace Bonkipelago
             var label = UpgradeLabel(name, count);
             var amount = "+" + count;
             var title = amount + " " + label;
-            if (title.Length > 25) title = $"Upgrade {name}×{count}";
-            if (title.Length > 25) title = amount + " " + UpgradeLabel(kind, count);
+            var pollTitle = title;
+            if (title.Length > CrowdChoice.PollTitleLimit)
+            {
+                var shortName = name == "Projectile Speed Tome" ? "Shot Speed Tome" : name;
+                pollTitle = $"{amount} {shortName} {(count == 1 ? "Level" : "Levels")}";
+                if (pollTitle.Length > CrowdChoice.PollTitleLimit) pollTitle = $"{amount} {shortName} Lv";
+                if (pollTitle.Length > CrowdChoice.PollTitleLimit) pollTitle = amount + " " + UpgradeLabel(kind, count);
+            }
             options.Add(Reward(title, () =>
             {
                 var applied = 0;
@@ -314,7 +391,7 @@ namespace Bonkipelago
                 if (applied == 0) return false;
                 CrowdFeedback.ShowScore("+" + applied, UpgradeLabel(name, applied));
                 return true;
-            }, CrowdFeedback.Benefit(amount) + " " + label));
+            }, CrowdFeedback.Benefit(amount) + " " + label, pollTitle));
         }
 
         static string UpgradeLabel(string name, int count) => name + (count == 1 ? " Upgrade" : " Upgrades");

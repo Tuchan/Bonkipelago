@@ -605,7 +605,7 @@ namespace Bonkipelago
             var canvas = Cache.GetGameObject("AlwaysManagers/AlwaysUI/Canvas");
             var UIArrows = Cache.GetChild(canvas, "SelectionArrowNEW");
             var selectionArrow = Cache.GetComponent<SelectionArrow>(UIArrows);
-            var myButton = Cache.GetComponent<MyButton>(gameObject);
+            var myButton = gameObject.GetComponent<MyButton>();
             if (myButton != null)
             {
                 selectionArrow.OnButtonHover(myButton);

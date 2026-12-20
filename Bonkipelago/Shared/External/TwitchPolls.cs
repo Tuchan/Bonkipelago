@@ -152,13 +152,24 @@ namespace Bonkipelago
             });
         }
 
+        static string ChatAnnouncement(List<CrowdChoice> choices, int duration)
+        {
+            string Format(bool compact)
+            {
+                var options = choices.Select((choice, index) => $"[{index + 1}]\u00A0{(compact ? choice.PollTitle : choice.Title)}");
+                return $"({duration}s) Type a number to vote! • " + string.Join(" • ", options);
+            }
+
+            var message = Format(false);
+            return message.Length <= 500 ? message : Format(true);
+        }
+
         static async Task StartChatVote(List<CrowdChoice> choices, int run)
         {
             try
             {
                 var duration = TwitchAuth.Current.PollSeconds;
-                var options = string.Join(" • ", choices.Select((choice, index) => $"[{index + 1}]\u00A0{choice.Title}"));
-                await TwitchChatVote.Announce($"({duration}s) Type a number to vote! • {options}");
+                await TwitchChatVote.Announce(ChatAnnouncement(choices, duration));
                 Utils.RunLater(() =>
                 {
                     _busy = false;
@@ -210,17 +221,18 @@ namespace Bonkipelago
                 var broadcaster = TwitchAuth.UserId;
                 if (string.IsNullOrEmpty(broadcaster)) throw new Exception("No broadcaster found for token");
                 var duration = TwitchAuth.Current.PollSeconds;
+                var titles = choices.Select(choice => choice.PollTitle).ToArray();
                 var result = await Request(HttpMethod.Post, "polls", new
                 {
                     broadcaster_id = broadcaster,
-                    title = choices.All(choice => choice.IsTrap) ? "Choose a Bonkipelago trap" : "Choose a Bonkipelago reward or trap",
-                    choices = choices.Select(c => new { title = c.Title }).ToArray(),
+                    title = "Choose What Happens Next",
+                    choices = titles.Select(title => new { title }).ToArray(),
                     duration
                 });
                 var data = result["data"]?[0];
                 var poll = (string)data?["id"];
                 if (string.IsNullOrEmpty(poll)) throw new Exception("Twitch did not return a poll ID");
-                var ids = TwitchPollResults.ChoiceIds(choices.Select(choice => choice.Title).ToArray(), data?["choices"] as JArray);
+                var ids = TwitchPollResults.ChoiceIds(titles, data?["choices"] as JArray);
                 for (var i = 0; i < choices.Count; i++) choices[i].TwitchId = ids[i];
                 var started = (DateTimeOffset?)data?["started_at"]
                     ?? throw new Exception("Twitch did not return the poll start time");

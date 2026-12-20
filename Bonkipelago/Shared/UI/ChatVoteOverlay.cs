@@ -11,8 +11,14 @@ namespace Bonkipelago.UI
 {
     internal static class ChatVoteOverlay
     {
+        const float DefaultWidth = 460f;
+        const float DefaultHeight = 222f;
         static GameObject _root;
+        static RectTransform _panel;
+        static Image _background;
         static CanvasGroup _canvasGroup;
+        static bool _editing;
+        static Vector2 _lastSize;
         internal static RectTransform Objective { get; set; }
         static TextMeshProUGUI _heading;
         static TextMeshProUGUI _timer;
@@ -40,16 +46,48 @@ namespace Bonkipelago.UI
             Visible = true;
             _showingResult = false;
             _twitchPoll = twitchPoll;
+            SetBallot(choices, twitchPoll ? "TWITCH POLL" : "CHAT VOTE");
+            VoteEffects.Open(_panel);
+            UpdateVote(new int[3], secondsRemaining);
+        }
+
+        static void SetBallot(string[] choices, string heading)
+        {
             _root.SetActive(true);
-            AlignToObjective();
+            UpdateLayout();
             _heading.color = Color.white;
-            _heading.text = twitchPoll ? "TWITCH POLL" : "CHAT VOTE";
+            _heading.text = heading;
             _titles = choices;
             for (var i = 0; i < 3; i++)
                 SetChoiceLabel(i, "#BF94FF");
             Array.Fill(DisplayedVotes, -1);
-            VoteEffects.Open(_root.transform);
-            UpdateVote(new int[3], secondsRemaining);
+        }
+
+        internal static void SetEditing(bool editing)
+        {
+            if (_editing == editing) return;
+            _editing = editing;
+            if (Visible || _root == null) return;
+            VoteEffects.Clear();
+            if (editing) ShowLayoutSample();
+            else
+            {
+                _canvasGroup.alpha = 0f;
+                _root.SetActive(false);
+            }
+        }
+
+        static void ShowLayoutSample()
+        {
+            SetBallot(new[]
+            {
+                "Enemy Swarm " + CrowdFeedback.Penalty("(40s)"),
+                "Heal " + CrowdFeedback.BenefitLabel("35%", "Max HP", CrowdVotes.Estimate(49)),
+                CrowdFeedback.Penalty("3x") + " Tornado Storm"
+            }, "VOTE PREVIEW");
+            _canvasGroup.alpha = 1f;
+            _timer.text = "24s";
+            ShowCounts(new[] { 8, 3, 5 });
         }
 
         internal static void UpdateVote(int[] votes, float secondsRemaining)
@@ -68,6 +106,7 @@ namespace Bonkipelago.UI
                 return;
             }
             _showingResult = true;
+            VoteEffects.Clear();
             _timer.text = "";
             ShowCounts(votes);
             _winner = winner;
@@ -83,8 +122,7 @@ namespace Bonkipelago.UI
             _heading.text = "TIEBREAKER!";
             _tieSteps = 12 + Array.IndexOf(leaders, winner);
             Highlight(leaders[0]);
-            _heading.color = Counts[leaders[0]].color;
-            VoteEffects.Highlight(Bars[leaders[0]], _heading.color, true);
+            VoteEffects.Highlight(first: true);
         }
 
         static void Reveal()
@@ -95,15 +133,13 @@ namespace Bonkipelago.UI
             {
                 _heading.color = Color.white;
                 _heading.text = _winner < 0 ? "NO VOTES" : _twitchPoll ? "POLL WINNER" : "CHAT CHOSE";
-                Highlight(_winner);
-                if (_winner >= 0)
-                    SetChoiceLabel(_winner, "#FFD14D");
+                Highlight(_winner, confirmed: true);
             }
             else Visible = false;
             var callback = _onResult;
             _onResult = null;
             callback?.Invoke(_winner);
-            if (Visible && _winner >= 0) VoteEffects.Winner(Bars[_winner], Counts[_winner].color, _trapWinner);
+            if (Visible && _winner >= 0) VoteEffects.Winner(_panel, Bars[_winner], Counts[_winner].color, _trapWinner);
         }
 
         internal static void Tick()
@@ -119,7 +155,7 @@ namespace Bonkipelago.UI
                     if (leader != _highlighted)
                     {
                         Highlight(leader);
-                        VoteEffects.Highlight(Bars[leader], Counts[leader].color, false);
+                        VoteEffects.Highlight(first: false);
                     }
                 }
             }
@@ -127,30 +163,69 @@ namespace Bonkipelago.UI
             if (_root == null || !_root.activeSelf) return;
 
             VoteEffects.Tick();
-            var alpha = Mathf.MoveTowards(_canvasGroup.alpha, Visible ? 1f : 0f, Time.unscaledDeltaTime / 0.25f);
+            var showing = Visible || _editing;
+            var fade = BonkipelagoSettings.VoteParticles ? (showing ? 0.075f : 0.12f) : 0.25f;
+            var alpha = Mathf.MoveTowards(_canvasGroup.alpha, showing ? 1f : 0f, Time.unscaledDeltaTime / fade);
             _canvasGroup.alpha = alpha;
-            if (!Visible && alpha == 0f) _root.SetActive(false);
+            if (alpha == 0f && !showing && !VoteEffects.Active) _root.SetActive(false);
         }
 
         internal static void Hide()
         {
+            if (!Visible) return;
             _showingResult = false;
             Visible = false;
             VoteEffects.Clear();
             _leaders = null;
             _onResult = null;
+            if (_root == null) return;
+            if (_editing) ShowLayoutSample();
+            else VoteEffects.PanelBurst(_panel);
         }
 
-        internal static void AlignToObjective()
+        internal static void SetBackgroundAlpha(float value, bool saveImmediately)
+        {
+            BonkipelagoSettings.SetVoteOpacity(value, saveImmediately);
+            if (_background != null) _background.color = new Color(0f, 0f, 0f, BonkipelagoSettings.VoteOpacity);
+        }
+
+        internal static void ResetPosition()
+        {
+            _panel.anchorMin = _panel.anchorMax = _panel.pivot = Vector2.up;
+            _panel.sizeDelta = new Vector2(DefaultWidth, DefaultHeight);
+            _panel.anchoredPosition = new Vector2(25f, -210f);
+        }
+
+        internal static float Scale(Vector2 size) => Mathf.Min(size.x / DefaultWidth, size.y / DefaultHeight);
+
+        internal static void UpdateLayout()
         {
             if (_root == null || !_root.activeInHierarchy) return;
-            if (Objective == null)
+            var size = _panel.rect.size;
+            if (size != _lastSize)
+            {
+                _lastSize = size;
+                var scale = Scale(size);
+                _heading.fontSize = 25f * scale;
+                _timer.fontSize = 23f * scale;
+                for (int i = 0; i < 3; i++)
+                {
+                    Labels[i].fontSizeMin = Counts[i].fontSizeMin = 12f * scale;
+                    Labels[i].fontSizeMax = Counts[i].fontSizeMax = 21f * scale;
+                }
+            }
+            if (!LogWindow.VoteFollowsObjective) return;
+            if (Objective == null && LogWindow.IsInRun())
             {
                 var inventory = Cache.GetGameObjectWithoutError("GameUI/GameUI/HUD/Top/Inventory");
                 var target = inventory == null ? null : inventory.transform.Find("ObjectiveUi/Content/ObjectivePrefabUi(Clone)/Content");
                 Objective = target == null ? null : target.GetComponent<RectTransform>();
             }
-            if (Objective == null) return;
+            if (Objective == null)
+            {
+                _panel.anchoredPosition = new Vector2(25f, -210f);
+                return;
+            }
             var parent = _root.transform.parent?.GetComponent<RectTransform>();
             if (parent == null) return;
             var targetCanvas = Objective.GetComponentInParent<Canvas>();
@@ -188,36 +263,38 @@ namespace Bonkipelago.UI
             Labels[index].text = CrowdFeedback.Tint((index + 1) + ".", numberColor) + " " + _titles[index];
         }
 
-        static void Highlight(int winner)
+        static void Highlight(int index, bool confirmed = false)
         {
-            _highlighted = winner;
+            _highlighted = index;
+            if (confirmed && index >= 0)
+                SetChoiceLabel(index, "#FFD14D");
             var gold = new Color(1f, 0.82f, 0.3f);
             for (var i = 0; i < 3; i++)
             {
-                Counts[i].color = i == winner ? gold : Color.white;
-                Fills[i].color = i == winner ? gold : new Color(0.55f, 0.36f, 0.85f, 0.95f);
+                Counts[i].color = confirmed && i == index ? gold : Color.white;
+                Fills[i].color = i == index ? gold : new Color(0.55f, 0.36f, 0.85f, 0.95f);
             }
         }
 
-        static bool EnsureCreated()
+        internal static bool EnsureCreated()
         {
             if (_root != null) return true;
             var canvas = Cache.GetGameObjectWithoutError("AlwaysManagers/AlwaysUI/Canvas");
             if (canvas == null) return false;
             _root = new GameObject("ChatVoteOverlay");
             _root.transform.SetParent(canvas.transform, false);
-            var rect = _root.AddComponent<RectTransform>();
-            rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = new Vector2(25f, -210f);
-            rect.sizeDelta = new Vector2(460f, 222f);
-            _canvasGroup = _root.AddComponent<CanvasGroup>();
+            _panel = _root.AddComponent<RectTransform>();
+            _lastSize = Vector2.zero;
+            ResetPosition();
+            LogWindow.AttachVotePanel(_panel);
+            var rect = Rect(_panel, "Ballot", 0f, 0f, DefaultWidth, DefaultHeight);
+            _canvasGroup = rect.gameObject.AddComponent<CanvasGroup>();
             _canvasGroup.alpha = 0f;
             _canvasGroup.interactable = false;
             _canvasGroup.blocksRaycasts = false;
-            var background = _root.AddComponent<Image>();
-            background.color = new Color(0f, 0f, 0f, 1f);
-            background.raycastTarget = false;
+            _background = rect.gameObject.AddComponent<Image>();
+            _background.color = new Color(0f, 0f, 0f, BonkipelagoSettings.VoteOpacity);
+            _background.raycastTarget = false;
             _heading = Text(rect, "Heading", "CHAT VOTE", 15, -12, 290, 30, 25);
             _timer = Text(rect, "Timer", "", 375, -12, 70, 30, 23);
             _timer.alignment = TextAlignmentOptions.Right;
@@ -256,10 +333,10 @@ namespace Bonkipelago.UI
             var child = new GameObject(name);
             child.transform.SetParent(parent, false);
             var rect = child.AddComponent<RectTransform>();
-            rect.anchorMin = rect.anchorMax = new Vector2(0, 1);
-            rect.pivot = new Vector2(0, 1);
-            rect.anchoredPosition = new Vector2(x, y);
-            rect.sizeDelta = new Vector2(width, height);
+            rect.anchorMin = new Vector2(x / DefaultWidth, 1f + (y - height) / DefaultHeight);
+            rect.anchorMax = new Vector2((x + width) / DefaultWidth, 1f + y / DefaultHeight);
+            rect.pivot = Vector2.up;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
             return rect;
         }
 

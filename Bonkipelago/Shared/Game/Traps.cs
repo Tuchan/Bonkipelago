@@ -52,7 +52,6 @@ namespace Bonkipelago
             public int Distance;
             public int Multiplier;
             public int Steps;
-            public int Tornadoes;
             public int Minibosses;
             public int Items;
             public int Vision;
@@ -367,7 +366,7 @@ namespace Bonkipelago
                     break;
                 case "tornado_spawn":
                 {
-                    var tornadoes = crowd ? setting.Tornadoes : 25 * setting.Multiplier;
+                    var tornadoes = 25 * setting.Multiplier;
                     if (tornadoes >= 1)
                     {
                         var effects = EffectManager.Instance;
@@ -375,7 +374,7 @@ namespace Bonkipelago
                         if (effects != null)
                             effects.SpawnTornadoes(tornadoes);
                     }
-                    ShowTrapScore(crowd ? tornadoes.ToString() : setting.Multiplier + "x", crowd ? "Tornadoes" : "Tornado", crowd);
+                    ShowTrapScore(setting.Multiplier + "x", crowd ? "Tornado Storm" : "Tornado", crowd);
                     break;
                 }
                 case "greed_shrine":
@@ -403,9 +402,8 @@ namespace Bonkipelago
                     break;
                 }
                 case "map_fog":
-                    if (crowd && MapFog.CrowdTrapVision() == 0) return false;
                     MapFog.BeginTrap(setting.Vision, setting.Duration);
-                    ShowTrapScore(crowd ? setting.Duration + "s" : setting.Vision.ToString(), crowd ? "Map Fog" : "Vision", crowd);
+                    ShowTrapScore(setting.Vision.ToString(), "Vision");
                     break;
                 case "boss_curse":
                     AddBossCurses(setting.Curses);

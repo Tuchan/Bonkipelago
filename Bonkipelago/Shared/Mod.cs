@@ -48,7 +48,7 @@ namespace Bonkipelago
 
         public static void LateUpdate()
         {
-            ChatVoteOverlay.AlignToObjective();
+            ChatVoteOverlay.UpdateLayout();
             Utils.KeepScores();
             MainMenuIntro.KeepCovered();
             LogWindow.KeepResizeCursor();
@@ -60,6 +60,7 @@ namespace Bonkipelago
             RunStartupDiagnostics.SceneLoaded(sceneName);
             DeathDiagnostics.Scene("scene loaded", sceneName);
             CrowdControlWindow.Close();
+            if (LogWindow.IsEditing()) LogWindow.EndEdit();
             TwitchPolls.Stop();
             ChatVoteOverlay.Objective = null;
             Rewards.SuspendDelivery();

@@ -26,6 +26,8 @@ namespace Bonkipelago
     public class BonkipelagoSettingsData
     {
         public float LogOpacity { get; set; } = 0.66f;
+        public float VoteOpacity { get; set; } = 1f;
+        public bool VoteParticles { get; set; } = true;
         public bool StreamerModeEnabled { get; set; } = false;
         public bool ShowItemDescriptions { get; set; } = false;
         public bool ShowSkinsInUnlocks { get; set; }
@@ -44,6 +46,7 @@ namespace Bonkipelago
         public Dictionary<string, string> EquippedModHats { get; set; } = new();
         public LogWindowRect GameLogRect { get; set; }
         public LogWindowRect MenuLogRect { get; set; }
+        public LogWindowRect VoteRect { get; set; }
     }
 
     internal static class BonkipelagoSettings
@@ -89,6 +92,24 @@ namespace Bonkipelago
                 Save();
             else
                 ScheduleSave();
+        }
+
+        public static float VoteOpacity => _data.VoteOpacity;
+        public static bool VoteParticles => _data.VoteParticles;
+
+        public static void SetVoteOpacity(float value, bool saveImmediately)
+        {
+            _data.VoteOpacity = (float)Math.Round(Math.Clamp(value, 0f, 1f), 2);
+            if (saveImmediately)
+                Save();
+            else
+                ScheduleSave();
+        }
+
+        public static void SetVoteParticles(bool enabled)
+        {
+            _data.VoteParticles = enabled;
+            Save();
         }
 
         public static bool StreamerModeEnabled
@@ -275,6 +296,13 @@ namespace Bonkipelago
 
         public static LogWindowRect GameLogRect => _data.GameLogRect;
         public static LogWindowRect MenuLogRect => _data.MenuLogRect;
+        public static LogWindowRect VoteRect => _data.VoteRect;
+
+        public static void SetVoteRect(float x, float y, float width, float height)
+        {
+            _data.VoteRect = width > 0f && height > 0f ? MakeLogRect(x, y, width, height) : null;
+            Save();
+        }
 
         public static void SetGameLogRect(float x, float y, float width, float height)
         {
@@ -331,6 +359,7 @@ namespace Bonkipelago
                 {
                     _data = loaded;
                     _data.LogOpacity = (float)Math.Round(Math.Clamp(_data.LogOpacity, 0f, 1f), 2);
+                    _data.VoteOpacity = (float)Math.Round(Math.Clamp(_data.VoteOpacity, 0f, 1f), 2);
                     if (!Enum.IsDefined(typeof(PopupCorner), _data.ItemPopupCorner))
                         _data.ItemPopupCorner = PopupCorner.BottomRight;
                     _data.ItemPopupFade = RoundSeconds(_data.ItemPopupFade, 2f);
