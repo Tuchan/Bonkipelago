@@ -321,55 +321,69 @@ namespace Bonkipelago
             return ForcedItem != null && ForcedItem.eItem == Items.ArchipelagoMainItem;
         }
 
-        internal static void EnsureTrapAudio()
+        sealed class TrapRoll(EItemRarity rarity, string buildupPath, string skipPath)
         {
-            if ((_trapBuildup != null && _trapSkip != null) || _trapAudioLoading || _trapAudioFailed)
-                return;
-            _trapAudioLoading = true;
-            _trapAudioLeft = 2;
-            Utils.LoadAudioClipFromAssetBundleAsync("assets/trap_buildup.ogg", clip =>
+            internal EItemRarity Rarity => rarity;
+            internal AudioClip Buildup { get; private set; }
+            internal AudioClip Skip { get; private set; }
+
+            internal void LoadAudio()
             {
-                _trapBuildup = clip;
-                TrapAudioArrived();
-            });
-            Utils.LoadAudioClipFromAssetBundleAsync("assets/trap_skip.ogg", clip =>
+                Utils.LoadAudioClipFromAssetBundleAsync(buildupPath, clip => Buildup = clip);
+                Utils.LoadAudioClipFromAssetBundleAsync(skipPath, clip =>
+                {
+                    if (clip != null && clip.loadState == AudioDataLoadState.Unloaded)
+                        clip.LoadAudioData();
+                    Skip = clip;
+                });
+            }
+
+            internal (AudioClip, AudioClip) ReplaceAudio(ChestOpening opening, (AudioClip, AudioClip) clips)
             {
-                _trapSkip = clip;
-                TrapAudioArrived();
-            });
+                (AudioClip, AudioClip) previous;
+                switch (rarity)
+                {
+                    case EItemRarity.Rare:
+                        previous = (opening.buildupRare, opening.skipRare);
+                        (opening.buildupRare, opening.skipRare) = clips;
+                        break;
+                    case EItemRarity.Epic:
+                        previous = (opening.buildupEpic, opening.skipEpic);
+                        (opening.buildupEpic, opening.skipEpic) = clips;
+                        break;
+                    case EItemRarity.Legendary:
+                        previous = (opening.buildupLegendary, opening.skipLegendary);
+                        (opening.buildupLegendary, opening.skipLegendary) = clips;
+                        break;
+                    default:
+                        throw new ArgumentOutOfRangeException(nameof(rarity));
+                }
+                return previous;
+            }
         }
 
-        static void TrapAudioArrived()
+        internal static void EnsureTrapAudio()
         {
-            _trapAudioLeft--;
-            if (_trapAudioLeft > 0)
+            if (_trapAudioRequested)
                 return;
-            _trapAudioLoading = false;
-            if (_trapBuildup == null || _trapSkip == null)
-                _trapAudioFailed = true;
+            _trapAudioRequested = true;
+            foreach (var roll in TrapRolls)
+                roll.LoadAudio();
         }
 
         static void BeginTrapRoll(ChestOpening opening)
         {
-            if (!IsTrapCard())
+            if (!IsTrapCard() || _trapRoll != null)
                 return;
+            _trapRoll = TrapRolls[System.Random.Shared.Next(TrapRolls.Length)];
+            ForcedItem.rarity = _trapRoll.Rarity;
             _trapOpening = opening;
             _holdOpenClick = true;
             _trapSpinningSeen = false;
             _trapHit = false;
-            if (!_rarityBorrowed)
-            {
-                ForcedItem.rarity = EItemRarity.Legendary;
-                _rarityBorrowed = true;
-            }
             MuteHitAudio(opening);
-            if (opening == null || _trapClipsApplied || _trapBuildup == null || _trapSkip == null)
-                return;
-            _stockBuildup = opening.buildupLegendary;
-            _stockSkip = opening.skipLegendary;
-            opening.buildupLegendary = _trapBuildup;
-            opening.skipLegendary = _trapSkip;
-            _trapClipsApplied = true;
+            if (opening != null && _trapRoll.Buildup != null && _trapRoll.Skip != null)
+                _stockTrapClips = _trapRoll.ReplaceAudio(opening, (_trapRoll.Buildup, _trapRoll.Skip));
         }
 
         internal static void WatchTrapRoll(ChestOpening opening)
@@ -413,10 +427,8 @@ namespace Bonkipelago
 
         static void RestoreTrapRarity()
         {
-            if (!_rarityBorrowed || ForcedItem == null)
-                return;
-            ForcedItem.rarity = Items.ArchipelagoRarity;
-            _rarityBorrowed = false;
+            if (_trapRoll != null && IsTrapCard())
+                ForcedItem.rarity = Items.ArchipelagoRarity;
         }
 
         static void SetFx(GameObject fx, bool on)
@@ -448,14 +460,10 @@ namespace Bonkipelago
 
         static void EndTrapPresentation()
         {
-            if (_trapClipsApplied && _trapOpening != null)
-            {
-                _trapOpening.buildupLegendary = _stockBuildup;
-                _trapOpening.skipLegendary = _stockSkip;
-            }
-            _trapClipsApplied = false;
             if (_trapOpening != null)
             {
+                if (_stockTrapClips is { } clips)
+                    _trapRoll.ReplaceAudio(_trapOpening, clips);
                 RestoreParticle(_trapOpening.backgroundGlow, ref _glowSaved, ref _stockGlow);
                 RestoreParticle(_trapOpening.itemShine, ref _shineSaved, ref _stockShine);
                 if (_trapHit && _trapOpening.fxCorrupted != null)
@@ -463,6 +471,8 @@ namespace Bonkipelago
                 RestoreHitAudio(_trapOpening);
             }
             RestoreTrapRarity();
+            _stockTrapClips = null;
+            _trapRoll = null;
             _trapOpening = null;
             _holdOpenClick = false;
             _trapSpinningSeen = false;

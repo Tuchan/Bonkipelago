@@ -77,14 +77,15 @@ namespace Bonkipelago
 
         internal static ItemData ForcedItem;
 
-        static AudioClip _trapBuildup;
-        static AudioClip _trapSkip;
-        static bool _trapAudioLoading;
-        static bool _trapAudioFailed;
-        static int _trapAudioLeft;
-        static AudioClip _stockBuildup;
-        static AudioClip _stockSkip;
-        static bool _trapClipsApplied;
+        static readonly TrapRoll[] TrapRolls =
+        {
+            new(EItemRarity.Rare, "assets/rollchest_2.wav", "assets/skip_2.wav"),
+            new(EItemRarity.Epic, "assets/rollchest_3.wav", "assets/skip_3.wav"),
+            new(EItemRarity.Legendary, "assets/trap_buildup.ogg", "assets/trap_skip.ogg")
+        };
+        static bool _trapAudioRequested;
+        static TrapRoll _trapRoll;
+        static (AudioClip Buildup, AudioClip Skip)? _stockTrapClips;
         static bool _hitAudioMuted;
         static ChestOpening _trapOpening;
         static bool _holdOpenClick;
@@ -92,7 +93,6 @@ namespace Bonkipelago
         internal static int SkipFrame { get; set; }
         static bool _trapSpinningSeen;
         static bool _trapHit;
-        static bool _rarityBorrowed;
         static bool _rollLive;
         static bool _glowSaved;
         static ParticleSystem.MinMaxGradient _stockGlow;
