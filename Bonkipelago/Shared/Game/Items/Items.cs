@@ -19,6 +19,7 @@ namespace Bonkipelago
         public static readonly EItem ArchipelagoPinkItem = (EItem)4739;
         public static readonly EItem ArchipelagoBlueItem = (EItem)4740;
         public static readonly EItem ArchipelagoGreenItem = (EItem)4741;
+        public static readonly EItem ArchipelagoYellowItem = (EItem)4742;
 
         internal static bool RewardLabeled;
         internal static EItem RewardCard;
@@ -63,6 +64,12 @@ namespace Bonkipelago
                 internalName: "Archipelago Item",
                 rarity: ArchipelagoRarity,
                 eItem: ArchipelagoMainItem,
+                showInUnlocks: false);
+
+            CreateNewItem(
+                internalName: "Archipelago Useful Progression Item",
+                rarity: EItemRarity.Legendary,
+                eItem: ArchipelagoYellowItem,
                 showInUnlocks: false);
 
             CreateNewItem(
