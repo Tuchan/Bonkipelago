@@ -1,19 +1,15 @@
 #if MELONLOADER
 using Il2Cpp;
 using Il2CppAssets.Scripts.Actors.Player;
-using Il2CppAssets.Scripts.Inventory__Items__Pickups.Items;
 #else
 using Assets.Scripts.Actors.Player;
-using Assets.Scripts.Inventory__Items__Pickups.Items;
 #endif
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Text;
 using HarmonyLib;
-using Il2CppInterop.Runtime.InteropTypes;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -21,14 +17,13 @@ namespace Bonkipelago
 {
     internal static class PlayDump
     {
-        static readonly List<string> _descriptions = new();
-        static int _openDescriptions;
-        static string _lastDescription;
-        static bool _announcedDescription;
         static bool _mapSnapshotWritten;
 
         public static void Snapshot(string phase, bool mapConfirmed = false)
         {
+            if (!BonkipelagoSettings.DebugLoggingEnabled)
+                return;
+
             try
             {
                 var text = new StringBuilder();
@@ -55,6 +50,9 @@ namespace Bonkipelago
 
         public static void Mark(string phase)
         {
+            if (!BonkipelagoSettings.DebugLoggingEnabled)
+                return;
+
             try
             {
                 DebugLogHistory.Write(Folder(), "play.txt", phase + " " + DateTime.UtcNow.ToString("o") + "\n", append: true);
@@ -62,97 +60,6 @@ namespace Bonkipelago
             catch (Exception exception)
             {
                 Log.Warning("Play snapshot mark failed: " + exception.GetType().Name + ": " + exception.Message);
-            }
-        }
-
-        public static void NoteItem(string method, ItemData item)
-        {
-            try
-            {
-                _openDescriptions++;
-                var owned = false;
-                foreach (var pair in Items.CustomItems)
-                {
-                    if (pair.Value == item)
-                        owned = true;
-                }
-                var box = item as Il2CppObjectBase;
-                var pointer = box != null ? box.Pointer.ToString("X") : "none";
-                var defined = false;
-                try
-                {
-                    defined = Enum.IsDefined(typeof(EItem), (int)item.eItem);
-                }
-                catch (Exception exception)
-                {
-                    defined = false;
-                    pointer = pointer + " defined-failed " + exception.GetType().Name;
-                }
-                var record = "entering " + method
-                    + "\neItem " + item.eItem + " (" + (int)item.eItem + ")"
-                    + "\ndefined " + defined
-                    + "\npointer " + pointer
-                    + "\ncustomKey " + Items.CustomItems.ContainsKey(item.eItem)
-                    + "\nsameObject " + owned
-                    + "\nregistered " + Items.IsRegistered
-                    + "\nrewardLabeled " + Items.RewardLabeled
-                    + "\nrewardCard " + Items.RewardCard + " (" + (int)Items.RewardCard + ")"
-                    + "\nscene " + SceneManager.GetActiveScene().name
-                    + "\ntime " + DateTime.UtcNow.ToString("o");
-                _descriptions.Add(record);
-                if (_descriptions.Count > 8)
-                    _descriptions.RemoveAt(0);
-                var key = method + " " + (int)item.eItem + " " + pointer;
-                if (key != _lastDescription)
-                {
-                    _lastDescription = key;
-                    Mark("description " + key);
-                }
-                WriteDescriptions();
-                var details = new StringBuilder();
-                try
-                {
-                    var trace = new StackTrace(2, false);
-                    var shown = 0;
-                    for (var i = 0; i < trace.FrameCount && shown < 12; i++)
-                    {
-                        var frame = trace.GetFrame(i);
-                        var caller = frame != null ? frame.GetMethod() : null;
-                        if (caller == null)
-                            continue;
-                        details.AppendLine("at " + caller.DeclaringType + "." + caller.Name);
-                        shown++;
-                    }
-                }
-                catch (Exception exception)
-                {
-                    details.AppendLine("stack failed: " + exception.GetType().Name + ": " + exception.Message);
-                }
-                _descriptions[_descriptions.Count - 1] = record + "\n" + details;
-                WriteDescriptions();
-            }
-            catch (Exception exception)
-            {
-                Log.Warning("Description trace failed: " + exception.GetType().Name + ": " + exception.Message);
-            }
-        }
-
-        public static void NoteFinished(Exception exception, string result)
-        {
-            try
-            {
-                if (_openDescriptions <= 0 || _descriptions.Count == 0)
-                    return;
-                _openDescriptions--;
-                var line = exception == null
-                    ? "returned " + Preview(result)
-                    : "exception " + exception.GetType().Name + ": " + exception.Message;
-                _descriptions[_descriptions.Count - 1] = _descriptions[_descriptions.Count - 1] + "\n" + line;
-                WriteDescriptions();
-            }
-            catch (Exception failure)
-            {
-                Log.Warning("Description trace finish failed: " + failure.GetType().Name + ": " + failure.Message);
             }
         }
 
@@ -447,32 +354,6 @@ namespace Bonkipelago
             foreach (var pair in values)
                 parts.Add(pair.Key + "=" + pair.Value);
             return string.Join(", ", parts);
-        }
-
-        static void WriteDescriptions()
-        {
-            var text = new StringBuilder();
-            text.AppendLine("open " + _openDescriptions);
-            for (var i = 0; i < _descriptions.Count; i++)
-            {
-                text.AppendLine(_descriptions[i]);
-                text.AppendLine();
-            }
-            var path = DebugLogHistory.Write(Folder(), "description.txt", text.ToString());
-            if (_announcedDescription)
-                return;
-            _announcedDescription = true;
-            Log.Warning("Description trace: " + path);
-        }
-
-        static string Preview(string result)
-        {
-            if (result == null)
-                return "null";
-            var text = result.Replace("\r", " ").Replace("\n", " ");
-            if (text.Length > 80)
-                text = text.Substring(0, 80) + "...";
-            return "length " + result.Length + " \"" + text + "\"";
         }
 
         internal static string Folder()

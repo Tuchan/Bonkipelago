@@ -21,7 +21,8 @@ namespace Bonkipelago
 {
     internal static class DeathDiagnostics
     {
-        internal static bool Active { get; private set; }
+        static bool _tracing;
+        internal static bool Active => _tracing && BonkipelagoSettings.DebugLoggingEnabled;
         static int _death;
         static float _started, _nextSample, _nextHeartbeat;
         static Transform _screen;
@@ -34,7 +35,8 @@ namespace Bonkipelago
 
         internal static void Begin()
         {
-            Active = true;
+            _tracing = BonkipelagoSettings.DebugLoggingEnabled;
+            if (!_tracing) return;
             _death++;
             _started = Time.realtimeSinceStartup;
             _nextSample = 0;
@@ -61,11 +63,11 @@ namespace Bonkipelago
 
         internal static void Scene(string phase, string name)
         {
-            Write(phase + ": " + name);
+            if (Active) Write(phase + ": " + name);
             if (phase == "scene initialized" && name == "MainMenu")
             {
                 Write("return to main menu complete");
-                Active = false;
+                _tracing = false;
                 _screen = null;
             }
         }
@@ -73,7 +75,7 @@ namespace Bonkipelago
         internal static void RunStarted()
         {
             Write("new run started");
-            Active = false;
+            _tracing = false;
             _screen = null;
         }
 
@@ -207,12 +209,14 @@ namespace Bonkipelago
 
         static void Postfix(MethodBase __originalMethod, bool __result)
         {
-            if (!__result) DeathDiagnostics.Write(__originalMethod.DeclaringType.Name + " completed");
+            if (!__result && DeathDiagnostics.Active)
+                DeathDiagnostics.Write(__originalMethod.DeclaringType.Name + " completed");
         }
 
         static void Finalizer(MethodBase __originalMethod, Exception __exception)
         {
-            if (__exception != null) DeathDiagnostics.Write(__originalMethod.DeclaringType.Name + " FAILED: " + __exception);
+            if (__exception != null && DeathDiagnostics.Active)
+                DeathDiagnostics.Write(__originalMethod.DeclaringType.Name + " FAILED: " + __exception);
         }
     }
 

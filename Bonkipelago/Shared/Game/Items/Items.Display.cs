@@ -33,9 +33,8 @@ namespace Bonkipelago
     [HarmonyPatch(typeof(ItemData), "GetName")]
     public static class ItemDataGetNamePatch
     {
-        public static bool Prefix(ItemData __instance, ref string __result, out bool __state)
+        public static bool Prefix(ItemData __instance, ref string __result)
         {
-            __state = false;
             var item = __instance?.TryCast<ItemData>();
             if (item == null)
                 return true;
@@ -46,16 +45,7 @@ namespace Bonkipelago
                     : custom.name;
                 return false;
             }
-            __state = true;
-            PlayDump.NoteItem("GetName", item);
             return true;
-        }
-
-        public static Exception Finalizer(Exception __exception, ref string __result, bool __state)
-        {
-            if (__state)
-                PlayDump.NoteFinished(__exception, __result);
-            return __exception;
         }
     }
 
@@ -76,14 +66,7 @@ namespace Bonkipelago
                     : "Take this item to send a Archipelago item!";
                 return false;
             }
-            PlayDump.NoteItem("GetDescription", __instance);
             return true;
-        }
-
-        public static Exception Finalizer(Exception __exception, ref string __result)
-        {
-            PlayDump.NoteFinished(__exception, __result);
-            return __exception;
         }
     }
 

@@ -57,8 +57,11 @@ namespace Bonkipelago
                 attempt.Selection = $"character={CharacterMenu.selectedCharacter}; "
                     + $"map={(map != null ? map.eMap.ToString() : "missing")}; "
                     + $"tierIndex={config?.mapTierIndex}; stage={(stage != null ? stage.name : "missing")}";
-                attempt.Record("map confirmed");
-                Log.Warning($"[RunStartup {attempt.Id}] {attempt.Selection}");
+                if (BonkipelagoSettings.DebugLoggingEnabled)
+                {
+                    attempt.Record("map confirmed");
+                    Log.Warning($"[RunStartup {attempt.Id}] {attempt.Selection}");
+                }
             }
             catch (Exception error)
             {
@@ -71,7 +74,8 @@ namespace Bonkipelago
             var attempt = _attempt;
             if (attempt == null)
                 return;
-            attempt.Record("scene loaded: " + name);
+            if (BonkipelagoSettings.DebugLoggingEnabled)
+                attempt.Record("scene loaded: " + name);
             if (name == "MainMenu")
                 _attempt = null;
         }
@@ -79,7 +83,7 @@ namespace Bonkipelago
         internal static void Method(MethodBase method, object instance, bool entering, Exception error = null)
         {
             var attempt = _attempt;
-            if (attempt == null)
+            if (attempt == null || (error == null && !BonkipelagoSettings.DebugLoggingEnabled))
                 return;
 
             var name = method.DeclaringType.Name + "." + method.Name;
@@ -123,7 +127,7 @@ namespace Bonkipelago
         internal static void CoroutineEnded(MethodBase method, Exception error)
         {
             var attempt = _attempt;
-            if (attempt == null)
+            if (attempt == null || (error == null && !BonkipelagoSettings.DebugLoggingEnabled))
                 return;
             attempt.CoroutineStates.Remove(method);
             attempt.Record(method.DeclaringType.Name + (error == null ? " ended" : " failed: " + error));
@@ -303,7 +307,7 @@ namespace Bonkipelago
 
         static void Prefix(MethodBase __originalMethod, object __instance)
         {
-            if (StateProperties.TryGetValue(__originalMethod, out var property))
+            if (BonkipelagoSettings.DebugLoggingEnabled && StateProperties.TryGetValue(__originalMethod, out var property))
                 RunStartupDiagnostics.Coroutine(__originalMethod, __instance, property);
         }
 
