@@ -172,9 +172,10 @@ export class TrapSettings extends LitElement {
     for (const trap of traps) {
       const spec = this.specs.find((entry) => entry.id === trap.id);
       if (!spec) continue;
-      const count = this._clamp(trap.id, "count", Number(trap.count));
-      counts[trap.id] = count;
-      if (trap.enabled !== false && trap.on !== false && count >= 1) on.add(trap.id);
+      const enabled = trap.enabled !== false && trap.on !== false;
+      const count = Number(trap.count);
+      counts[trap.id] = !enabled && count === 0 ? 0 : this._clamp(trap.id, "count", count);
+      if (enabled) on.add(trap.id);
       const fields = trap.fields || trap;
       if (spec.modes) modes[trap.id] = fields.mode === "chest_price" || fields.mode === 1 || fields.mode === "1" ? "chest_price" : "fixed";
       for (const field of spec.fields) {
