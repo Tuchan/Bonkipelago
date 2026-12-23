@@ -120,7 +120,7 @@ export class ChestSilver extends LitElement {
     example.className = "chest-price-example";
     render(html`
       ${prices.every(price => price < 10000) ? html`
-        <img class="chest-price-photo" src="assets/guide/chest-comparison.webp" alt="Rainbow chest"
+        <img class="chest-price-photo" src="assets/guide/chest-comparison.webp" alt="Archipelago chest"
           @error=${event => event.target.remove()} />
       ` : ""}
       <table>

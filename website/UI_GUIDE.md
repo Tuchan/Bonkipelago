@@ -79,7 +79,7 @@ Every help-enabled label displays a small decorative `?` badge on desktop and mo
 
 Use `attachTooltip` from `tooltip.js`: desktop pointer hints, keyboard focus support, and tap access on touch devices. Current desktop delay is 300ms. Pointer-driven focus must not open a tooltip before its click handler: a first tap opens help and a second tap closes it, without a focus/click double toggle. Keyboard focus still opens help. Never rely on hover alone for essential instructions.
 
-For an example that depends on the current settings, pass a function as the third argument to `attachTooltip`. Return a fresh element on open or `null` for text alone. Give the trigger a matching accessible description. Pricing shows up to three base costs beside the rainbow chest. Only Advanced shows `n` and `prev`. Keep the explanation useful when a short screen leaves no room for the example.
+For an example that depends on the current settings, pass a function as the third argument to `attachTooltip`. Return a fresh element on open or `null` for text alone. Give the trigger a matching accessible description. Pricing shows up to three base costs beside the Archipelago chest. Only Advanced shows `n` and `prev`. Keep the explanation useful when a short screen leaves no room for the example.
 
 Use `hint-image` on `setting-enum` for a 12:5 game screenshot. Add `hint-second` for a side-by-side comparison. Use `hint-layout="detail"` to show an object beside a wider menu or `hint-layout="rows"` to stack two images. Set `hint-ratio` to the combined width / height when the crops need a different aspect ratio. Keep the four regular chests in one row without captions and name them in the image description. Keep labels and rewards legible at phone widths.
 

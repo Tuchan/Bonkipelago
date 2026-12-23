@@ -43,7 +43,7 @@ export function preview(prices, formula, count = 12) {
 }
 
 export function pricingHelp(slots, formula, count) {
-  if (!count) return { prices: [], text: "Raise Checks per character to set prices for rainbow chests." };
+  if (!count) return { prices: [], text: "Raise Checks per character to set prices for Archipelago chests." };
   const { prices, error } = preview(slots, formula, Math.min(3, count));
   if (error) {
     const detail = error.length > 40 ? error.slice(0, 40) + "…" : error;
