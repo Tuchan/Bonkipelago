@@ -45,7 +45,7 @@ export class BonkDropdown extends LitElement {
     this.taken = "";
     this.max = 0;
     this.groups = [];
-    this.branchTaken = [];
+    this.branchTaken = () => [];
     this._open = false;
     this._uid = ++dropdownUid;
     this._selecting = false;
@@ -87,6 +87,9 @@ export class BonkDropdown extends LitElement {
   }
 
   willUpdate(changed) {
+    if (changed.has("_selecting") || changed.has("branchTaken")) {
+      this._taken = new Set(this._selecting ? ["any", ...this.branchTaken()] : []);
+    }
     if (changed.has("options")) {
       const opts = this._opts();
       if (
@@ -98,7 +101,8 @@ export class BonkDropdown extends LitElement {
     }
   }
 
-  updated() {
+  updated(changed) {
+    if (!this._open && !changed.get("_open")) return;
     if (this.grouped || this.multi) refreshButtons(this);
     this._fitPanel();
     this._liftPanel();
@@ -132,7 +136,7 @@ export class BonkDropdown extends LitElement {
   }
 
   _isTaken(id) {
-    return this._selecting && (id === "any" || this.branchTaken.includes(id));
+    return this._taken.has(id);
   }
 
   _room() {
@@ -217,7 +221,8 @@ export class BonkDropdown extends LitElement {
   }
 
   _close() {
-    if (this._open && this.deferSelection && this._selectionChanged) {
+    if (!this._open) return;
+    if (this.deferSelection && this._selectionChanged) {
       this.dispatchEvent(new CustomEvent("bonk-change-group", { detail: [...this.selected], bubbles: true }));
     }
     this._selectionChanged = false;
@@ -350,8 +355,7 @@ export class BonkDropdown extends LitElement {
   _selectBar() {
     if (!this.multi || !this._selecting) return "";
     const count = this._pickedIds().length;
-    const taken = new Set(this.branchTaken);
-    const noneLeft = this._room() <= 0 || this._opts().every((id) => taken.has(id));
+    const noneLeft = this._room() <= 0 || this._opts().every(id => this._isTaken(id));
     return html`
       <div class="dropdown-select-bar">
         <p class="dropdown-select-count" aria-live="polite">${count > this._room() ? `Only ${this._room()} quest slots available; select fewer targets.` : `Add ${count} quests, one per ${this.targetName}. Source quest stays unchanged.`}</p>
@@ -406,12 +410,11 @@ export class BonkDropdown extends LitElement {
       ? `${displayed.length} ${this.targetName === "enemy" ? "enemies" : `${this.targetName}s`}` : this._caption(current);
     const selecting = this.multi && this._selecting;
     const picked = new Set(this._pickedIds());
-    const taken = new Set(selecting ? ["any", ...this.branchTaken] : []);
 
     const renderOption = (id) => {
       const caption = this._caption(id);
       const isPicked = selecting ? picked.has(id) : this.grouped && this.selected.includes(id);
-      const isTaken = taken.has(id);
+      const isTaken = this._isTaken(id);
       return html`
         <div
           class="dropdown-option ${this.icons ? "is-icon" : ""} ${isPicked ? "is-picked" : ""} ${isTaken ? "is-taken" : ""}"
@@ -442,8 +445,9 @@ export class BonkDropdown extends LitElement {
       `;
     };
 
-    const groupedIds = new Set(this.groups.flatMap(group => group.ids));
-    const groups = this.groups.map(group => {
+    const visibleGroups = this._open ? this.groups : [];
+    const groupedIds = new Set(visibleGroups.flatMap(group => group.ids));
+    const groups = visibleGroups.map(group => {
       const options = group.ids.filter(id => opts.includes(id)).map(renderOption);
       if (!options.length) return nothing;
       const heading = this._groupHeading(group, selecting, picked);
@@ -508,7 +512,7 @@ export class BonkDropdown extends LitElement {
           ><img src="assets/banish.png" alt="" /></button>` : ""}
           <div class="dropdown-panel-body ${this.icons ? "is-icons" : ""}"
             role=${this.sheetLabel ? "listbox" : nothing} aria-label=${this.sheetLabel || nothing}>
-            ${this.grouped ? html`<div class="picker-toolbar">
+            ${this._open && this.grouped ? html`<div class="picker-toolbar">
               ${this.multi ? html`<div class="picker-modes" role="group" aria-label="Quest creation mode">
                 <button type="button" aria-pressed=${!selecting} @click=${() => {this._selecting=false;this._picked=[];}}>${buttonText("One quest")}</button>
                 <button type="button" aria-pressed=${selecting} @click=${() => {this._selecting=true;this._picked=[];}}>${buttonText("Separate quests")}</button>
@@ -516,9 +520,9 @@ export class BonkDropdown extends LitElement {
               <p>${selecting ? "Choose targets, then add one quest for each. Counts and filters are copied." : `Select ${this.targetName === "enemy" ? "enemies" : "weapons"} for this quest.`}</p>
               <button type="button" class="quest-who-bulk" @click=${this._selectAll}>${buttonText(this._opts().filter(id=>id!=="any" && !this._isTaken(id)).every(id=>(selecting?this._picked:this.selected).includes(id)) ? "Unselect all" : "Select all")}</button>
             </div>` : ""}
-            ${!selecting ? this.header || "" : ""}
+            ${this._open && !selecting ? this.header || "" : ""}
             ${groups}
-            ${opts.filter(id => !groupedIds.has(id)).map(renderOption)}
+            ${this._open ? opts.filter(id => !groupedIds.has(id)).map(renderOption) : ""}
           </div>
           ${this._selectBar()}
           <div class="dropdown-panel-frame" aria-hidden="true"></div>

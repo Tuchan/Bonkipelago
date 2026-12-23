@@ -207,6 +207,12 @@ Keep the source unchanged and add the previewed new rows; state this in the prev
 
 After creation, each row can be customized independently. Exact controls and wording can be refined, but explicit mode selection, preview, inheritance and a deliberate commit are required.
 
+### Milestones and bulk editing
+
+Offer Milestones on quests with a numeric count, level, rank or duration. Count includes the starting target. Up to uses an inclusive ceiling. Add uses a fixed increment. Multiply rounds each new target to the nearest integer and always advances by at least one. Preview existing targets and overlapping random ranges as skipped. Keep the source in place and insert independent, editable quests next to it. Only the generated target becomes fixed.
+
+Manage works within one quest list. Search narrows Select all and Unselect all. Keep selections from other searches visible in the selected count. Edit jumps back to that quest. Undo reverses the last addition or removal in the same list, preserving other row edits. Loading a preset clears both histories.
+
 ### Filters and amount controls
 
 Filters is for applicable context: tiers, character assignment and progression eligibility. Targets belong in their target picker. Do not duplicate the enemy grid as dozens of text buttons in Filters. Apply this rule to **Kill with weapon too**, not only Kill. If weapon kills can restrict enemy types, give that restriction the same reusable enemy picker, with a clear entry point; do not remove the capability while removing the redundant button list.

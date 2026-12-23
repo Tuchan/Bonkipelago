@@ -2,6 +2,12 @@ import { rangeButton } from "../range-picker.js";
 import { overlaps, validRanges } from "../random-ranges.js";
 import { LitElement, html } from "lit";
 import { branchTarget } from "../quest-targets.js";
+import { repeat } from "lit/directives/repeat.js";
+import {
+  CHARACTER_LEVEL_MAX, COUNT_MAX, MICROWAVE_COUNT_MAX, RUN_LEVEL_MAX, SECONDS_MAX,
+  WEAPON_KILL_MAX, WEAPON_LEVEL_MAX, existingTargets, milestoneQuest, milestoneTarget,
+} from "../quest-milestones.js";
+import { questCount, showMilestones, showQuestManager } from "../quest-tools.js";
 import { ref } from "lit/directives/ref.js";
 import { attachTooltip } from "../tooltip.js";
 
@@ -98,12 +104,6 @@ const TIER_COLORS = Object.fromEntries(
   Object.entries(MAP_TIERS).flatMap(([map, names]) => names.map((name) => [name, MAP_COLORS[map]])),
 );
 const SECONDS_MIN = 1;
-const SECONDS_MAX = 3600;
-const WEAPON_KILL_MAX = 20000;
-const WEAPON_LEVEL_MAX = 99;
-const CHARACTER_LEVEL_MAX = 100;
-const RUN_LEVEL_MAX = 999;
-const MICROWAVE_COUNT_MAX = 999;
 const MICROWAVE_RARITIES = gameData.interactables.microwave_tiers;
 const RARITY_COLORS = {
   Common: "93, 206, 106",
@@ -291,40 +291,39 @@ function targetQuestAction(quest) {
   return `${action} on ${tierWhere(orderedTiers(quest.tiers))}`;
 }
 
-export function questLocationNames(quest) {
-  if (quest.enemy === "none") return [];
+function questAction(quest) {
+  if (quest.enemy === "none") return null;
   if (["kill", "weapon_kill", "weapon_level"].includes(quest.kind) && ((quest.kind === "kill" && quest.enemy === "any") || quest.weapon === "any" || quest.enemies?.length > 1 || quest.weapons?.length > 1 || (quest.kind === "weapon_kill" && quest.enemy && quest.enemy !== "any"))) {
-    const action = targetQuestAction(quest);
-    return (quest.scope === "character" ? quest.characters || gameData.characters : ["Global"]).map((who) => `Quest - ${action} - ${who}`);
+    return targetQuestAction(quest);
   }
   let action;
   if (quest.kind === "tome_level") {
     const tiers = orderedTiers(quest.tiers);
-    if (!tiers.length) return [];
+    if (!tiers.length) return null;
     const tomes = gameData.tomes.filter(id => (quest.tomes || (quest.tome !== "any" ? [quest.tome] : [])).includes(id));
     const target = tomes.length && tomes.length < gameData.tomes.length ? `the ${tomes.map(id => gameData.names.tomes[id]).join(" or ")} tome` : "any tome";
     action = `Upgrade ${target} to level ${quest.level} on ${tierWhere(tiers)}`;
   } else if (quest.kind === "complete_tier") {
     const tiers = orderedTiers(quest.tiers);
-    if (!tiers.length) return [];
+    if (!tiers.length) return null;
     action = completeAction(tiers, quest.rule === "every" ? "every" : "any");
   } else if (quest.kind === "survive_swarm") {
     const tiers = orderedTiers(quest.tiers);
-    if (!tiers.length) return [];
+    if (!tiers.length) return null;
     const seconds = parseInt(quest.seconds, 10);
     action = surviveAction(Number.isFinite(seconds) ? seconds : 1, tiers);
   } else if (quest.kind === "greed_shrines") {
     const tiers = orderedTiers(quest.tiers);
-    if (!tiers.length) return [];
+    if (!tiers.length) return null;
     action = greedAction(!!quest.live, tiers);
   } else if (quest.kind === "weapon_kill") {
     const tiers = orderedTiers(quest.tiers);
-    if (!tiers.length || !WEAPON_IDS.includes(quest.weapon)) return [];
+    if (!tiers.length || !WEAPON_IDS.includes(quest.weapon)) return null;
     const count = parseInt(quest.count, 10);
     action = weaponKillAction(Number.isFinite(count) ? count : 1, quest.weapon, tiers);
   } else if (quest.kind === "weapon_level") {
     const tiers = orderedTiers(quest.tiers);
-    if (!tiers.length || !WEAPON_IDS.includes(quest.weapon)) return [];
+    if (!tiers.length || !WEAPON_IDS.includes(quest.weapon)) return null;
     const level = parseInt(quest.level, 10);
     action = weaponLevelAction(Number.isFinite(level) ? level : 1, quest.weapon, tiers);
   } else if (quest.kind === "blow_microwave") {
@@ -342,7 +341,7 @@ export function questLocationNames(quest) {
     }
   } else if (quest.kind === "run_level") {
     const tiers = orderedTiers(quest.tiers);
-    if (!tiers.length) return [];
+    if (!tiers.length) return null;
     const level = parseInt(quest.level, 10);
     action = runLevelAction(Number.isFinite(level) ? level : 1, tiers);
   } else if (quest.kind === "kill") {
@@ -352,7 +351,7 @@ export function questLocationNames(quest) {
       : `Kill ${count} ${enemyLabel(quest.enemy, true)}`) + tierSuffix(quest.tiers);
   } else {
     const words = OBJECTIVE_LOCATIONS[quest.kind];
-    if (!words) return [];
+    if (!words) return null;
     const [verb, one, many] = words;
     if (quest.count === "all") {
       const where = tierSuffix(quest.tiers) || " on Any Tier";
@@ -361,6 +360,12 @@ export function questLocationNames(quest) {
       action = `${verb} ${quest.count} ${Number(quest.count) === 1 ? one : many}${tierSuffix(quest.tiers)}`;
     }
   }
+  return action;
+}
+
+export function questLocationNames(quest) {
+  const action = questAction(quest);
+  if (!action) return [];
   const whos =
     quest.scope === "character"
       ? Array.isArray(quest.characters)
@@ -442,7 +447,6 @@ const KINDS = {
 };
 
 const COUNT_MIN = 1;
-const COUNT_MAX = 2147483647;
 const QUEST_LIMIT = ((gameData.enemies.length + 1) * 2 + 6) * 2 + 7 * 2 * 2 + 64 + 128 + 64 + 64 + 32 + 64;
 const STEP_OFF = "118, 122, 118";
 const STEP_ON = "74, 186, 122";
@@ -476,10 +480,12 @@ export class QuestObjectives extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this._onQuestCount = () => this.requestUpdate();
+    this._onQuestCount = event => {
+      if (event.target !== this) this.requestUpdate();
+    };
     this._onWhoPointer = (e) => {
       if (this._addOpen) {
-        const add = this.querySelector(".quest-add");
+        const add = this.querySelector(".quest-add.is-open");
         if (!add || !add.contains(e.target)) this._addOpen = false;
       }
       if (this._openFilters != null) {
@@ -493,7 +499,10 @@ export class QuestObjectives extends LitElement {
     };
     this._onWhoKey = (e) => {
       if (e.key !== "Escape") return;
-      if (this._addOpen) this._addOpen = false;
+      if (this._addOpen) {
+        this.querySelector(".quest-add.is-open button")?.focus();
+        this._addOpen = false;
+      }
       this._openFilters = null;
       this._openRarity = null;
     };
@@ -525,22 +534,22 @@ export class QuestObjectives extends LitElement {
     this.dispatchEvent(new CustomEvent("quest-change", { bubbles: true }));
     if (this._announced === this._items.length) return;
     this._announced = this._items.length;
-    document.dispatchEvent(new CustomEvent("quest-count"));
+    this.dispatchEvent(new CustomEvent("quest-count", { bubbles: true }));
   }
 
   _placePanels() {
     const mobile = window.matchMedia("(max-width: 720px)").matches;
-    for (const panel of this.querySelectorAll(".dropdown-panel")) {
+    for (const panel of this.querySelectorAll(".dropdown-panel:not([hidden])")) {
       const typeList = panel.closest(".quest-add, .quest-kind");
       if (!typeList) {
         liftPanel(panel);
         continue;
       }
-      if (!mobile || panel.hidden) {
+      if (!mobile) {
         panel.style.top = "";
         panel.style.maxHeight = "";
         panel.style.overflow = "";
-        if (!panel.hidden) liftPanel(panel);
+        liftPanel(panel);
         continue;
       }
       placeOnScreen(panel, typeList);
@@ -593,7 +602,72 @@ export class QuestObjectives extends LitElement {
 
   _add(kind) {
     this._addOpen = false;
-    this._items = [...this._items, this._blank(KINDS[kind].create())];
+    if (!this._remaining()) return;
+    const item = this._blank(KINDS[kind].create());
+    this._changeItems([...this._items, item]);
+    this._jump(item.id);
+  }
+
+  async _jump(id) {
+    await this.updateComplete;
+    const card = this.querySelector(`[data-quest-id="${id}"]`);
+    card?.scrollIntoView({ block: "nearest" });
+    card?.querySelector(".quest-kind .dropdown-trigger")?.focus({ preventScroll: true });
+  }
+
+  _changeItems(items) {
+    this._previous = this._items;
+    this._items = items;
+  }
+
+  _remove(ids) {
+    this._changeItems(this._items.filter(item => !ids.has(item.id)));
+  }
+
+  _undo() {
+    this._items = this._previous;
+    this._previous = null;
+  }
+
+  _description(item) {
+    const quest = this._serialize(item);
+    const kind = KIND_LABELS[KIND_IDS.indexOf(item.kind)];
+    const title = questAction(quest)?.replace(/ on Any Tier$/, "")
+      .replace(/^Kill 1 enemies\b/, "Kill 1 enemy") ?? `${kind} (incomplete)`;
+    const details = [];
+    const target = milestoneTarget(item);
+    const range = target && item.ranges?.[target.field];
+    if (range) details.push(`Random ${target.label.toLowerCase()} ${range.join("–")}`);
+    if (item.ranges?.amount) details.push(`${item.ranges.amount.map(n => Math.min(n, this.characterLimit)).join("–")} characters`);
+    if (this.scope === "character") details.push(this._whoLabel(item).text);
+    if (quest.progression === "exclude") details.push("No progression items");
+    const detail = details.join(" · ");
+    const pool = this.scope === "character" ? this._selectedCharacters(item).map(c => c.label) : [];
+    const search = [kind, title, detail, ...pool, this._filterLabel(item), ...(quest.tiers ?? [])].join(" ").toLowerCase();
+    return { id: item.id, title, detail, search };
+  }
+
+  _manage() {
+    const scope = this.scope === "character" ? "Per character" : "Global";
+    showQuestManager(scope, this._items.map(item => this._description(item)),
+      ids => this._remove(ids), id => this._jump(id));
+  }
+
+  _milestones(item) {
+    const target = milestoneTarget(item);
+    const source = this._objective(item);
+    const existing = existingTargets(source, this._items.map(row => this._objective(row)));
+    const start = item.ranges?.[target.field]?.[1] ?? this._serialize(item)[target.field];
+    showMilestones({
+      ...target, ...this._description(item), existing, start,
+      remaining: this._remaining(), limit: QUEST_LIMIT,
+    }, values => {
+      const items = [...this._items];
+      const index = items.indexOf(item);
+      if (index < 0 || values.length > this._remaining()) return;
+      items.splice(index + 1, 0, ...values.map(value => milestoneQuest(item, value, nextId++)));
+      this._changeItems(items);
+    });
   }
 
   _setKind(item, kind) {
@@ -613,10 +687,6 @@ export class QuestObjectives extends LitElement {
   _setAll(item, all) {
     item.all = all;
     this._items = [...this._items];
-  }
-
-  _remove(id) {
-    this._items = this._items.filter((item) => item.id !== id);
   }
 
   _setEnemy(item, enemy) {
@@ -956,6 +1026,10 @@ export class QuestObjectives extends LitElement {
   }
 
   load(quests) {
+    this._previous = null;
+    this._openFilters = null;
+    this._openRarity = null;
+    this._addOpen = false;
     this._items = quests
       .filter((quest) => quest.scope === this.scope && KINDS[quest.kind])
       .map((quest) => {
@@ -1471,8 +1545,8 @@ export class QuestObjectives extends LitElement {
   _branchMany(item, singular, ids) {
     const taken = this._branchTaken(item, singular, ids);
     const available = [...new Set(ids)].filter(id => id !== "any" && !taken.includes(id));
-    if (available.length > this._remaining()) return;
-    this._items = [...this._items, ...available.map(id => ({...this._branch(item, singular, id), id:nextId++}))];
+    if (!available.length || available.length > this._remaining()) return;
+    this._changeItems([...this._items, ...available.map(id => ({...this._branch(item, singular, id), id:nextId++}))]);
   }
 
   _counting(item, noun) {
@@ -1485,7 +1559,7 @@ export class QuestObjectives extends LitElement {
     </div>`;
   }
 
-  _row(item) {
+  _row(item, remaining) {
     const weapon = item.kind === "weapon_kill" || item.kind === "weapon_level";
     const tome = item.kind === "tome_level";
     const characterLevel = item.kind === "character_level";
@@ -1533,12 +1607,12 @@ export class QuestObjectives extends LitElement {
                     multi
                     grouped
                     target-name="weapon"
-                    .max=${this._remaining()}
+                    .max=${remaining}
                     .selected=${item.weapons?.length ? item.weapons : [item.weapon]}
                     options=${WEAPON_IDS.join("|")}
                     labels=${WEAPON_LABELS.join("|")}
                     .value=${item.weapon}
-                    .branchTaken=${this._branchTaken(item,"weapon",WEAPON_IDS)}
+                    .branchTaken=${() => this._branchTaken(item, "weapon", WEAPON_IDS)}
                     .header=${item.kind === "weapon_kill" ? this._counting(item,"weapon") : ""}
                     @bonk-add-many=${event=>this._branchMany(item,"weapon",event.detail)}
                     @bonk-change-group=${(e) => {
@@ -1555,7 +1629,7 @@ export class QuestObjectives extends LitElement {
         ${tome ? this._field("tome", html`
           <bonk-dropdown class="quest-weapon" icons="assets/tomes" grouped multi target-name="tome"
             .selected=${item.tomes?.length ? item.tomes : [item.tome]}
-            .max=${this._remaining()} .branchTaken=${this._branchTaken(item,"tome",TOME_IDS)}
+            .max=${remaining} .branchTaken=${() => this._branchTaken(item, "tome", TOME_IDS)}
             @bonk-add-many=${event=>this._branchMany(item,"tome",event.detail)}
             options=${TOME_IDS.join("|")} labels=${TOME_LABELS.join("|")} .value=${item.tome}
             @bonk-change-group=${e => { item.tome = e.detail[0]; item.tomes = e.detail.length > 1 ? e.detail : undefined; this._items = [...this._items]; }}
@@ -1569,8 +1643,8 @@ export class QuestObjectives extends LitElement {
                   grouped
                   defer-selection
                   ?multi=${item.kind === "kill"}
-                  .max=${this._remaining()}
-                  .branchTaken=${this._branchTaken(item,"enemy",ENEMY_IDS)}
+                  .max=${remaining}
+                  .branchTaken=${() => this._branchTaken(item, "enemy", ENEMY_IDS)}
                   @bonk-add-many=${event=>this._branchMany(item,"enemy",event.detail)}
                   target-name="enemy"
                   icons="assets/enemies"
@@ -1659,20 +1733,21 @@ export class QuestObjectives extends LitElement {
         ${microwave ? this._microwaveCountField(item) : ""}
         ${counted && !item.all ? this._countField(item) : ""}
         ${this._filterField(item)}
-        ${this._field(
-          "remove",
-          html`
-            <button
-              type="button"
-              class="quest-remove"
-              style="--button-color: 200, 72, 72"
-              @click=${() => this._remove(item.id)}
-            >
-              ${buttonText("REMOVE")}
-            </button>
-          `,
-          "quest-field-remove",
-        )}
+        <div class="quest-actions">
+          ${milestoneTarget(item) ? this._field("milestones", html`
+            <button type="button" class="quest-milestones" aria-label="Create milestones"
+              ?disabled=${item.enemy === "none" || item.tiers?.size === 0 || (this.scope === "character" && !!this._characterWarning(item))}
+              @click=${() => this._milestones(item)}>
+              <svg viewBox="0 0 24 16" aria-hidden="true" fill="currentColor">
+                <path d="M1 11h6v4H1zm8-5h6v9H9zm8-5h6v14h-6z"/>
+              </svg>
+            </button>`) : ""}
+          ${this._field("remove", html`
+            <button type="button" class="quest-remove" aria-label="Remove quest"
+              @click=${() => this._remove(new Set([item.id]))}>
+              <img src="assets/banish.png" alt="" />
+            </button>`)}
+        </div>
       </div>
     `;
   }
@@ -1786,9 +1861,9 @@ export class QuestObjectives extends LitElement {
             <img src="assets/banish.png" alt="" />
           </button>
           <div class="quest-filter-scroll">
-            ${sections.includes("logic") ? this._logicSection(item) : ""}
-            ${sections.includes("tiers") ? this._tierSection(item) : ""}
-            ${sections.includes("characters") ? this._characterSection(item) : ""}
+            ${open && sections.includes("logic") ? this._logicSection(item) : ""}
+            ${open && sections.includes("tiers") ? this._tierSection(item) : ""}
+            ${open && sections.includes("characters") ? this._characterSection(item) : ""}
           </div>
           <div class="dropdown-panel-frame" aria-hidden="true"></div>
         </div>
@@ -1909,7 +1984,7 @@ export class QuestObjectives extends LitElement {
     `;
   }
 
-  _card(item, duplicates) {
+  _card(item, duplicates, remaining) {
     const open = this._openFilters === item.id;
     const warnings = [];
     const missingEnemy = ["kill", "weapon_kill"].includes(item.kind) && item.enemy === "none";
@@ -1943,8 +2018,8 @@ export class QuestObjectives extends LitElement {
       if (character) warnings.push(character);
     }
     return html`
-      <div class="quest-card">
-        ${this._row(item)}
+      <div class="quest-card" data-quest-id=${item.id}>
+        ${this._row(item, remaining)}
         ${missingEnemy ? html`<p class="starting-warning quest-enemy-warning">Select at least one enemy for this quest.</p>` : ""}
         ${warnings.map((text) => html`<p class="starting-warning">${text}</p>`)}
       </div>
@@ -1960,7 +2035,7 @@ export class QuestObjectives extends LitElement {
       intervals.push(key === "amount" ? pair.map(n => Math.min(n, this.characterLimit)) : pair);
       quest[key] = 1;
     }
-    const key = questLocationNames({ ...quest, scope: "global" })[0] ?? item.id;
+    const key = questAction({ ...quest, scope: "global" }) ?? item.id;
     return { key, intervals, id: item.id };
   }
 
@@ -1988,33 +2063,49 @@ export class QuestObjectives extends LitElement {
     return [];
   }
 
-  render() {
-    const warnings = this._warnings();
-    const duplicates = this._duplicates();
+  _toolbar(position, remaining) {
+    const open = this._addOpen === position;
+    const count = this._items.length;
+    const change = this._previous ? count - this._previous.length : 0;
     return html`
-      <div class="quest-objectives">
-        ${warnings.map((text) => html`<p class="starting-warning">${text}</p>`)}
-        ${this._items.map((item) => this._card(item, duplicates))}
-        <div class="quest-add ${this._addOpen ? "is-open" : ""}">
+      <div class="quest-toolbar">
+        <div class="quest-add ${open ? "is-open" : ""}">
           <button
             type="button"
-            style=${`--button-color: 74, 186, 122`}
-            aria-expanded=${this._addOpen ? "true" : "false"}
+            ?disabled=${!remaining}
+            aria-expanded=${open}
             aria-haspopup="listbox"
             aria-label="Add quest"
-            @click=${() => {
-              this._addOpen = !this._addOpen;
+            @click=${async event => {
+              this._addOpen = open ? false : position;
+              if (!open && event.detail === 0) {
+                await this.updateComplete;
+                this.querySelector(".quest-add.is-open .dropdown-option")?.focus();
+              }
             }}
           >
             ${buttonText("ADD QUEST")}
           </button>
-          <div class="dropdown-panel" role="listbox" aria-label="Quest type" ?hidden=${!this._addOpen}>
+          <div class="dropdown-panel" role="listbox" aria-label="Quest type" ?hidden=${!open}
+            @keydown=${event => {
+              if (["Enter", " "].includes(event.key)) {
+                event.preventDefault();
+                event.target.click();
+              } else if (["ArrowDown", "ArrowUp"].includes(event.key)) {
+                event.preventDefault();
+                const list = event.target.parentElement;
+                const next = event.key === "ArrowDown" ? event.target.nextElementSibling ?? list.firstElementChild
+                  : event.target.previousElementSibling ?? list.lastElementChild;
+                next.focus();
+              }
+            }}>
             <div class="dropdown-panel-body">
               ${KIND_IDS.map(
                 (id, index) => html`
                   <div
                     class="dropdown-option"
                     role="option"
+                    tabindex="0"
                     @click=${() => this._add(id)}
                   >
                     <span>${KIND_LABELS[index]}</span>
@@ -2025,6 +2116,28 @@ export class QuestObjectives extends LitElement {
             <div class="dropdown-panel-frame" aria-hidden="true"></div>
           </div>
         </div>
+        ${count ? html`<button type="button" class="quest-manage" @click=${this._manage}>
+          ${buttonText(`Manage (${count})`)}
+        </button>` : ""}
+        ${change ? html`<div class="quest-history" role="status">
+          ${change > 0 ? "Added" : "Removed"} ${questCount(Math.abs(change))}
+          <button type="button" ?disabled=${-change > remaining} @click=${this._undo}>${buttonText("Undo")}</button>
+        </div>` : ""}
+        ${!remaining ? html`<span>Quest limit reached</span>` : ""}
+      </div>
+    `;
+  }
+
+  render() {
+    const warnings = this._warnings();
+    const duplicates = this._duplicates();
+    const remaining = this._remaining();
+    return html`
+      <div class="quest-objectives">
+        ${warnings.map((text) => html`<p class="starting-warning">${text}</p>`)}
+        ${this._toolbar("top", remaining)}
+        ${repeat(this._items, item => item.id, item => this._card(item, duplicates, remaining))}
+        ${this._items.length >= 5 ? this._toolbar("bottom", remaining) : ""}
       </div>
     `;
   }
