@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import gameData from "../../shared/game_data.json" with { type: "json" };
 import { planSlot } from "./slot-plan.js";
+import { presetGroups } from "./presets.js";
 
 function settings(overrides = {}) {
   return {
@@ -25,6 +26,26 @@ function checkFit(summary) {
   assert.equal(summary.items.total, summary.locations.total);
   assert.ok(summary.open >= 0);
   assert.ok(summary.free >= 0);
+}
+
+for (const { templates } of presetGroups) {
+  for (const { title, settings: preset } of templates) {
+    test(`${title} can place the full item pool at both ends of its ranges`, t => {
+      const input = settings({
+        tumbleweed_unlock: true,
+        ...preset,
+        powerups: { ...gameData.powerups, ...preset.powerups },
+      });
+      for (const [key, value] of Object.entries(input)) {
+        if (typeof value === "boolean") input[key] = String(value);
+      }
+      const random = t.mock.method(Math, "random", () => 0);
+      checkFit(planSlot(input).summary);
+      checkFit(planSlot(input, true).summary);
+      random.mock.mockImplementation(() => 0.999999);
+      checkFit(planSlot(input, true).summary);
+    });
+  }
 }
 
 test("base pool includes one starting item per rarity even with run starts disabled", () => {

@@ -1,6 +1,7 @@
 import { LitElement, html } from "lit";
 import premades from "../templates.json";
 import { everyQuest } from "../every-quest.js";
+import { presetGroups } from "../presets.js";
 import { refreshButtons } from "../site-shell.js";
 import {
   applySettings,
@@ -18,6 +19,35 @@ function fileName(title) {
 }
 
 const PAGE_EDIT_EVENTS = ["click", "input", "change", "focusout", "keydown", "bonk-change", "range-change"];
+
+const groups = [
+  ...presetGroups,
+  { label: "Community", layout: "community", templates: premades.map(template => ({
+    description: "",
+    ...template,
+    byline: template.credit ? `by ${template.credit}` : "",
+  })) },
+  { label: "Other", templates: [everyQuest], extraIds: ["custom"] },
+];
+const templates = groups.flatMap(group => group.templates);
+const dropdownGroups = groups.map(({ label, layout, templates: entries, extraIds = [] }) => ({
+  label, layout,
+  ids: [...entries.map(entry => String(templates.indexOf(entry))), ...extraIds],
+}));
+
+function presetLabel({ title, time, byline }) {
+  if (time) return `${title} (${time})`;
+  return byline ? `${title} ${byline}` : title;
+}
+
+function renderPreset(id, caption) {
+  const preset = templates[id];
+  if (!preset?.time && !preset?.byline) return html`<span>${caption}</span>`;
+  return html`
+    <span>${preset.title}</span>
+    <small>${preset.time || preset.byline}</small>
+  `;
+}
 
 function download(name, text) {
   const blob = new Blob([text], { type: "application/x-bonk" });
@@ -51,12 +81,7 @@ export class TemplatePicker extends LitElement {
 
   constructor() {
     super();
-    this._templates = [...premades, everyQuest].map((template) => ({
-      title: template.title,
-      credit: template.credit,
-      description: template.description || "",
-      settings: template.settings,
-    }));
+    this._templates = templates;
     this._value = "custom";
     this._title = "";
     this._credit = "";
@@ -72,6 +97,12 @@ export class TemplatePicker extends LitElement {
     super.connectedCallback();
     if (this._listening) return;
     this._listening = true;
+    this._resize = new ResizeObserver(([entry]) => {
+      if (this._width === entry.contentRect.width) return;
+      this._width = entry.contentRect.width;
+      this._fitDescription();
+    });
+    this._resize.observe(this);
     this._onPageEdit = (event) => {
       if (this._applying || this._value === "custom") return;
       if (event.target instanceof Node && this.contains(event.target)) return;
@@ -84,6 +115,7 @@ export class TemplatePicker extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this._resize.disconnect();
     if (!this._onPageEdit) return;
     for (const type of PAGE_EDIT_EVENTS) {
       document.removeEventListener(type, this._onPageEdit);
@@ -97,6 +129,10 @@ export class TemplatePicker extends LitElement {
 
   updated() {
     refreshButtons(this);
+    this._fitDescription();
+  }
+
+  _fitDescription() {
     const area = this.querySelector(".template-description");
     if (area) {
       area.style.height = "auto";
@@ -110,9 +146,7 @@ export class TemplatePicker extends LitElement {
 
   _labels() {
     return [
-      ...this._templates.map((template) =>
-        template.credit ? `${template.title} by ${template.credit}` : template.title,
-      ),
+      ...this._templates.map(presetLabel),
       "Custom",
     ];
   }
@@ -240,8 +274,11 @@ export class TemplatePicker extends LitElement {
     const description = custom ? this._description : selected.description;
     return html`
       <bonk-dropdown
+        sheet-label="Presets"
         options=${this._ids().join("|")}
         labels=${this._labels().join("|")}
+        .groups=${dropdownGroups}
+        .renderLabel=${renderPreset}
         .value=${this._value}
         @bonk-change=${(event) => this._choose(event.detail)}
       ></bonk-dropdown>
@@ -281,6 +318,7 @@ export class TemplatePicker extends LitElement {
           <div class="field-shell">
             <textarea
               class="field-input template-description"
+              aria-label="Description"
               rows="2"
               spellcheck="true"
               placeholder="What this preset is for"

@@ -1,4 +1,4 @@
-import { LitElement, html } from "lit";
+import { LitElement, html, nothing } from "lit";
 import { toggleTargetGroup } from "../quest-targets.js";
 import { buttonText } from "../button-text.js";
 import { liftPanel, placeOnScreen } from "../popup-scroll.js";
@@ -13,6 +13,7 @@ export class BonkDropdown extends LitElement {
     labels: { type: String },
     value: { type: String },
     icons: { type: String },
+    sheetLabel: { type: String, attribute: "sheet-label" },
     multi: { type: Boolean },
     grouped: { type: Boolean },
     deferSelection: { type: Boolean, attribute: "defer-selection" },
@@ -21,6 +22,7 @@ export class BonkDropdown extends LitElement {
     taken: { type: String },
     max: { type: Number },
     groups: { attribute: false },
+    renderLabel: { attribute: false },
     header: { attribute: false },
     branchTaken: { attribute: false },
     _open: { state: true },
@@ -163,7 +165,7 @@ export class BonkDropdown extends LitElement {
   }
 
   _liftPanel() {
-    if (!this.closest("quest-objectives")) return;
+    if (!this.sheetLabel && !this.closest("quest-objectives")) return;
     const panel = this._panel();
     if (!panel) return;
     if (panel.classList.contains("mobile-fullscreen") && window.matchMedia("(max-width: 720px)").matches) {
@@ -172,6 +174,10 @@ export class BonkDropdown extends LitElement {
       panel.style.overflow = "";
       panel.style.transform = "";
       panel._viewShift = 0;
+      return;
+    }
+    if (this.sheetLabel) {
+      liftPanel(panel);
       return;
     }
     if (getComputedStyle(panel).position === "fixed") {
@@ -370,12 +376,31 @@ export class BonkDropdown extends LitElement {
     `;
   }
 
+  _groupHeading(group, selecting, picked) {
+    const bulk = this.grouped && group.ids.length > 1;
+    const allSelected = bulk && group.ids.every(id =>
+      this._isTaken(id) || (selecting ? picked.has(id) : this.selected.includes(id))
+    );
+    return html`
+      <div class="dropdown-group-heading" role="presentation">
+        ${bulk ? html`
+          <button type="button" class="starting-rarity starting-group"
+            style=${`--button-color: ${group.color || "74, 186, 122"}`} @click=${() => this._bulk(group.ids)}>
+            ${buttonText(group.label)}${buttonText(allSelected ? "Unselect all" : "Select all")}
+          </button>
+        ` : html`<text-header text=${group.label}></text-header>`}
+        ${group.note ? html`<span>${group.note}</span>` : ""}
+      </div>
+    `;
+  }
+
   render() {
     const opts = this._opts();
     const uid = this._uid;
     const triggerId = `bonk-dd-tr-${uid}`;
     const panelId = `bonk-dd-p-${uid}`;
     const current = this.value || opts[0] || "";
+    const sheet = this.icons || this.sheetLabel;
     const displayed = this.deferSelection && this._open ? this._committedSelected : this.selected;
     const currentCaption = this.deferSelection && !displayed?.length ? "No enemy selected" : this.grouped && displayed?.length > 1
       ? `${displayed.length} ${this.targetName === "enemy" ? "enemies" : `${this.targetName}s`}` : this._caption(current);
@@ -383,16 +408,53 @@ export class BonkDropdown extends LitElement {
     const picked = new Set(this._pickedIds());
     const taken = new Set(selecting ? ["any", ...this.branchTaken] : []);
 
-    const groupedIds = new Set(this.groups.flatMap((group) => group.ids));
-    const entries = this.groups.length
-      ? [
-          ...this.groups.flatMap((group) => [
-            group,
-            ...group.ids.filter((id) => opts.includes(id)),
-          ]),
-          ...opts.filter((id) => !groupedIds.has(id)),
-        ]
-      : opts;
+    const renderOption = (id) => {
+      const caption = this._caption(id);
+      const isPicked = selecting ? picked.has(id) : this.grouped && this.selected.includes(id);
+      const isTaken = taken.has(id);
+      return html`
+        <div
+          class="dropdown-option ${this.icons ? "is-icon" : ""} ${isPicked ? "is-picked" : ""} ${isTaken ? "is-taken" : ""}"
+          role=${this.icons ? "button" : "option"}
+          tabindex="0"
+          data-value=${id}
+          title=${caption}
+          aria-label=${caption}
+          aria-pressed=${this.icons ? String(isPicked) : undefined}
+          aria-selected=${selecting ? (isPicked ? "true" : "false") : (this.grouped ? isPicked : id === current) ? "true" : "false"}
+          aria-disabled=${isTaken ? "true" : "false"}
+          @keydown=${ev => { if (ev.key === "Enter" || ev.key === " ") {ev.preventDefault();this._onOptionClick(id,ev);} }}
+          @click=${(ev) => this._onOptionClick(id, ev)}
+        >
+          ${this.icons
+            ? html`<span class="dropdown-option-square"
+                ><img src=${["any", "custom"].includes(id) ? "assets/any.svg" : `${this.icons}/${id}.png`} alt="" /><span
+                  class="dropdown-option-frame"
+                  aria-hidden="true"
+                ></span
+                >${isPicked
+                  ? html`<span class="dropdown-option-pick" aria-hidden="true"></span
+                      ><span class="dropdown-option-check" aria-hidden="true"></span>`
+                  : ""}</span
+              ><span class="dropdown-option-name">${caption}</span>`
+            : this.renderLabel?.(id, caption) ?? html`<span>${caption}</span>`}
+        </div>
+      `;
+    };
+
+    const groupedIds = new Set(this.groups.flatMap(group => group.ids));
+    const groups = this.groups.map(group => {
+      const options = group.ids.filter(id => opts.includes(id)).map(renderOption);
+      if (!options.length) return nothing;
+      const heading = this._groupHeading(group, selecting, picked);
+      if (!this.sheetLabel) return html`${heading}${options}`;
+      return html`
+        <div class="dropdown-group" role="group" aria-label=${group.label} data-layout=${group.layout ?? nothing}>
+          ${heading}
+          ${options}
+        </div>
+      `;
+    });
 
     return html`
       <div class="dropdown ${this._open ? "is-open" : ""} ${selecting ? "is-selecting" : ""}">
@@ -403,7 +465,7 @@ export class BonkDropdown extends LitElement {
             tabindex="0"
             role="button"
             aria-expanded=${this._open ? "true" : "false"}
-            aria-haspopup=${this.icons ? "dialog" : "listbox"}
+            aria-haspopup=${sheet ? "dialog" : "listbox"}
             aria-controls=${panelId}
             @click=${this._toggle}
             @keydown=${this._onTriggerKey}
@@ -424,10 +486,10 @@ export class BonkDropdown extends LitElement {
           </div>
         </div>
         <div
-          class="dropdown-panel ${this.icons ? "is-icons mobile-fullscreen" : ""} ${selecting ? "is-selecting" : ""}"
+          class="dropdown-panel ${this.icons ? "is-icons" : ""} ${sheet ? "mobile-fullscreen" : ""} ${selecting ? "is-selecting" : ""}"
           id=${panelId}
-          role=${this.icons ? "dialog" : "listbox"}
-          aria-label=${this.icons ? `${this.targetName === "enemy" ? "Enemy" : this.targetName === "tome" ? "Tome" : "Weapon"} selection` : "Options"}
+          role=${sheet ? "dialog" : "listbox"}
+          aria-label=${this.sheetLabel || (this.icons ? `${this.targetName === "enemy" ? "Enemy" : this.targetName === "tome" ? "Tome" : "Weapon"} selection` : "Options")}
           ?hidden=${!this._open}
           @keydown=${event => {
             if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
@@ -441,10 +503,11 @@ export class BonkDropdown extends LitElement {
             e.preventDefault();
           }}
         >
-          ${this.icons ? html`<button type="button" class="quest-who-close"
+          ${sheet ? html`<button type="button" class="quest-who-close"
             aria-label="Close picker" @click=${() => { this._close(); this._trigger()?.focus(); }}
           ><img src="assets/banish.png" alt="" /></button>` : ""}
-          <div class="dropdown-panel-body ${this.icons ? "is-icons" : ""}">
+          <div class="dropdown-panel-body ${this.icons ? "is-icons" : ""}"
+            role=${this.sheetLabel ? "listbox" : nothing} aria-label=${this.sheetLabel || nothing}>
             ${this.grouped ? html`<div class="picker-toolbar">
               ${this.multi ? html`<div class="picker-modes" role="group" aria-label="Quest creation mode">
                 <button type="button" aria-pressed=${!selecting} @click=${() => {this._selecting=false;this._picked=[];}}>${buttonText("One quest")}</button>
@@ -454,46 +517,8 @@ export class BonkDropdown extends LitElement {
               <button type="button" class="quest-who-bulk" @click=${this._selectAll}>${buttonText(this._opts().filter(id=>id!=="any" && !this._isTaken(id)).every(id=>(selecting?this._picked:this.selected).includes(id)) ? "Unselect all" : "Select all")}</button>
             </div>` : ""}
             ${!selecting ? this.header || "" : ""}
-            ${entries.map((id) => {
-              if (typeof id !== "string") {
-                return html`<div class="dropdown-group-heading" role="presentation">
-                  ${this.grouped && id.ids.length > 1 ? html`<button type="button" class="starting-rarity starting-group" style=${`--button-color: ${id.color || "74, 186, 122"}`} @click=${()=>this._bulk(id.ids)}>
-                    ${buttonText(id.label)}${buttonText(id.ids.filter(value=>!this._isTaken(value)).every(value=>(selecting?this._picked:this.selected).includes(value)) ? "Unselect all" : "Select all")}
-                  </button>` : html`<strong>${id.label}</strong>`}
-                  ${id.note ? html`<span>${id.note}</span>` : ""}
-                </div>`;
-              }
-              const isPicked = selecting ? picked.has(id) : this.grouped && this.selected.includes(id);
-              const isTaken = taken.has(id);
-              return html`
-                <div
-                  class="dropdown-option ${this.icons ? "is-icon" : ""} ${isPicked ? "is-picked" : ""} ${isTaken ? "is-taken" : ""}"
-                  role=${this.icons ? "button" : "option"}
-                  tabindex="0"
-                  data-value=${id}
-                  title=${this._caption(id)}
-                  aria-label=${this._caption(id)}
-                  aria-pressed=${this.icons ? String(isPicked) : undefined}
-                  aria-selected=${selecting ? (isPicked ? "true" : "false") : (this.grouped ? isPicked : id === current) ? "true" : "false"}
-                  aria-disabled=${isTaken ? "true" : "false"}
-                  @keydown=${ev => { if (ev.key === "Enter" || ev.key === " ") {ev.preventDefault();this._onOptionClick(id,ev);} }}
-                  @click=${(ev) => this._onOptionClick(id, ev)}
-                >
-                  ${this.icons
-                    ? html`<span class="dropdown-option-square"
-                        ><img src=${["any", "custom"].includes(id) ? "assets/any.svg" : `${this.icons}/${id}.png`} alt="" /><span
-                          class="dropdown-option-frame"
-                          aria-hidden="true"
-                        ></span
-                        >${isPicked
-                          ? html`<span class="dropdown-option-pick" aria-hidden="true"></span
-                              ><span class="dropdown-option-check" aria-hidden="true"></span>`
-                          : ""}</span
-                      ><span class="dropdown-option-name">${this._caption(id)}</span>`
-                    : html`<span>${this._caption(id)}</span>`}
-                </div>
-              `;
-            })}
+            ${groups}
+            ${opts.filter(id => !groupedIds.has(id)).map(renderOption)}
           </div>
           ${this._selectBar()}
           <div class="dropdown-panel-frame" aria-hidden="true"></div>

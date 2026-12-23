@@ -37,6 +37,7 @@ function collect() {
     windowEl.id = id;
     next.push({ id, name, kind: "window" });
     for (const header of windowEl.querySelectorAll("text-header")) {
+      if (header.closest("bonk-dropdown")) continue;
       const label = headerName(header);
       const headerId = id + "-" + slug(label);
       header.id = headerId;
