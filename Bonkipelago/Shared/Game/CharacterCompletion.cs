@@ -1,50 +1,72 @@
 using Archipelago.MultiClient.Net;
+using Bonkipelago.UI;
 
 namespace Bonkipelago
 {
     internal sealed class CharacterCompletion
     {
+        enum State { Playing, Ready, Finishing, Complete }
+
         const int Quests = 1;
         const int Chests = 2;
         const int Both = 3;
         static int _questPercent;
         static int _chestPercent;
-        static (int Checks, int Characters)? _lastAutomaticProgress;
+        static readonly Dictionary<string, State> States = new();
+        static (int Checks, int Characters, bool Automatic)? _lastProgress;
         static bool Enabled => _questPercent != 0 || _chestPercent != 0;
 
         readonly ArchipelagoSession _session = Network.session;
         readonly HashSet<long> _remaining = new();
         readonly string _character;
+        readonly State _state = State.Playing;
 
         internal string Progress { get; }
-        internal bool CanFinish { get; }
+        internal bool CanFinish => _state == State.Ready;
 
         internal static void Configure(int mode, int quests, int chests)
         {
             _questPercent = mode is Quests or Both ? Math.Clamp(quests, 1, 100) : 0;
             _chestPercent = mode is Chests or Both ? Math.Clamp(chests, 1, 100) : 0;
-            _lastAutomaticProgress = null;
+            _lastProgress = null;
+            States.Clear();
         }
 
-        internal static void CheckAutomatic()
+        internal static void CheckProgress()
         {
-            if (!Enabled || !RoomRules.AutomaticRelease)
-            {
-                _lastAutomaticProgress = null;
+            if (!Enabled || !Network.RoomConnected)
                 return;
-            }
 
             var characters = Save.Data.unlockedCharacters;
-            var progress = (RoomRules.ConfirmedCheckCount, characters.Count);
-            if (progress == _lastAutomaticProgress)
+            var automatic = RoomRules.AutomaticRelease;
+            var progress = (RoomRules.ConfirmedCheckCount, characters.Count, automatic);
+            if (progress == _lastProgress)
                 return;
-            _lastAutomaticProgress = progress;
+            _lastProgress = progress;
 
             foreach (var character in characters)
             {
+                var known = States.TryGetValue(character, out var previous);
+                if (previous == State.Complete) continue;
                 var completion = For(character);
-                if (completion?.CanFinish == true && RoomRules.AutomaticRelease)
-                    Network.CompleteCharacterChecks(character, completion._remaining);
+                if (completion == null) continue;
+                if (automatic && completion.CanFinish)
+                {
+                    completion.Send();
+                    continue;
+                }
+
+                var next = completion._state;
+                if (previous == State.Finishing && next != State.Complete) continue;
+                States[character] = next;
+                if (!known || previous == next) continue;
+
+                if (next == State.Ready)
+                    CharacterBanner.ShowReady(character);
+                else if (next == State.Complete && (previous == State.Finishing || !Network.IsReleaseBurstActive()))
+                    CharacterBanner.ShowCleared(character);
+                else if (previous == State.Ready)
+                    CharacterBanner.DismissReady(character);
             }
         }
 
@@ -96,10 +118,13 @@ namespace Bonkipelago
             if (quests.Count == 0 && chests.Length == 0)
                 Progress = "Unavailable";
             else if (_remaining.Count == 0)
+            {
+                if (!pending) _state = State.Complete;
                 Progress = pending ? "Sending..." : "Complete";
+            }
             else
             {
-                CanFinish = questsMet && chestsMet;
+                if (questsMet && chestsMet) _state = State.Ready;
                 Progress = CanFinish ? "Ready" : string.Join("\n", needed);
             }
         }
@@ -111,7 +136,14 @@ namespace Bonkipelago
             var current = For(_character);
             if (current == null || !current.CanFinish || !current._remaining.IsSubsetOf(_remaining))
                 return;
-            Network.CompleteCharacterChecks(_character, current._remaining);
+            current.Send();
+        }
+
+        void Send()
+        {
+            States[_character] = State.Finishing;
+            CharacterBanner.DismissReady(_character);
+            Network.CompleteCharacterChecks(_character, _remaining);
         }
     }
 }

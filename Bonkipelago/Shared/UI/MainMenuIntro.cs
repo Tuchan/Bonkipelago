@@ -12,8 +12,6 @@ namespace Bonkipelago
 {
     internal static class MainMenuIntro
     {
-        const float CoverTimeout = 8f;
-
         private static GameObject _overlayRoot;
         private static CanvasGroup _canvasGroup;
         private static object _fadeCoroutine;
@@ -22,6 +20,7 @@ namespace Bonkipelago
         private static bool _logoReady;
         private static bool _covering;
         private static float _coverSince;
+        internal static bool Visible => _overlayRoot != null && _overlayRoot.activeInHierarchy;
 
         public static void Begin()
         {
@@ -30,6 +29,7 @@ namespace Bonkipelago
                 Loader.StopCoroutine(_fadeCoroutine);
                 _fadeCoroutine = null;
             }
+            NotificationWindow.Suspend();
             _pending = 0;
             _menuReady = false;
             _logoReady = false;
@@ -106,7 +106,7 @@ namespace Bonkipelago
         static void TryReveal()
         {
             if (!_covering || !_menuReady || _pending > 0) return;
-            var timedOut = Time.unscaledTime - _coverSince >= CoverTimeout;
+            var timedOut = Time.unscaledTime - _coverSince >= 8f;
             if (!_logoReady && !timedOut) return;
             _covering = false;
             FadeOut();

@@ -222,6 +222,7 @@ namespace Bonkipelago
             if (!_ready || !Network.RoomConnected || RoomRules.GoalConfirmed || _finished || !Met())
                 return;
             _finished = true;
+            RoomRules.MarkNewGoal();
             Store();
             TickReport();
         }

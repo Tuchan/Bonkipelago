@@ -4,16 +4,29 @@ namespace Bonkipelago.UI
 {
     internal static class MenuVisibility
     {
-        private static int _previous;
+        private readonly record struct VisibleMenus(bool Home, bool Character, bool Unlocks, bool Shop, bool Maps);
+        private static VisibleMenus _previous;
 
         public static void Tick()
         {
-            var visible = (IsCharacterVisible() ? 1 : 0) | (IsUnlocksVisible() ? 2 : 0)
-                | (IsShopVisible() ? 4 : 0) | (IsMapsVisible() ? 8 : 0)
-                | (IsHomeVisible() ? 16 : 0);
-            if ((visible & ~_previous) != 0)
+            var current = new VisibleMenus(
+                Home: IsHomeVisible(),
+                Character: IsCharacterVisible(),
+                Unlocks: IsUnlocksVisible(),
+                Shop: IsShopVisible(),
+                Maps: IsMapsVisible());
+
+            if ((current.Home && !_previous.Home)
+                || (current.Character && !_previous.Character)
+                || (current.Unlocks && !_previous.Unlocks)
+                || (current.Shop && !_previous.Shop)
+                || (current.Maps && !_previous.Maps))
                 Network.MenuRefreshPending = true;
-            _previous = visible;
+
+            if (current.Unlocks != _previous.Unlocks)
+                NotificationWindow.Place();
+
+            _previous = current;
         }
 
         private static bool IsInMainMenu()

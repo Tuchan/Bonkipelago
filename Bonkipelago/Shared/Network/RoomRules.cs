@@ -1,5 +1,6 @@
 using Archipelago.MultiClient.Net;
 using Archipelago.MultiClient.Net.Enums;
+using Bonkipelago.UI;
 
 namespace Bonkipelago
 {
@@ -11,6 +12,7 @@ namespace Bonkipelago
         static bool? _race;
         static int _locationCount;
         static bool _crowdControlAllowed;
+        static bool _newGoal;
 
         public static bool GoalConfirmed { get; private set; }
         public static bool Casual => Network.RoomConnected && _race == false;
@@ -85,19 +87,28 @@ namespace Bonkipelago
             if (!Network.RoomConnected || target != Network.session || status != ArchipelagoClientState.ClientGoal)
                 return;
             GoalConfirmed = true;
+            if (_newGoal && !AutomaticRelease && AllowsManualRelease)
+                CharacterBanner.ShowGameReady();
+            _newGoal = false;
             Network.MenuRefreshPending = true;
         }
+
+        internal static void MarkNewGoal() => _newGoal = true;
 
         public static void StartChecks(long[] checkedLocations, long[] missingLocations)
         {
             _locationCount = (checkedLocations?.Length ?? 0) + (missingLocations?.Length ?? 0);
-            ConfirmChecks(checkedLocations);
+            if (checkedLocations != null)
+                ConfirmedChecks.UnionWith(checkedLocations);
         }
 
         public static void ConfirmChecks(long[] locations)
         {
+            var wasComplete = _locationCount > 0 && ConfirmedCheckCount >= _locationCount;
             if (locations != null)
                 ConfirmedChecks.UnionWith(locations);
+            if (!wasComplete && _locationCount > 0 && ConfirmedCheckCount >= _locationCount)
+                CharacterBanner.ShowGameCleared();
         }
 
         public static bool IsCheckConfirmed(long id) => ConfirmedChecks.Contains(id);
@@ -105,6 +116,7 @@ namespace Bonkipelago
         public static void Reset()
         {
             _crowdControlAllowed = false;
+            _newGoal = false;
             _race = null;
             GoalConfirmed = false;
             _locationCount = 0;

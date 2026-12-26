@@ -984,17 +984,6 @@ namespace Bonkipelago.UI
             AchievementPopup.ShowAchievement("You have received " + count + " items", "Details are in the console.", Items.LogoSmallOutlineColorTexture);
         }
 
-        public static void ShowCharacterCheckSummary(int total, int received)
-        {
-            if (total == received)
-            {
-                ShowCatchUpSummary(received);
-                return;
-            }
-            AchievementPopup.ShowAchievement(total + " character checks completed",
-                received + " received, " + (total - received) + " sent to others.", Items.LogoSmallOutlineColorTexture);
-        }
-
         public static void ShowAwaySummary(int count)
         {
             AchievementPopup.ShowAchievement("You received " + count + " items while you were away", "Check the console.", Items.LogoSmallOutlineColorTexture);

@@ -7,6 +7,7 @@ namespace Bonkipelago
     {
         sealed class CharacterCheckBatch
         {
+            public string Character;
             public int Total;
             public int Remaining;
             public int Received;
@@ -34,17 +35,14 @@ namespace Bonkipelago
 
         internal static void CompleteCharacterChecks(string character, IReadOnlyCollection<long> checks)
         {
-            Log.Msg($"Finishing {character} with {checks.Count} remaining checks");
-            var batch = checks.Count > IndividualItemLimit
-                ? new CharacterCheckBatch { Total = checks.Count, Remaining = checks.Count }
-                : null;
+            Log.Msg($"Finishing {character} with {checks.Count} remaining");
+            var batch = new CharacterCheckBatch { Character = character, Total = checks.Count, Remaining = checks.Count };
             OfflineQueue.Hold(checks);
             foreach (var id in checks)
             {
                 SessionCache.RecordCheck(id);
                 _pendingChecks.Add(id);
-                if (batch != null)
-                    _characterChecks[id] = batch;
+                _characterChecks[id] = batch;
             }
             MenuRefreshPending = true;
         }
@@ -69,7 +67,7 @@ namespace Bonkipelago
                     continue;
                 batch.Remaining--;
                 if (batch.Remaining == 0)
-                    LogWindow.ShowCharacterCheckSummary(batch.Total, batch.Received);
+                    LogWindow.AppendLine($"{ItemNames.Character(batch.Character)} | {batch.Received} received, {batch.Total - batch.Received} sent to others.");
             }
         }
 

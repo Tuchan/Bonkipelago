@@ -61,7 +61,6 @@ namespace Bonkipelago
         public static void TickConnection()
         {
             Goals.TickReport();
-            CharacterCompletion.CheckAutomatic();
             UpdateAwayReport();
             FlushBurstReceipts();
             if (_questLoadRetryAt > 0 && Time.unscaledTime >= _questLoadRetryAt && IsSocketOpen())
@@ -97,6 +96,7 @@ namespace Bonkipelago
             if (MenuRefreshPending)
             {
                 var refreshStarted = System.Diagnostics.Stopwatch.GetTimestamp();
+                CharacterCompletion.CheckProgress();
                 MenuRefreshPending = false;
                 if (currentLogin != null) SessionCache.SaveUnlocks();
                 if (MenuVisibility.IsHomeVisible())
@@ -341,6 +341,7 @@ namespace Bonkipelago
         private static void CloseCurrentSocket()
         {
             RoomRules.Reset();
+            NotificationWindow.Reset();
             _characterChecks.Clear();
             TwitchPolls.Stop();
             try

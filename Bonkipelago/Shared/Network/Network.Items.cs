@@ -357,6 +357,7 @@ namespace Bonkipelago
                     {
                         RoomRules.StartChecks(connected.LocationsChecked, connected.MissingChecks);
                         Goals.Check();
+                        MenuRefreshPending = true;
                     });
                 }
                 else if (packet is RoomUpdatePacket update)
