@@ -25,6 +25,8 @@ namespace Bonkipelago
 
     public class BonkipelagoSettingsData
     {
+        public LogColorPreset LogPreset { get; set; }
+        public Dictionary<LogColorRole, string> CustomLogColors { get; set; }
         public float LogOpacity { get; set; } = 0.66f;
         public float VoteOpacity { get; set; } = 1f;
         public bool VoteParticles { get; set; } = true;
@@ -73,6 +75,18 @@ namespace Bonkipelago
             if (hats.GetValueOrDefault(character) == saveKey)
                 return;
             hats[character] = saveKey;
+            Save();
+        }
+
+        internal static LogColorPreset LogPreset => _data.LogPreset;
+        internal static LogPalette LogColors { get; private set; } = LogPalette.Archipelago;
+        internal static LogPalette CustomLogColors => LogPalette.Custom(_data.CustomLogColors);
+
+        internal static void SetLogColors(LogColorPreset preset, LogPalette custom)
+        {
+            _data.LogPreset = preset;
+            _data.CustomLogColors = custom.Copy();
+            LogColors = LogPalette.Select(preset, custom);
             Save();
         }
 
@@ -358,6 +372,9 @@ namespace Bonkipelago
                 if (loaded != null)
                 {
                     _data = loaded;
+                    if (!Enum.IsDefined(_data.LogPreset))
+                        _data.LogPreset = LogColorPreset.Archipelago;
+                    LogColors = LogPalette.Select(LogPreset, CustomLogColors);
                     _data.LogOpacity = (float)Math.Round(Math.Clamp(_data.LogOpacity, 0f, 1f), 2);
                     _data.VoteOpacity = (float)Math.Round(Math.Clamp(_data.VoteOpacity, 0f, 1f), 2);
                     if (!Enum.IsDefined(typeof(PopupCorner), _data.ItemPopupCorner))

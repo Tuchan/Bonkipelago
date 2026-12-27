@@ -20,6 +20,7 @@ namespace Bonkipelago
 
             ClassInjector.RegisterTypeInIl2Cpp<PlayButtonOverlayChecker>();
             ClassInjector.RegisterTypeInIl2Cpp<ChoiceWindowWatcher>();
+            ClassInjector.RegisterTypeInIl2Cpp<LogColorWindowWatcher>();
         }
 
         public static void Update()
@@ -60,6 +61,7 @@ namespace Bonkipelago
             RunStartupDiagnostics.SceneLoaded(sceneName);
             DeathDiagnostics.Scene("scene loaded", sceneName);
             CrowdControlWindow.Close();
+            LogColorWindow.Close();
             if (LogWindow.IsEditing()) LogWindow.EndEdit();
             TwitchPolls.Stop();
             ChatVoteOverlay.Objective = null;

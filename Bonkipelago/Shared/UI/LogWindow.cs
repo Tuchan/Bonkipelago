@@ -12,6 +12,8 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using Archipelago.MultiClient;
 using Archipelago.MultiClient.Net.MessageLog.Messages;
+using Archipelago.MultiClient.Net.MessageLog.Parts;
+using Archipelago.MultiClient.Net.Enums;
 using HarmonyLib;
 
 namespace Bonkipelago.UI
@@ -22,7 +24,7 @@ namespace Bonkipelago.UI
         private static GameObject _logWindowMenu;
         private static LogPane _gamePane;
         private static LogPane _menuPane;
-        private static readonly List<string> _lines = new();
+        private static readonly List<LogLine> _lines = new();
         private static TMP_FontAsset _font;
         private static bool _layoutApplied;
         private static bool _editing;
@@ -968,15 +970,29 @@ namespace Bonkipelago.UI
             _menuPane?.ForgetHeights();
         }
 
-        public static void AppendItemReceived(string playerName, string itemName)
+        private static LogColorRole PlayerRole(int slot)
         {
-            AppendLine($"<color={Utils.TextColors.UserColor}>{playerName}</color> unlocked <color={Utils.TextColors.ItemColor}>{itemName}</color>");
+            var login = Network.currentLogin;
+            return slot > 0 && login != null && Network.session != null &&
+                HintCache.IsReceivingSlot(Network.session, login.Slot, slot)
+                ? LogColorRole.Self : LogColorRole.Other;
+        }
+
+        public static void AppendItemReceived(string playerName, int slot, string itemName, ItemFlags flags)
+        {
+            _lines.Add(new LogLine((PlayerRole(slot), playerName), (LogColorRole.Text, " unlocked "),
+                (LogPalette.ItemRole(flags), itemName)));
+        }
+
+        public static void AppendLocation(string name, string prefix = "")
+        {
+            _lines.Add(new LogLine((LogColorRole.Text, prefix), (LogColorRole.Location, name)));
         }
 
         public static void AppendAwayHeader(int count)
         {
             var noun = count == 1 ? "item" : "items";
-            AppendLine($"<color={Utils.TextColors.TextColor}>While you were away, you received {count} {noun}:</color>");
+            AppendLine($"While you were away, you received {count} {noun}:");
         }
 
         public static void ShowCatchUpSummary(int count)
@@ -1013,42 +1029,44 @@ namespace Bonkipelago.UI
 
         public static void HandleMessageLog(LogMessage message)
         {
-            string text;
-            switch (message)
+            Network.NoteLoginFeed();
+            if (message is ItemSendLogMessage send)
             {
-                case HintItemSendLogMessage hintLogMessage:
-                    var receiver = hintLogMessage.Receiver;
-                    var sender = hintLogMessage.Sender;
-                    var networkItem = hintLogMessage.Item;
-                    if (hintLogMessage.IsFound)
-                    {
-                        text = $"<color={Utils.TextColors.TextColor}>{receiver}'s {networkItem.ItemDisplayName} was already found! It was in {sender}'s {networkItem.LocationDisplayName}</color>";
-                    }
-                    else
-                    {
-                        text = $"<color={Utils.TextColors.TextColor}><color={Utils.TextColors.UserColor}>{receiver}'s</color> <color={Utils.TextColors.ItemColor}>{networkItem.ItemDisplayName}</color> is in <color={Utils.TextColors.UserColor}>{sender}'s</color> <color={Utils.TextColors.ItemColor}>{networkItem.LocationDisplayName}</color></color>";
-                    }
-                    break;
-                case ReleaseLogMessage release:
-                    text = release.ToString();
-                    ShowReleasePopup(release);
-                    break;
-                case ItemSendLogMessage itemSendLogMessage:
-                    var receiver2 = itemSendLogMessage.Receiver;
-                    var sender2 = itemSendLogMessage.Sender;
-                    var networkItem2 = itemSendLogMessage.Item;
-                    text =
-                        $"<color={Utils.TextColors.TextColor}><color={Utils.TextColors.UserColor}>{sender2}</color> sent <color={Utils.TextColors.ItemColor}>{networkItem2.ItemDisplayName}</color> to <color={Utils.TextColors.UserColor}>{receiver2}</color> ({networkItem2.LocationDisplayName})</color>";
-                    ShowSentQuestPopup(itemSendLogMessage);
-                    break;
-                default:
-                    text = message.ToString();
-                    break;
+                var item = send.Item;
+                var from = PlayerRole(send.Sender.Slot);
+                var to = PlayerRole(send.Receiver.Slot);
+                if (send is HintItemSendLogMessage hint)
+                {
+                    _lines.Add(new LogLine((to, $"{send.Receiver}'s"), (LogColorRole.Text, " "),
+                        (LogPalette.ItemRole(item.Flags), item.ItemDisplayName),
+                        (LogColorRole.Text, hint.IsFound ? " was already found! It was in " : " is in "),
+                        (from, $"{send.Sender}'s"), (LogColorRole.Text, " "),
+                        (LogColorRole.Location, item.LocationDisplayName)));
+                }
+                else
+                {
+                    _lines.Add(LogLine.Send(send.Sender.ToString(), from, item.ItemDisplayName, item.Flags,
+                        send.Receiver.ToString(), to, item.LocationDisplayName));
+                    ShowSentQuestPopup(send);
+                }
+                return;
             }
 
-            // Log.Msg(text);
-            Network.NoteLoginFeed();
-            AppendLine(text);
+            _lines.Add(new LogLine(message.Parts.Select(part => (part switch
+            {
+                PlayerMessagePart player => PlayerRole(player.SlotId),
+                ItemMessagePart item => LogPalette.ItemRole(item.Flags),
+                LocationMessagePart => LogColorRole.Location,
+                _ => LogColorRole.Text
+            }, part.Text)).ToArray()));
+            if (message is ReleaseLogMessage release)
+                ShowReleasePopup(release);
+        }
+
+        internal static void RefreshColors()
+        {
+            if (_gamePane != null) _gamePane.Bound = false;
+            if (_menuPane != null) _menuPane.Bound = false;
         }
 
         private static void ShowReleasePopup(ReleaseLogMessage release)
@@ -1285,7 +1303,7 @@ namespace Bonkipelago.UI
             {
                 for (int i = pane.Heights.Count; i < _lines.Count; i++)
                 {
-                    var height = MeasureLine(pane.Measurer, _lines[i], width);
+                    var height = MeasureLine(pane.Measurer, _lines[i].Render(BonkipelagoSettings.LogColors), width);
                     pane.Heights.Add(height);
                     pane.Total += height;
                 }
@@ -1301,7 +1319,7 @@ namespace Bonkipelago.UI
 
             for (int i = pane.Heights.Count; i < _lines.Count; i++)
             {
-                var height = MeasureLine(pane.Measurer, _lines[i], width);
+                var height = MeasureLine(pane.Measurer, _lines[i].Render(BonkipelagoSettings.LogColors), width);
                 pane.Heights.Add(height);
                 pane.Total += height;
             }
@@ -1365,7 +1383,7 @@ namespace Bonkipelago.UI
                 var height = heights[index];
                 rect.anchoredPosition = new Vector2(0f, -(slack + LogPad + y));
                 rect.sizeDelta = new Vector2(rect.sizeDelta.x, height);
-                var line = _lines[index];
+                var line = _lines[index].Render(BonkipelagoSettings.LogColors);
                 if (text.text != line)
                     text.text = line;
                 if (!text.gameObject.activeSelf)
@@ -1509,7 +1527,7 @@ namespace Bonkipelago.UI
 
         public static void AppendLine(string line)
         {
-            _lines.Add(line);
+            _lines.Add(new LogLine((LogColorRole.Text, line)));
         }
         #endregion
 

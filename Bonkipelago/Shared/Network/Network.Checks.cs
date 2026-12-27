@@ -83,7 +83,7 @@ namespace Bonkipelago
             }
             LogWindow.AppendLine("Sending " + queued.Count + " saved " + (queued.Count == 1 ? "check" : "checks") + ".");
             foreach (var id in queued)
-                LogWindow.AppendLine(LocationLabel(id));
+                LogWindow.AppendLocation(LocationLabel(id));
         }
 
         static void QueueCheck(long locationId, string label)
@@ -96,7 +96,7 @@ namespace Bonkipelago
                 if (!saved)
                     Log.Warning("Check was not saved because there is no connected room.");
                 else
-                    LogWindow.AppendLine("<color=yellow>Saved until reconnect:</color> " + label);
+                    LogWindow.AppendLocation(label, "<color=yellow>Saved until reconnect:</color> ");
                 MenuRefreshPending = true;
                 return;
             }

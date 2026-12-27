@@ -213,6 +213,7 @@ namespace Bonkipelago.UI
                     onInputCommit: v => LogWindow.SetBackgroundAlpha(v, true));
 
                 CreateButton(w_settings, targetContent, name: "EditLogLayout", label: "Edit Log Layout", onClick: () => LogWindow.BeginEdit(w_settings));
+                CreateButton(w_settings, targetContent, "EditLogColors", "Edit Log Colors", () => LogColorWindow.Open(w_settings));
 
                 CreateEnum(
                     w_settings,
@@ -392,7 +393,8 @@ namespace Bonkipelago.UI
             float initialValue,
             int decimalPlaces,
             Action<float> onValueChanged,
-            Action<float> onInputCommit)
+            Action<float> onInputCommit,
+            Action<Slider, TMP_InputField> onCreated = null)
         {
             var settings = w_settings.GetComponent<Settings>();
             if (settings == null) return null;
@@ -431,6 +433,7 @@ namespace Bonkipelago.UI
                 onInputCommit);
 
             binding.Attach();
+            onCreated?.Invoke(slider, inputField);
             return sliderRoot;
         }
 

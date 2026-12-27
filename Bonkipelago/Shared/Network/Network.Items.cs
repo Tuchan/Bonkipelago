@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Archipelago.MultiClient.Net;
 using Archipelago.MultiClient.Net.Packets;
-using Newtonsoft.Json.Linq;
+using Archipelago.MultiClient.Net.Enums;
 using Bonkipelago.UI;
 
 namespace Bonkipelago
@@ -37,6 +37,7 @@ namespace Bonkipelago
             public string Player;
             public string Alias;
             public string Item;
+            public ItemFlags Flags;
             public bool FromServer;
         }
 
@@ -168,7 +169,7 @@ namespace Bonkipelago
                 if (_savedItemIndex >= 0)
                 {
                     if (GroupCharacterReceipt(row))
-                        LogWindow.AppendItemReceived(row.Player, row.Item);
+                        LogWindow.AppendItemReceived(row.Player, row.PlayerSlot, row.Item, row.Flags);
                     else
                         _awayItems.Add(row);
                     continue;
@@ -189,7 +190,7 @@ namespace Bonkipelago
             if (first > 0)
                 rows.RemoveRange(0, first);
             foreach (var row in rows)
-                LogWindow.AppendItemReceived(row.Player, row.Item);
+                LogWindow.AppendItemReceived(row.Player, row.PlayerSlot, row.Item, row.Flags);
             OfflineQueue.NoteItemIndex(end);
 
             if (_characterChecks.Count > 0)
@@ -257,7 +258,7 @@ namespace Bonkipelago
         {
             LogWindow.AppendAwayHeader(rows.Count);
             foreach (var row in rows)
-                LogWindow.AppendItemReceived(row.Player, row.Item);
+                LogWindow.AppendItemReceived(row.Player, row.PlayerSlot, row.Item, row.Flags);
             if (rows.Count > IndividualItemLimit)
                 LogWindow.ShowAwaySummary(rows.Count);
             else
@@ -280,27 +281,22 @@ namespace Bonkipelago
                 Log.Msg($"Received packet: {packet.ToString()}");
             try
             {
-                var jObject = packet.ToJObject();
-                if (jObject == null) return;
-
-                var cmd = jObject["cmd"]?.ToString();
-
-                if (packet is ReceivedItemsPacket)
+                if (packet is ReceivedItemsPacket receipt)
                 {
-                    var items = jObject["items"] as JArray;
+                    var items = receipt.Items;
                     if (items != null)
                     {
-                        var start = jObject["index"]?.Value<int>() ?? 0;
+                        var start = receipt.Index;
                         var received = new List<string>();
                         var rows = new List<ReceivedRow>();
                         if (start == 0)
                             _awaitingLoginItems = false;
                         foreach (var item in items)
                         {
-                            var playerSlot = item["player"]?.Value<int>() ?? 0;
-                            var location = item["location"]?.Value<long>() ?? 0;
+                            var playerSlot = item.Player;
+                            var location = item.Location;
                             var playerName = source.Players.GetPlayerName(playerSlot) ?? $"Slot {playerSlot}";
-                            var itemId = item["item"]?.Value<long>() ?? 0;
+                            var itemId = item.Item;
                             var itemName = source.Items.GetItemName(itemId) ?? $"Item {itemId}";
                             received.Add(itemName);
                             rows.Add(new ReceivedRow
@@ -310,6 +306,7 @@ namespace Bonkipelago
                                 Player = playerName,
                                 Alias = source.Players.GetPlayerAlias(playerSlot) ?? playerName,
                                 Item = itemName,
+                                Flags = item.Flags,
                                 FromServer = playerSlot == 0 || location == -1,
                             });
                         }
