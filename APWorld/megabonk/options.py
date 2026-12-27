@@ -382,7 +382,7 @@ class Traps(OptionDict):
 
 
 class GoalCharacters(Choice):
-    display_name = "Characters"
+    display_name = "Unlock Characters"
     option_off = 0
     option_all = 1
     option_percent = 2

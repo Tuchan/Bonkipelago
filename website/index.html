@@ -480,10 +480,11 @@
         Your room’s release settings decide what happens to any remaining items.
       </p>
       <div class="goal-block">
-        <setting-enum id="goal-characters" label="Characters" option="goal_characters"
+        <setting-enum id="goal-characters" label="Unlock Characters" option="goal_characters"
           values="off|all|percent|amount|specific" options="Off|All|Percent|Amount|Specific"
-          hints="Off leaves characters out. All requires every enabled character. Percent uses the enabled roster. The count rounds up. Amount requires that many characters, any of them. Specific requires each character you check. The others stay in the pool. Characters you start with already count."
-          initial-index="1" prev-label="Previous character goal" next-label="Next character goal"></setting-enum>
+          hints="Unlocked characters have no lock icon on their portrait. You can start with them, find them in your own checks or receive them from other players.
+          We strongly recommend a second goal. Otherwise, the last unlock completes your slot and, if auto-release is on, sends all remaining items."
+          initial-index="1" prev-label="Previous character unlock goal" next-label="Next character unlock goal"></setting-enum>
         <setting-slider id="goal-character-percent" label="Percent" option="goal_character_percent" min="1" max="100"
           step="1" value="50" format="int"
           hint="Percent of enabled characters. For example, 50% of 5 requires 3. The count rounds up."
