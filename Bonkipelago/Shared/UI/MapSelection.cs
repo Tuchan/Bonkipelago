@@ -2,6 +2,8 @@
 using Il2Cpp;
 #endif
 using HarmonyLib;
+using UnityEngine;
+using UnityEngine.UI;
 
 namespace Bonkipelago.UI
 {
@@ -11,6 +13,24 @@ namespace Bonkipelago.UI
         {
             if (!Cache.IsGameObjectActive("UI/Tabs/MapNew2")) return;
             DisableChallenges();
+        }
+
+        internal static void StyleFooter(Transform maps, Transform footer, int lines)
+        {
+            var layout = footer.GetComponent<LayoutElement>();
+            if (layout != null)
+                layout.minHeight = 24 + lines * 33;
+            var background = Cache.FindChild(footer, "Background")?.GetComponent<RawImage>();
+            if (background != null)
+                background.color = new Color32(27, 35, 33, 255);
+            if (footer.Find("ProgressBorder") != null) return;
+            var border = Cache.FindChild(maps, "Header/Header/Border")?.GetComponent<Image>();
+            if (border == null) return;
+            var frame = UnityEngine.Object.Instantiate(border, footer, false);
+            frame.name = "ProgressBorder";
+            frame.fillCenter = false;
+            frame.raycastTarget = false;
+            frame.transform.SetAsLastSibling();
         }
 
         public static void DisableChallenges(MyButton challengeButton = null)

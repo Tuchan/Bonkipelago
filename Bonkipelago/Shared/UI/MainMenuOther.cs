@@ -34,10 +34,7 @@ namespace Bonkipelago.UI
             if (!Cache.IsGameObjectActive("UI/Tabs/Menu")) return;
             var leaderboardWindow = Cache.GetGameObject("UI/Tabs/Menu/Content/Main/W_Leaderboards");
             if (leaderboardWindow == null) return;
-            // foreach (Transform child in leaderboardWindow.transform)
-            // {
-            //     child.gameObject.SetActive(false);
-            // }
+            GoalPanel.Initialize(leaderboardWindow.transform.parent);
             leaderboardWindow.SetActive(false);
         }
 

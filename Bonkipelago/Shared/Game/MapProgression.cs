@@ -147,6 +147,7 @@ namespace Bonkipelago
                             text += "\nChecks completed: " + FormatChecks(checkedLocations, totalLocations)
                                 + " (" + checkedLocations + "/" + totalLocations + ")";
                         }
+                        UI.MapSelection.StyleFooter(maps, footer, 1 + text.Count(c => c == '\n'));
                         Utils.SetTextAndDisableLocalization(label, text);
                     }
                 }

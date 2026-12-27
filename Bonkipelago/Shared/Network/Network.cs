@@ -100,7 +100,10 @@ namespace Bonkipelago
                 MenuRefreshPending = false;
                 if (currentLogin != null) SessionCache.SaveUnlocks();
                 if (MenuVisibility.IsHomeVisible())
+                {
                     QuickQuests.Refresh();
+                    GoalPanel.Refresh();
+                }
                 if (MenuVisibility.IsCharacterVisible())
                 {
                     CharacterSelection.RefreshCharacterGridHintIcons();

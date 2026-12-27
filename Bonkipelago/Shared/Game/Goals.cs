@@ -260,6 +260,7 @@ namespace Bonkipelago
                 MergeWins(local["character_wins"] as JObject, Save.Data.characterWins);
             }
             _ready = true;
+            Network.MenuRefreshPending = true;
             var added = _pending.Count > 0;
             foreach (var win in _pending)
                 ApplyWin(win.tier, win.character);
@@ -281,49 +282,73 @@ namespace Bonkipelago
                 Save.Data.characterWins.TryGetValue(character, out var wins);
                 Save.Data.characterWins[character] = wins + 1;
             }
+            Network.MenuRefreshPending = true;
             Log.Msg($"Win: {tier} {character}");
+        }
+
+        internal enum Kind { Unlock, Checks, Items, Progress, Stages, Wins, Rank }
+
+        internal readonly record struct Target(Kind Kind, int Current, int Required, string Subject = null, int Percent = 0)
+        {
+            internal bool Complete => Required > 0 && Current >= Required;
+        }
+
+        internal static IEnumerable<Target> Targets()
+        {
+            if (!_ready || !Network.RoomConnected)
+                yield break;
+
+            if (_characterMode == CharactersSpecific)
+            {
+                Data.Initialize();
+                foreach (var name in _characterList)
+                    yield return CharacterUnlock(name);
+                if (_characterList.Count == 0)
+                    yield return new Target(Kind.Unlock, 0, 0);
+            }
+            else if (_characterMode != CharactersOff)
+                yield return UnlockTarget();
+
+            if (_track == TrackSeparate)
+            {
+                yield return new Target(Kind.Checks, Checked(), RequiredCount(CheckTotal(), _checks), Percent: _checks);
+                yield return new Target(Kind.Items, ReceivedItems(), RequiredCount(_itemTotal, _items), Percent: _items);
+            }
+            if (_track == TrackProgress)
+                yield return new Target(Kind.Progress, ProgressPercent(), _progress);
+
+            if (StageActive())
+            {
+                if (_stageMode == ModeTotal)
+                    yield return new Target(Kind.Stages, QuestTiers.Names.Sum(tier => Need(Save.Data.stageWins, tier)), _stageWins);
+                else
+                {
+                    if (QuestTiers.Names.Count == 0)
+                        yield return new Target(Kind.Stages, 0, 0);
+                    foreach (var tier in QuestTiers.Names)
+                    {
+                        var need = _stageMode == ModeEvery ? _stageWins : Need(_stageNeeds, tier);
+                        if (need > 0)
+                            yield return new Target(Kind.Stages, Need(Save.Data.stageWins, tier), need, tier);
+                    }
+                }
+            }
+            if (CountActive(_winMode, _characterWins, _winNeeds))
+                foreach (var target in CharacterTargets(Kind.Wins, _everyCharacterWins, _characterWins, _winNeeds, CharacterWinCount))
+                    yield return target;
+            if (CountActive(_levelMode, _characterLevels, _levelNeeds))
+                foreach (var target in CharacterTargets(Kind.Rank, _everyCharacterLevels, _characterLevels, _levelNeeds, CharacterLevel))
+                    yield return target;
         }
 
         static bool Met()
         {
             var any = false;
-            if (_characterMode != CharactersOff)
+            foreach (var target in Targets())
             {
-                any = true;
-                if (!CharactersUnlocked())
+                if (!target.Complete)
                     return false;
-            }
-            if (_track == TrackSeparate)
-            {
                 any = true;
-                if (!PercentMet(Checked(), CheckTotal(), _checks) || !PercentMet(ReceivedItems(), _itemTotal, _items))
-                    return false;
-            }
-            if (_track == TrackProgress)
-            {
-                any = true;
-                var checks = PercentOf(Checked(), CheckTotal());
-                var items = PercentOf(ReceivedItems(), _itemTotal);
-                if ((checks + items) / 2 < _progress)
-                    return false;
-            }
-            if (StageActive())
-            {
-                any = true;
-                if (!StagesMet())
-                    return false;
-            }
-            if (CountActive(_winMode, _characterWins, _winNeeds))
-            {
-                any = true;
-                if (!CharactersMet(_everyCharacterWins, _characterWins, _winNeeds, CharacterWinCount))
-                    return false;
-            }
-            if (CountActive(_levelMode, _characterLevels, _levelNeeds))
-            {
-                any = true;
-                if (!CharactersMet(_everyCharacterLevels, _characterLevels, _levelNeeds, CharacterLevel))
-                    return false;
             }
             return any;
         }
@@ -402,20 +427,11 @@ namespace Bonkipelago
             }
         }
 
-        static bool CharactersUnlocked()
+        internal static Target CharacterUnlock(string name) =>
+            new(Kind.Unlock, Save.IsCharacterUnlocked(name) ? 1 : 0, 1, name);
+
+        static Target UnlockTarget()
         {
-            Data.Initialize();
-            if (_characterMode == CharactersSpecific)
-            {
-                if (_characterList.Count == 0)
-                    return false;
-                foreach (var name in _characterList)
-                {
-                    if (!Save.IsCharacterUnlocked(name))
-                        return false;
-                }
-                return true;
-            }
             var total = 0;
             var unlocked = 0;
             foreach (var name in CharacterRoster.Names())
@@ -424,49 +440,17 @@ namespace Bonkipelago
                 if (Save.IsCharacterUnlocked(name))
                     unlocked++;
             }
-            if (total == 0)
-                return false;
-            if (_characterMode == CharactersAll)
-                return unlocked >= total;
-            if (_characterMode == CharactersPercent)
+            var required = _characterMode switch
             {
-                var need = (int)(((long)total * _characterPercent + 99) / 100);
-                if (need < 1)
-                    need = 1;
-                return unlocked >= need;
-            }
-            if (_characterMode == CharactersAmount)
-                return unlocked >= _characterAmount;
-            return false;
+                CharactersAll => total,
+                CharactersPercent => RequiredCount(total, _characterPercent),
+                CharactersAmount => _characterAmount,
+                _ => 0
+            };
+            return new Target(Kind.Unlock, unlocked, required);
         }
 
-        static bool StagesMet()
-        {
-            if (_stageMode == ModeTotal)
-            {
-                var total = 0;
-                foreach (var tier in QuestTiers.Names)
-                {
-                    Save.Data.stageWins.TryGetValue(tier, out var wins);
-                    total += wins;
-                }
-                return total >= _stageWins;
-            }
-            var any = false;
-            foreach (var tier in QuestTiers.Names)
-            {
-                var need = _stageMode == ModeEvery ? _stageWins : Need(_stageNeeds, tier);
-                if (need <= 0)
-                    continue;
-                any = true;
-                Save.Data.stageWins.TryGetValue(tier, out var have);
-                if (have < need)
-                    return false;
-            }
-            return any;
-        }
-
-        static bool CharactersMet(bool every, int amount, Dictionary<string, int> needs, System.Func<string, int> have)
+        static IEnumerable<Target> CharacterTargets(Kind kind, bool every, int amount, Dictionary<string, int> needs, Func<string, int> have)
         {
             var any = false;
             foreach (var name in CharacterRoster.Names())
@@ -475,10 +459,10 @@ namespace Bonkipelago
                 if (need <= 0)
                     continue;
                 any = true;
-                if (have(name) < need)
-                    return false;
+                yield return new Target(kind, have(name), need, name);
             }
-            return any;
+            if (!any)
+                yield return new Target(kind, 0, 0);
         }
 
         static int CharacterWinCount(string name)
@@ -533,9 +517,9 @@ namespace Bonkipelago
             return count;
         }
 
-        static bool PercentMet(int have, int total, int percent)
+        static int RequiredCount(int total, int percent)
         {
-            return total > 0 && (long)have * 100 >= (long)total * percent;
+            return (int)(((long)total * percent + 99) / 100);
         }
 
         static int PercentOf(int have, int total)

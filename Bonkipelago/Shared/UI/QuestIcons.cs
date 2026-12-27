@@ -61,7 +61,7 @@ namespace Bonkipelago.UI
             return ObjectiveIcon(def.Kind);
         }
 
-        static Texture CachedIcon(string name)
+        internal static Texture CachedIcon(string name)
         {
             if (_icons.TryGetValue(name, out var cached) && cached != null)
                 return cached;
