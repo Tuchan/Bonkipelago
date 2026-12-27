@@ -207,11 +207,19 @@ Keep the source unchanged and add the previewed new rows; state this in the prev
 
 After creation, each row can be customized independently. Exact controls and wording can be refined, but explicit mode selection, preview, inheritance and a deliberate commit are required.
 
-### Milestones and bulk editing
+### Steps and bulk editing
 
-Offer Milestones on quests with a numeric count, level, rank or duration. Count includes the starting target. Up to uses an inclusive ceiling. Add uses a fixed increment. Multiply rounds each new target to the nearest integer and always advances by at least one. Preview existing targets and overlapping random ranges as skipped. Keep the source in place and insert independent, editable quests next to it. Only the generated target becomes fixed.
+Offer Steps on quests with a numeric count, level, rank or duration. The Targets count includes the starting value. Up to uses an inclusive ceiling. Add uses a fixed increment. Multiply rounds each new target to the nearest integer and always advances by at least one. Show the sequence under its unit heading, with existing targets and overlapping random ranges crossed out. Shorten long previews with three dots between the first and last few values. Keep the full new quest count on the Add button. Keep the source in place and insert independent, editable quests next to it. Only the generated target becomes fixed.
 
-Manage works within one quest list. Search narrows Select all and Unselect all. Keep selections from other searches visible in the selected count. Edit jumps back to that quest. Undo reverses the last addition or removal in the same list, preserving other row edits. Loading a preset clears both histories.
+Place a compact checkbox icon on the left of each quest, using the same unframed treatment as the range die. A checkmark and highlighted border show selection. Clicking or tapping the icon or the row toggles only that quest. Shift-click selects a range. Ctrl/Cmd-Shift-click adds a range to the selection. Keep editing controls independent. Show Select all, Clear and a counted Remove action within the active list. Loading a preset clears selections.
+
+### Undo and Redo
+
+Keep one chronological history of up to 100 edits per page, cleared on reload. Use the fixed Undo and Redo controls or Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z. Ctrl+Y also redoes an edit. Leave text editing shortcuts to the browser in focused fields.
+
+Treat consecutive plus and minus presses on one counter as a single edit until the user switches controls or invokes Undo. Keep only the initial and final values. Returning to the original state uses no history.
+
+Group a typing session, slider drag, batch of quest steps, bulk removal, preset load or import into one action, including dependent changes. A new edit clears Redo. Selection, scrolling and opening pickers leave history intact. Register new generator settings in `generator-history.js` and preserve editable values, including hidden settings.
 
 ### Filters and amount controls
 

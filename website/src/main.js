@@ -30,3 +30,6 @@ import "./map-settings.js";
 import "./loadout-slots.js";
 import "./goal-settings.js";
 import "./slot-summary-view.js";
+import { installGeneratorHistory } from "./generator-history.js";
+
+queueMicrotask(installGeneratorHistory);

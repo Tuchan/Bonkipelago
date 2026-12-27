@@ -63,6 +63,25 @@ observer.observe(document.body, {
 watchPanels();
 window.addEventListener("resize", schedulePopupScroll);
 
+export function showModal(dialog) {
+  const preventBackgroundScroll = event => {
+    if (event.touches?.length > 1) return;
+    for (const node of event.composedPath()) {
+      if (node instanceof Element && node.scrollHeight > node.clientHeight &&
+          ["auto", "scroll"].includes(getComputedStyle(node).overflowY)) return;
+      if (node === dialog) break;
+    }
+    event.preventDefault();
+  };
+  dialog.showModal();
+  document.addEventListener("wheel", preventBackgroundScroll, { passive: false });
+  document.addEventListener("touchmove", preventBackgroundScroll, { passive: false });
+  dialog.addEventListener("close", () => {
+    document.removeEventListener("wheel", preventBackgroundScroll);
+    document.removeEventListener("touchmove", preventBackgroundScroll);
+  }, { once: true });
+}
+
 function placeOnScreen(panel, anchor) {
   const edge = 8;
   const trigger = anchor.querySelector("button, .dropdown-trigger") || anchor;

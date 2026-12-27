@@ -22,7 +22,7 @@ const targets = {
   blow_microwave: { field: "count", label: "Microwaves", max: MICROWAVE_COUNT_MAX },
 };
 
-export function milestoneTarget(item) {
+export function stepTarget(item) {
   return item.all ? null : targets[item.kind] ?? null;
 }
 
@@ -32,16 +32,23 @@ export function existingTargets(source, objectives) {
     .map(row => row.intervals[0]);
 }
 
-export function milestoneQuest(source, value, id) {
+export function createStepQuest(source, value, id) {
   const copy = structuredClone(source);
-  const { field } = milestoneTarget(source);
+  const { field } = stepTarget(source);
   copy.id = id;
   copy[field] = value;
   delete copy.ranges?.[field];
   return copy;
 }
 
-export function planMilestones({ start, step, multiply, count, end }, { max, existing, remaining, limit }) {
+export function stepPreview(values, skipped) {
+  const targets = [...values, ...skipped].sort((a, b) => a - b);
+  const edge = targets.at(-1) >= 1000 ? 2 : 3;
+  if (targets.length <= 2 * edge + 1) return targets;
+  return [...targets.slice(0, edge), null, ...targets.slice(-edge)];
+}
+
+export function planSteps({ start, step, multiply, count, end }, { max, existing, remaining, limit }) {
   const invalid = error => ({ values: [], skipped: [], error });
   if (!Number.isInteger(start) || start < 1 || start > max)
     return invalid(`Start between 1 and ${max}.`);

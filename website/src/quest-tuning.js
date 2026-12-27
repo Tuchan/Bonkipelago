@@ -5,6 +5,7 @@ import './components/bonk-dropdown.js';
 import './components/run-start-count.js';
 import './components/quest-objectives.js';
 import './site-shell.js';
+import { installHistory, trackEdits } from './editor-history.js';
 import { defaults, enemyDifficulty, questDifficulty } from './quest-difficulty.js';
 import { graphData, killScore } from './difficulty-graph.js';
 import { importWeights } from './difficulty-weights.js';
@@ -13,6 +14,12 @@ import './quest-tuning.css';
 import gameData from "../../shared/game_data.json";
 
 let weights = structuredClone(defaults);
+const recordWeights = trackEdits(() => weights, value => {
+  weights = value;
+  status.textContent = "";
+  syncWeightControls();
+  refresh();
+});
 const container = document.querySelector('#weights');
 const status = document.querySelector('#status');
 const enemyA = document.querySelector('#enemy-a');
@@ -68,7 +75,7 @@ function weightField(group, key, field, value) {
     if (field !== 'curve' && (input.value === '' || !input.validity.valid || !Number.isFinite(input.valueAsNumber))) return;
     const next = field === 'curve' ? input.value : input.valueAsNumber;
     if (field === 'value') weights[group][key] = next; else weights[group][key][field] = next;
-    syncWeightControls(input); refresh();
+    syncWeightControls(input); refresh(); recordWeights();
   });
   fieldWrap.append(fieldLabel);
   if (field === 'curve') fieldWrap.append(input);
@@ -335,7 +342,8 @@ document.querySelector('#overview-target-value').addEventListener('change', even
 document.querySelector('#overview-search').addEventListener('input', filterOverview);
 document.addEventListener('quest-change', rank);
 document.querySelector('#seed').addEventListener('input', rank);
-document.querySelector('#reset').addEventListener('click', () => { weights = structuredClone(defaults); drawWeights(); drawCurveEditors(); refresh(); status.textContent = 'Defaults restored.'; });
+document.querySelector('#reset').addEventListener('click', () => { weights = structuredClone(defaults); drawWeights(); drawCurveEditors(); refresh(); recordWeights(); status.textContent = 'Defaults restored.'; });
 document.querySelector('#export').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(weights,null,2)+'\n'],{type:'application/json'})); a.download = 'difficulty_weights.json'; a.click(); URL.revokeObjectURL(a.href); });
-document.querySelector('#import').addEventListener('change', async event => { try { weights = importWeights(JSON.parse(await event.target.files[0].text())); drawWeights(); drawCurveEditors(); refresh(); status.textContent = 'Weights imported locally.'; } catch (e) { status.textContent = `Import failed: ${e.message}`; } event.target.value = ''; });
+document.querySelector('#import').addEventListener('change', async event => { try { weights = importWeights(JSON.parse(await event.target.files[0].text())); drawWeights(); drawCurveEditors(); refresh(); recordWeights(); status.textContent = 'Weights imported locally.'; } catch (e) { status.textContent = `Import failed: ${e.message}`; } event.target.value = ''; });
 drawWeights(); drawCurveEditors(); refresh();
+queueMicrotask(installHistory);

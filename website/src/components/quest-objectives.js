@@ -1,13 +1,14 @@
 import { rangeButton } from "../range-picker.js";
 import { overlaps, validRanges } from "../random-ranges.js";
-import { LitElement, html } from "lit";
+import { LitElement, html, noChange } from "lit";
+import { selectQuest } from "../quest-selection.js";
 import { branchTarget } from "../quest-targets.js";
 import { repeat } from "lit/directives/repeat.js";
 import {
   CHARACTER_LEVEL_MAX, COUNT_MAX, MICROWAVE_COUNT_MAX, RUN_LEVEL_MAX, SECONDS_MAX,
-  WEAPON_KILL_MAX, WEAPON_LEVEL_MAX, existingTargets, milestoneQuest, milestoneTarget,
-} from "../quest-milestones.js";
-import { questCount, showMilestones, showQuestManager } from "../quest-tools.js";
+  WEAPON_KILL_MAX, WEAPON_LEVEL_MAX, existingTargets, createStepQuest, stepTarget,
+} from "../quest-steps.js";
+import { questCount, showSteps } from "../quest-tools.js";
 import { ref } from "lit/directives/ref.js";
 import { attachTooltip } from "../tooltip.js";
 
@@ -458,6 +459,7 @@ export class QuestObjectives extends LitElement {
     scope: { type: String },
     roster: { attribute: false },
     _items: { state: true },
+    _selection: { state: true },
     _openFilters: { state: true },
     _openRarity: { state: true },
     _addOpen: { state: true },
@@ -468,7 +470,16 @@ export class QuestObjectives extends LitElement {
     this.scope = "global";
     this.roster = CHARACTERS;
     this._items = [];
+    this._clearSelection();
     this._announced = null;
+    this._cardSizes = new ResizeObserver(entries => {
+      for (const { target, contentRect } of entries) {
+        if (!contentRect.height) continue;
+        this._cardSizes.unobserve(target);
+        target.style.containIntrinsicBlockSize = `auto ${contentRect.height}px`;
+        target.style.setProperty("--quest-visibility", "auto");
+      }
+    });
     this._openFilters = null;
     this._openRarity = null;
     this._addOpen = false;
@@ -506,7 +517,16 @@ export class QuestObjectives extends LitElement {
       this._openFilters = null;
       this._openRarity = null;
     };
+    this._viewportWidth = window.innerWidth;
     this._onWhoResize = () => {
+      if (this._viewportWidth !== window.innerWidth) {
+        this._viewportWidth = window.innerWidth;
+        for (const card of this.querySelectorAll(".quest-card")) {
+          card.style.removeProperty("--quest-visibility");
+          card.style.removeProperty("contain-intrinsic-block-size");
+          this._cardSizes.observe(card);
+        }
+      }
       this._placeWhoPanel();
       this._placePanels();
     };
@@ -520,6 +540,7 @@ export class QuestObjectives extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this._cardSizes.disconnect();
     document.removeEventListener("quest-count", this._onQuestCount);
     document.removeEventListener("pointerdown", this._onWhoPointer);
     document.removeEventListener("keydown", this._onWhoKey);
@@ -527,7 +548,17 @@ export class QuestObjectives extends LitElement {
     window.removeEventListener("scroll", this._onAddScroll);
   }
 
+  willUpdate(changed) {
+    this._previousSelection = changed.size === 1 ? changed.get("_selection") : undefined;
+  }
+
   updated() {
+    if (this._previousSelection) {
+      if (!this._previousSelection.ids.size && this._selection.ids.size) {
+        refreshButtons(this.querySelector(".quest-selection"));
+      }
+      return;
+    }
     refreshButtons(this);
     this._placeWhoPanel();
     this._placePanels();
@@ -615,8 +646,39 @@ export class QuestObjectives extends LitElement {
     card?.querySelector(".quest-kind .dropdown-trigger")?.focus({ preventScroll: true });
   }
 
+  _clearSelection(event) {
+    event?.stopPropagation();
+    this._selection = { ids: new Set(), anchor: null };
+  }
+
+  _selectAll(event) {
+    event.stopPropagation();
+    this._selection = { ids: new Set(this._items.map(item => item.id)), anchor: null };
+  }
+
+  _selectRow(event, item) {
+    if (!event.target.closest(".quest-select") &&
+        event.target.closest("button, input, .dropdown, .quest-stepper")) return;
+    if (event.type === "contextmenu") {
+      if (!event.ctrlKey || event.button !== 0) return;
+      event.preventDefault();
+    }
+    event.stopPropagation();
+    event.currentTarget.querySelector(".quest-select").focus({ preventScroll: true });
+    this._selection = selectQuest(this._items, this._selection, item.id, event);
+  }
+
+  _selectionKey(event) {
+    if (event.target.closest("input, textarea, .dropdown-panel") || this.querySelector(".is-open")) return;
+    if (event.key === "Escape") this._clearSelection();
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
+      event.preventDefault();
+      this._selectAll(event);
+    }
+  }
+
   _changeItems(items) {
-    this._previous = this._items;
+    this._clearSelection();
     this._items = items;
   }
 
@@ -624,48 +686,27 @@ export class QuestObjectives extends LitElement {
     this._changeItems(this._items.filter(item => !ids.has(item.id)));
   }
 
-  _undo() {
-    this._items = this._previous;
-    this._previous = null;
+  restoreQuests(items) {
+    this._clearSelection();
+    this._addOpen = false;
+    this._openFilters = null;
+    this._openRarity = null;
+    this._items = items;
   }
 
-  _description(item) {
-    const quest = this._serialize(item);
-    const kind = KIND_LABELS[KIND_IDS.indexOf(item.kind)];
-    const title = questAction(quest)?.replace(/ on Any Tier$/, "")
-      .replace(/^Kill 1 enemies\b/, "Kill 1 enemy") ?? `${kind} (incomplete)`;
-    const details = [];
-    const target = milestoneTarget(item);
-    const range = target && item.ranges?.[target.field];
-    if (range) details.push(`Random ${target.label.toLowerCase()} ${range.join("–")}`);
-    if (item.ranges?.amount) details.push(`${item.ranges.amount.map(n => Math.min(n, this.characterLimit)).join("–")} characters`);
-    if (this.scope === "character") details.push(this._whoLabel(item).text);
-    if (quest.progression === "exclude") details.push("No progression items");
-    const detail = details.join(" · ");
-    const pool = this.scope === "character" ? this._selectedCharacters(item).map(c => c.label) : [];
-    const search = [kind, title, detail, ...pool, this._filterLabel(item), ...(quest.tiers ?? [])].join(" ").toLowerCase();
-    return { id: item.id, title, detail, search };
-  }
-
-  _manage() {
-    const scope = this.scope === "character" ? "Per character" : "Global";
-    showQuestManager(scope, this._items.map(item => this._description(item)),
-      ids => this._remove(ids), id => this._jump(id));
-  }
-
-  _milestones(item) {
-    const target = milestoneTarget(item);
+  _steps(item) {
+    const target = stepTarget(item);
     const source = this._objective(item);
     const existing = existingTargets(source, this._items.map(row => this._objective(row)));
     const start = item.ranges?.[target.field]?.[1] ?? this._serialize(item)[target.field];
-    showMilestones({
-      ...target, ...this._description(item), existing, start,
+    showSteps({
+      ...target, existing, start,
       remaining: this._remaining(), limit: QUEST_LIMIT,
     }, values => {
       const items = [...this._items];
       const index = items.indexOf(item);
       if (index < 0 || values.length > this._remaining()) return;
-      items.splice(index + 1, 0, ...values.map(value => milestoneQuest(item, value, nextId++)));
+      items.splice(index + 1, 0, ...values.map(value => createStepQuest(item, value, nextId++)));
       this._changeItems(items);
     });
   }
@@ -1026,7 +1067,7 @@ export class QuestObjectives extends LitElement {
   }
 
   load(quests) {
-    this._previous = null;
+    this._clearSelection();
     this._openFilters = null;
     this._openRarity = null;
     this._addOpen = false;
@@ -1559,7 +1600,7 @@ export class QuestObjectives extends LitElement {
     </div>`;
   }
 
-  _row(item, remaining) {
+  _fields(item, remaining) {
     const weapon = item.kind === "weapon_kill" || item.kind === "weapon_level";
     const tome = item.kind === "tome_level";
     const characterLevel = item.kind === "character_level";
@@ -1574,15 +1615,7 @@ export class QuestObjectives extends LitElement {
       item.kind !== "complete_tier" &&
       item.kind !== "survive_swarm" &&
       item.kind !== "greed_shrines";
-    const tiered =
-      weapon ||
-      tome ||
-      runLevel ||
-      item.kind === "complete_tier" ||
-      item.kind === "survive_swarm" ||
-      item.kind === "greed_shrines";
     return html`
-      <div class="quest-row ${item.kind === "kill" ? "is-kill" : ""} ${tiered ? "is-tiers" : ""}">
         ${this._field(
           "quest",
           html`
@@ -1732,23 +1765,24 @@ export class QuestObjectives extends LitElement {
         ${microwave ? this._rarityField(item) : ""}
         ${microwave ? this._microwaveCountField(item) : ""}
         ${counted && !item.all ? this._countField(item) : ""}
-        ${this._filterField(item)}
-        <div class="quest-actions">
-          ${milestoneTarget(item) ? this._field("milestones", html`
-            <button type="button" class="quest-milestones" aria-label="Create milestones"
-              ?disabled=${item.enemy === "none" || item.tiers?.size === 0 || (this.scope === "character" && !!this._characterWarning(item))}
-              @click=${() => this._milestones(item)}>
-              <svg viewBox="0 0 24 16" aria-hidden="true" fill="currentColor">
-                <path d="M1 11h6v4H1zm8-5h6v9H9zm8-5h6v14h-6z"/>
-              </svg>
-            </button>`) : ""}
-          ${this._field("remove", html`
-            <button type="button" class="quest-remove" aria-label="Remove quest"
-              @click=${() => this._remove(new Set([item.id]))}>
-              <img src="assets/banish.png" alt="" />
-            </button>`)}
+        <div class="quest-row-end">
+          ${this._filterField(item)}
+          <div class="quest-actions">
+            ${stepTarget(item) ? this._field("steps", html`
+              <button type="button" class="quest-steps" aria-label="Create quest steps"
+                ?disabled=${item.enemy === "none" || item.tiers?.size === 0 || (this.scope === "character" && !!this._characterWarning(item))}
+                @click=${() => this._steps(item)}>
+                <svg viewBox="0 0 24 16" aria-hidden="true" fill="currentColor">
+                  <path d="M1 11h6v4H1zm8-5h6v9H9zm8-5h6v14h-6z"/>
+                </svg>
+              </button>`) : ""}
+            ${this._field("remove", html`
+              <button type="button" class="quest-remove" aria-label="Remove quest"
+                @click=${() => this._remove(new Set([item.id]))}>
+                <img src="assets/banish.png" alt="" />
+              </button>`)}
+          </div>
         </div>
-      </div>
     `;
   }
 
@@ -1984,7 +2018,7 @@ export class QuestObjectives extends LitElement {
     `;
   }
 
-  _card(item, duplicates, remaining) {
+  _cardWarnings(item, duplicates) {
     const open = this._openFilters === item.id;
     const warnings = [];
     const missingEnemy = ["kill", "weapon_kill"].includes(item.kind) && item.enemy === "none";
@@ -2018,10 +2052,42 @@ export class QuestObjectives extends LitElement {
       if (character) warnings.push(character);
     }
     return html`
-      <div class="quest-card" data-quest-id=${item.id}>
-        ${this._row(item, remaining)}
-        ${missingEnemy ? html`<p class="starting-warning quest-enemy-warning">Select at least one enemy for this quest.</p>` : ""}
-        ${warnings.map((text) => html`<p class="starting-warning">${text}</p>`)}
+      ${missingEnemy ? html`<p class="starting-warning quest-enemy-warning">Select at least one enemy for this quest.</p>` : ""}
+      ${warnings.map(text => html`<p class="starting-warning">${text}</p>`)}
+    `;
+  }
+
+  _row(item, remaining, index, selected) {
+    const tiered = [
+      "weapon_kill", "weapon_level", "tome_level", "run_level", "complete_tier", "survive_swarm", "greed_shrines",
+    ].includes(item.kind);
+    return html`
+      <div class="quest-row ${item.kind === "kill" ? "is-kill" : ""} ${tiered ? "is-tiers" : ""}"
+        ?data-selected=${selected}
+        @click=${event => this._selectRow(event, item)}
+        @contextmenu=${event => this._selectRow(event, item)}>
+        <button type="button" class="quest-select" aria-label=${`Select quest ${index + 1}`}
+          aria-pressed=${selected} title="Select quest">
+          <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="2" width="16" height="16" rx="2" />
+            <path d="M5 10l4 4 6-8" />
+          </svg>
+        </button>
+        ${this._previousSelection ? noChange : this._fields(item, remaining)}
+      </div>
+    `;
+  }
+
+  _card(item, duplicates, remaining, index) {
+    const selected = this._selection.ids.has(item.id);
+    if (this._previousSelection?.ids.has(item.id) === selected) return noChange;
+    return html`
+      <div class="quest-card" data-quest-id=${item.id}
+        ${ref(card => {
+          if (card && !card.style.containIntrinsicBlockSize) this._cardSizes.observe(card);
+        })}>
+        ${this._row(item, remaining, index, selected)}
+        ${this._previousSelection ? noChange : this._cardWarnings(item, duplicates)}
       </div>
     `;
   }
@@ -2066,7 +2132,6 @@ export class QuestObjectives extends LitElement {
   _toolbar(position, remaining) {
     const open = this._addOpen === position;
     const count = this._items.length;
-    const change = this._previous ? count - this._previous.length : 0;
     return html`
       <div class="quest-toolbar">
         <div class="quest-add ${open ? "is-open" : ""}">
@@ -2116,28 +2181,32 @@ export class QuestObjectives extends LitElement {
             <div class="dropdown-panel-frame" aria-hidden="true"></div>
           </div>
         </div>
-        ${count ? html`<button type="button" class="quest-manage" @click=${this._manage}>
-          ${buttonText(`Manage (${count})`)}
-        </button>` : ""}
-        ${change ? html`<div class="quest-history" role="status">
-          ${change > 0 ? "Added" : "Removed"} ${questCount(Math.abs(change))}
-          <button type="button" ?disabled=${-change > remaining} @click=${this._undo}>${buttonText("Undo")}</button>
-        </div>` : ""}
+        ${count ? html`<span>${questCount(count)}</span>` : ""}
         ${!remaining ? html`<span>Quest limit reached</span>` : ""}
       </div>
     `;
   }
 
   render() {
-    const warnings = this._warnings();
-    const duplicates = this._duplicates();
-    const remaining = this._remaining();
+    const selectionOnly = !!this._previousSelection;
+    const duplicates = selectionOnly ? null : this._duplicates();
+    const remaining = selectionOnly ? null : this._remaining();
     return html`
-      <div class="quest-objectives">
-        ${warnings.map((text) => html`<p class="starting-warning">${text}</p>`)}
-        ${this._toolbar("top", remaining)}
-        ${repeat(this._items, item => item.id, item => this._card(item, duplicates, remaining))}
-        ${this._items.length >= 5 ? this._toolbar("bottom", remaining) : ""}
+      <div class="quest-objectives" @keydown=${this._selectionKey}>
+        ${selectionOnly ? noChange : this._warnings().map(text => html`<p class="starting-warning">${text}</p>`)}
+        ${selectionOnly ? noChange : this._toolbar("top", remaining)}
+        ${repeat(this._items, item => item.id, (item, index) => this._card(item, duplicates, remaining, index))}
+        ${this._items.length < 5 ? "" : selectionOnly ? noChange : this._toolbar("bottom", remaining)}
+        ${this._selection.ids.size ? html`
+          <div class="quest-toolbar quest-selection" role="group" aria-label="Selected quests">
+            <button type="button" class="quest-select-all" ?disabled=${this._selection.ids.size === this._items.length}
+              @click=${this._selectAll}>${buttonText("Select all")}</button>
+            <button type="button" class="quest-clear" @click=${this._clearSelection}>${buttonText("Clear")}</button>
+            <button type="button" class="quest-delete" aria-label=${`Remove ${questCount(this._selection.ids.size)}`}
+              @click=${() => this._remove(this._selection.ids)}>
+              ${buttonText(`Remove (${this._selection.ids.size})`)}
+            </button>
+          </div>` : ""}
       </div>
     `;
   }

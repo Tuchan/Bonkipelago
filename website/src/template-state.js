@@ -729,7 +729,19 @@ function enumValue(option) {
   return values[el._i] ?? values[0];
 }
 
-const preferredCounts = new Map();
+let preferredCounts = new Map();
+
+export function readRoster() {
+  const pool = document.querySelector("character-pool");
+  return { enabled: pool.roster.map(character => character.id), preferred: [...preferredCounts] };
+}
+
+export function restoreRoster({ enabled, preferred }) {
+  const pool = document.querySelector("character-pool");
+  pool.load(enabled);
+  preferredCounts = new Map(preferred);
+  applyRoster(pool.roster, false);
+}
 
 function syncPoolItems() {
   const roster = document.querySelector("character-pool").roster.map(({ id }) => id);
@@ -743,7 +755,7 @@ function syncPoolItems() {
 document.getElementById("skins-in-pool").addEventListener("bonk-change", syncPoolItems);
 document.getElementById("hats-in-pool").addEventListener("bonk-change", syncPoolItems);
 
-function applyRoster(roster) {
+function applyRoster(roster, adjustCounts = true) {
   for (const host of document.querySelectorAll("starting-loadout, goal-character-picks, goal-character-counts, quest-objectives")) {
     host.roster = roster;
   }
@@ -751,9 +763,10 @@ function applyRoster(roster) {
   syncPoolItems();
   for (const key of ["goal_character_amount", "goal_win_size", "goal_level_size", "map_desert_characters", "map_graveyard_characters"]) {
     const control = document.querySelector(`[option="${key}"]`);
+    control.max = Math.max(1, roster.length);
+    if (!adjustCounts) continue;
     const previous = preferredCounts.get(key);
     const preferred = previous && control.value === previous.capped ? previous.value : control.value;
-    control.max = Math.max(1, roster.length);
     control.setValue(preferred);
     preferredCounts.set(key, { value: preferred, capped: control.value });
   }

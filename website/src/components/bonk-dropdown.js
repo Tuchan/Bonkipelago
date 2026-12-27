@@ -60,13 +60,13 @@ export class BonkDropdown extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this._onDocPointer = (e) => {
-      if (!this.contains(e.target)) this._close();
+      if (!this.contains(e.target)) this.close();
     };
     this._onDocKey = (e) => {
       if (!this._open) return;
       if (e.key === "Escape") {
         e.preventDefault();
-        this._close();
+        this.close();
         this._trigger()?.focus();
       }
     };
@@ -74,6 +74,10 @@ export class BonkDropdown extends LitElement {
       this._fitPanel();
       this._liftPanel();
     };
+    if (this._open) this._listen();
+  }
+
+  _listen() {
     document.addEventListener("pointerdown", this._onDocPointer);
     document.addEventListener("keydown", this._onDocKey);
     window.addEventListener("resize", this._onWinResize);
@@ -81,6 +85,10 @@ export class BonkDropdown extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this._unlisten();
+  }
+
+  _unlisten() {
     document.removeEventListener("pointerdown", this._onDocPointer);
     document.removeEventListener("keydown", this._onDocKey);
     window.removeEventListener("resize", this._onWinResize);
@@ -220,13 +228,14 @@ export class BonkDropdown extends LitElement {
     return this.querySelector(".dropdown");
   }
 
-  _close() {
+  close() {
     if (!this._open) return;
     if (this.deferSelection && this._selectionChanged) {
       this.dispatchEvent(new CustomEvent("bonk-change-group", { detail: [...this.selected], bubbles: true }));
     }
     this._selectionChanged = false;
     this._open = false;
+    this._unlisten();
     this._selecting = false;
     this._picked = [];
     this._root()?.classList.remove("is-open");
@@ -243,6 +252,7 @@ export class BonkDropdown extends LitElement {
     this._picked = [];
     this._selecting = false;
     this._open = true;
+    this._listen();
     this._root()?.classList.add("is-open");
     this._trigger()?.setAttribute("aria-expanded", "true");
     const p = this._panel();
@@ -251,7 +261,7 @@ export class BonkDropdown extends LitElement {
 
   _toggle = (e) => {
     e.stopPropagation();
-    if (this._open) this._close();
+    if (this._open) this.close();
     else this._openPanel();
   };
 
@@ -300,12 +310,12 @@ export class BonkDropdown extends LitElement {
     this.dispatchEvent(
       new CustomEvent("bonk-add-many", { detail: ids, bubbles: true }),
     );
-    this._close();
+    this.close();
   };
 
   _cancelSelecting = (e) => {
     e.stopPropagation();
-    this._close();
+    this.close();
   };
 
   _onOptionClick(id, e) {
@@ -337,7 +347,7 @@ export class BonkDropdown extends LitElement {
   _selectOption(label, e) {
     e.stopPropagation();
     this.value = label;
-    this._close();
+    this.close();
     playSound("assets/Enter5.ogg");
     this.dispatchEvent(
       new CustomEvent("bonk-change", { detail: label, bubbles: true })
@@ -508,7 +518,7 @@ export class BonkDropdown extends LitElement {
           }}
         >
           ${sheet ? html`<button type="button" class="quest-who-close"
-            aria-label="Close picker" @click=${() => { this._close(); this._trigger()?.focus(); }}
+            aria-label="Close picker" @click=${() => { this.close(); this._trigger()?.focus(); }}
           ><img src="assets/banish.png" alt="" /></button>` : ""}
           <div class="dropdown-panel-body ${this.icons ? "is-icons" : ""}"
             role=${this.sheetLabel ? "listbox" : nothing} aria-label=${this.sheetLabel || nothing}>

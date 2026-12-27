@@ -292,7 +292,7 @@ export class ForcedItems extends LitElement {
               autocomplete="off"
               spellcheck="false"
               aria-label=${`Copies of ${row.name}`}
-              value=${String(row.count)}
+              .value=${String(row.count)}
               @input=${this._onCountInput}
               @blur=${(event) => this._commitCount(index, event)}
               @keydown=${(event) => {

@@ -1,6 +1,7 @@
 import { html, render } from "lit";
 import { ref } from "lit/directives/ref.js";
 import { buttonText } from "./button-text.js";
+import { showModal } from "./popup-scroll.js";
 import { refreshButtons } from "./site-shell.js";
 import { bounds, ranges } from "./random-ranges.js";
 
@@ -43,14 +44,9 @@ function createRangePicker() {
     event.stopPropagation();
     if (event.target === dialog) close();
   };
-  const preventBackgroundScroll = event => {
-    if (!dialog.contains(event.target) || dialog.scrollHeight <= dialog.clientHeight) event.preventDefault();
-  };
   dialog.onkeydown = event => event.stopPropagation();
   dialog.onclose = () => {
     if (dialog.open || !target) return;
-    document.removeEventListener("wheel", preventBackgroundScroll);
-    document.removeEventListener("touchmove", preventBackgroundScroll);
     const { opener } = target;
     target = null;
     opener.focus({ preventScroll: true });
@@ -68,9 +64,7 @@ function createRangePicker() {
       counter.max = max;
       counter.value = pair[index];
     });
-    document.addEventListener("wheel", preventBackgroundScroll, { passive: false });
-    document.addEventListener("touchmove", preventBackgroundScroll, { passive: false });
-    dialog.showModal();
+    showModal(dialog);
     low.updateComplete.then(() => low.querySelector("input")?.select());
   };
 }

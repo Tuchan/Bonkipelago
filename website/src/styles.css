@@ -123,7 +123,7 @@
       }
       @media (max-width: 720px) {
         body {
-          overflow-x: hidden;
+          overflow-x: clip;
         }
         main {
           padding-left: 0;
@@ -228,8 +228,11 @@
         position: relative;
         z-index: 2;
       }
-      button > .text {
+      button > .text,
+      .quest-actions button > :is(img, svg) {
         top: -2px;
+      }
+      button > .text {
         font: inherit;
         font-size: 1.25rem;
         font-weight: 400;
@@ -1516,18 +1519,28 @@
         gap: 0.45rem;
         width: 100%;
       }
+      .quest-card:not(:has(.is-open)) {
+        content-visibility: var(--quest-visibility, visible);
+      }
       .quest-logic-note {
         margin: 0;
         color: #c5d0c6;
         font-size: 0.95rem;
       }
-      .quest-row > .quest-field-who {
-        flex: 1 1 16rem;
+      .quest-row-end {
+        display: flex;
+        flex-wrap: wrap;
+        flex: 1 1 20.5rem;
+        min-width: 0;
+        gap: inherit;
+      }
+      .quest-row-end > .quest-field-who {
+        flex: 1 1 11rem;
         width: auto;
         min-width: min(100%, 11rem);
         max-width: 100%;
       }
-      .quest-row > .quest-field-who > .quest-who {
+      .quest-row-end > .quest-field-who > .quest-who {
         width: 100%;
       }
       .quest-row .quest-who .dropdown-label {
@@ -2081,9 +2094,9 @@
       .quest-any .dropdown-trigger {
         cursor: default;
       }
-      .quest-row:not(:has(> .quest-field-who)):not(:has(> .quest-field-any)) > .quest-field-count,
-      .quest-row:not(:has(> .quest-field-who)):not(:has(> .quest-field-any)) > .quest-field-kills,
-      .quest-row:not(:has(> .quest-field-who)):not(:has(> .quest-field-any)) > .quest-field-level {
+      .quest-row:not(:has(.quest-field-who)):not(:has(> .quest-field-any)) > .quest-field-count,
+      .quest-row:not(:has(.quest-field-who)):not(:has(> .quest-field-any)) > .quest-field-kills,
+      .quest-row:not(:has(.quest-field-who)):not(:has(> .quest-field-any)) > .quest-field-level {
         margin-left: auto;
       }
       .quest-stepper .starting-count {
@@ -3104,6 +3117,7 @@
         min-width: 0;
       }
       .section-jump-toggle,
+      .page-history button,
       .section-jump-errors {
         margin: 0;
         border: 2px solid #c8cec4;
@@ -3120,10 +3134,26 @@
           0 2px 0 #070908,
           0 4px 7px rgba(0, 0, 0, 0.48);
       }
+      .page-history button::before,
       .section-jump-toggle::before,
       .section-jump-errors::before {
         content: none;
       }
+      .page-history {
+        display: flex;
+        gap: 0.45rem;
+      }
+      body > .page-history {
+        position: fixed;
+        top: 0.65rem;
+        left: 0.75rem;
+        z-index: 45;
+      }
+      .page-history svg { width: 1.3rem; height: 1.3rem; }
+      .page-history .redo svg { transform: scaleX(-1); }
+      .page-history button:disabled { color: #84948a; border-color: #68786e; cursor: default; }
+      .page-history button:not(:disabled):hover { color: #68df96; border-color: currentColor; }
+      .page-history button,
       .section-jump-toggle {
         display: flex;
         align-items: center;
@@ -3161,6 +3191,7 @@
       .section-jump-errors-short {
         display: none;
       }
+      .page-history button:focus-visible,
       .section-jump-toggle:focus-visible,
       .section-jump-errors:focus-visible {
         outline: 1px solid #f2f2ec;
@@ -3913,7 +3944,7 @@ button:focus-visible, [role="button"]:focus-visible, [role="option"]:focus-visib
 
 .bonk-tooltip[popover] { inset: auto; margin: 0; border: 0; overflow: visible; }
 
-button.range-die {
+button.range-die, button.quest-select {
   flex: none;
   display: inline-grid;
   place-items: center;
@@ -3923,9 +3954,10 @@ button.range-die {
   padding: 0;
   color: #a4bfb4;
 }
-.range-die::before { display: none; }
-.range-die svg { width: 1.35rem; transform: rotate(12deg); }
-.range-die:hover, .range-die:focus-visible { color: #fff; }
+.range-die::before, .quest-select::before { display: none; }
+:is(.range-die, .quest-select) svg { width: 1.35rem; }
+.range-die svg { transform: rotate(12deg); }
+:is(.range-die, .quest-select):is(:hover, :focus-visible) { color: #fff; }
 .range-die[aria-pressed="true"] { color: #ffd05a; }
 run-start-count .run-start-count-stepper > .range-die {
   margin-right: -2.25rem;
@@ -4008,7 +4040,7 @@ html { overflow-y: scroll; }
 .range-picker .range-close::before { display: none; }
 .range-picker .range-close img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 
-.quest-toolbar, .quest-history, .quest-actions, .quest-select-bar, .quest-selection, .quest-tool-actions {
+.quest-toolbar, .quest-actions, .quest-tool-actions {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -4018,16 +4050,26 @@ html { overflow-y: scroll; }
   margin: 0;
   padding: 0.8rem 1rem;
 }
-.quest-history { margin-left: auto; font-size: 1.05rem; }
-.quest-toolbar .quest-history button,
-.quest-tools :is(.quest-select-bar, .quest-match, .quest-selection, .picker-modes) button {
+.quest-tools .picker-modes button {
   padding: 0.65rem 0.75rem;
   font-size: 1.05rem;
 }
 :is(.quest-toolbar, .quest-tools) button .text { font-size: inherit; }
-.quest-history button, .quest-tools .quest-cancel, .quest-tools .quest-selection button { --button-color: 118, 122, 118; }
-.quest-tools .quest-match button, .quest-manage, .quest-milestones { --button-color: 74, 144, 224; }
-.quest-tools .quest-delete, .quest-actions .quest-remove { --button-color: 200, 72, 72; }
+.quest-tools .quest-cancel, .quest-clear { --button-color: 118, 122, 118; }
+.quest-select-all, .quest-steps { --button-color: 74, 144, 224; }
+.quest-delete, .quest-actions .quest-remove { --button-color: 200, 72, 72; }
+.quest-selection {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  justify-content: center;
+  background: #262e2b;
+  border-top: 2px solid #60957d;
+  padding-bottom: max(0.3rem, env(safe-area-inset-bottom));
+}
+button.quest-select { width: 1.65rem; height: var(--quest-control-h); }
+.quest-select[aria-pressed="false"] path { display: none; }
+.quest-select[aria-pressed="true"] { color: #68df96; }
 .quest-actions { margin-left: auto; }
 .quest-actions .quest-field > button {
   height: var(--quest-control-h);
@@ -4042,106 +4084,96 @@ html { overflow-y: scroll; }
   image-rendering: pixelated;
   filter: drop-shadow(1px 2px 0 #111b);
 }
+.quest-row { cursor: pointer; }
 .quest-card:focus-within .quest-row { border-color: #60957d; }
+.quest-card .quest-row[data-selected] { border-color: #68df96; background: #1b3026; }
+.quest-objectives:has(.quest-selection) .quest-row :focus { scroll-margin-bottom: 4rem; }
 :is(.quest-tools, .quest-objectives) button:disabled { opacity: 0.48; cursor: default; }
-html:has(.quest-tools[open]) { overflow: hidden; }
-.quest-tools { width: min(41rem, calc(100vw - 1rem)); }
-.quest-tool-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.65rem; }
-.quest-tool-source, .quest-preview, .quest-matches {
-  background: #161c18;
-  border: 2px solid #2a493d;
-  padding: 0.6rem 0.8rem;
-  overflow-wrap: anywhere;
+.quest-tools { width: 32rem; max-width: calc(100% - 1rem); }
+.quest-tool-body {
+  container: steps / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.65rem;
 }
-.quest-tool-source strong, .quest-preview-heading { font-size: 1.2rem; color: #ffda7c; }
-.quest-tool-source span, .quest-match small, .quest-preview p, .quest-selection {
-  display: block;
-  font-size: 1rem;
-  color: #c5d0c6;
-  -webkit-text-fill-color: #c5d0c6;
-}
-.quest-tool-option, .quest-tools run-start-count, .quest-factor, .quest-preview-heading {
+.quest-tool-option, .quest-tools run-start-count {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-direction: row;
+  padding: 0;
   gap: 0.5rem;
 }
-.quest-tool-option { padding-top: 0.65rem; border-top: 2px solid #2a493d; }
-.quest-tools run-start-count, .quest-factor { flex: 1; padding: 0; --rarity-color: 93, 206, 106; }
-.quest-tools .run-start-count-stepper { width: auto; }
-.quest-tools .run-start-count-label { text-align: left; width: auto; font-size: 1rem; }
-.quest-tools .starting-count { width: 7rem; height: 2.5rem; }
-.quest-tools .starting-count input.starting-count-value { font-size: 1.2rem; line-height: 2.5rem; }
-.quest-tools .starting-count:focus-within { outline: 2px solid #ffd06a; }
-.quest-tools .starting-step { min-width: 2.5rem; padding: 0.35rem; font-size: 1.6rem; }
-.quest-tools .picker-modes { width: 13.5rem; gap: 0.25rem; margin-right: 0.6rem; }
+.quest-tools .picker-modes, .quest-tool-body > run-start-count .run-start-count-label {
+  width: min(13.5rem, 100%);
+}
+.quest-tools .picker-modes { gap: 0.25rem; }
 .quest-tools .picker-modes button { flex: 1; }
 .quest-tools .picker-modes button[aria-pressed="true"] { --button-color: 74, 186, 122; }
-.quest-factor .starting-count { margin-inline: 2.75rem; }
-.quest-preview-heading { flex-wrap: wrap; }
-.quest-preview-heading span { font-size: 1rem; }
-.quest-values { display: flex; flex-wrap: wrap; gap: 0.3rem; max-height: 7rem; overflow: auto; }
-.quest-values:not(:empty) { margin-top: 0.5rem; }
-.quest-values > * { background: #234335; padding: 0.18rem 0.45rem; color: #a9efba; font-size: 1.15rem; }
-.quest-values s { background: #313732; color: #c5d0c6; }
-.quest-preview p { margin: 0.45rem 0 0; }
-.quest-tools .range-error { margin-bottom: 0.65rem; font-size: 1.1rem; }
-.quest-tool-actions > button { flex: 1; }
-.quest-tools .field-shell { margin: 0; border-color: #456351; }
-.quest-tools .field-shell:focus-within { border-color: #ffd06a; }
-.quest-tools .field-input::placeholder { color: #bdc9bf; -webkit-text-fill-color: #bdc9bf; }
-.quest-select-bar, .quest-selection { display: flex; justify-content: space-between; min-height: 2.35rem; }
-.quest-select-bar span { font-size: 1.05rem; }
-.quest-select-bar button { flex-shrink: 0; }
-.quest-matches {
-  padding: 0;
-  max-height: min(26rem, 42dvh);
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-color: #485e51 #202622;
-}
-.quest-matches p { margin: 0.75rem; }
-.quest-match { display: flex; align-items: center; padding-right: 0.45rem; }
-.quest-match + .quest-match { border-top: 2px solid #2a493d; }
-.quest-match:has(:checked) { background: #254637; }
-.quest-match label {
+.quest-tool-option .run-start-count-label { display: none; }
+.quest-tool-option run-start-count, .quest-factor { width: 12.5rem; }
+.quest-tools .run-start-count-stepper { width: auto; }
+.quest-tools .starting-count { width: 7rem; height: 2.5rem; }
+.quest-tools .starting-count input.starting-count-value { font-size: 1.3rem; line-height: 2.5rem; }
+.quest-tools .range-large-number input.starting-count-value { font-size: 1.05rem; }
+.quest-tools .starting-count:focus-within { outline: 2px solid #ffd06a; }
+.quest-tools .starting-step { min-width: 2.5rem; padding: 0.35rem; font-size: 1.6rem; }
+.quest-factor { display: flex; justify-content: center; }
+.quest-preview { text-align: center; padding-block: 0.35rem; }
+.quest-preview .blue-header { margin: 0 0 0.35rem; font-size: 1.1rem; }
+.quest-values {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem;
-  flex: 1;
-  cursor: pointer;
-  padding: 0.7rem 0.6rem;
-  user-select: none;
+  justify-content: center;
+  font-size: clamp(1.15rem, 8cqi, 1.5rem);
+  filter: var(--page-text-outline);
 }
-.quest-match label span { font-size: 1.1rem; }
-.quest-match input { flex: none; margin: 0; width: 1.2rem; height: 1.2rem; accent-color: #5dd889; }
+.quest-values strong { font-weight: 500; color: #a9efba; }
+.quest-values s, .quest-ellipsis { color: #a5ada6; }
+.quest-ellipsis { margin-inline: 0.6rem; }
+.quest-values > div { display: flex; align-items: center; }
+.quest-values img {
+  image-rendering: pixelated;
+  rotate: 90deg;
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-inline: 0.65rem;
+  opacity: 0.65;
+}
+.quest-tools .range-error { margin-bottom: 0.65rem; font-size: 1.1rem; }
+.quest-tool-actions { align-items: stretch; }
+.quest-tool-actions > button { flex: 1; }
 @media (max-width: 720px) {
-  .quest-toolbar > :is(.quest-add, .quest-manage) { flex: 1 1 auto; width: auto; }
+  bonk-window:has(> quest-objectives) { overflow: clip; }
+  .quest-toolbar > .quest-add { flex: 1 1 auto; width: auto; }
+  .quest-selection { gap: 0.25rem; }
+  .quest-toolbar.quest-selection button { flex: 1 0 auto; padding-inline: 0.25rem; }
   .quest-card { scroll-margin-block: 4rem 1rem; }
   .quest-toolbar button, .quest-tools button:not(.range-close, .starting-step) {
     min-height: 2.75rem;
     padding: 0.65rem 0.45rem;
     font-size: 1rem;
   }
-  .quest-history { flex: 1 1 100%; justify-content: space-between; }
-  .quest-actions { flex: 1; }
+  button.quest-select { width: 2rem; height: 2.75rem; }
+  .quest-row-end > .quest-field-who { flex-basis: 10rem; min-width: min(100%, 10rem); }
+  .quest-actions { flex: 1 0 9.5rem; }
   .quest-actions .quest-field { flex: 1; }
   .quest-actions .quest-field > button { height: 2.75rem; }
-  .quest-tool-option { flex-direction: column; align-items: stretch; }
-  .quest-tools .picker-modes { width: 100%; margin-right: 0; }
   .quest-tools .starting-step { min-width: 2.75rem; min-height: 2.75rem; }
-  .quest-tools .starting-count { width: 5.3rem; }
-  .quest-factor .starting-count { margin: 0; width: 11.3rem; }
+  .quest-tools .starting-count { width: 6.5rem; }
   .quest-tool-body { gap: 0.45rem; }
-  .quest-preview, .quest-tool-source { padding: 0.5rem; }
-  .quest-preview p, .quest-match small, .quest-selection { font-size: 0.95rem; }
 }
-@media (pointer: coarse) {
-  .quest-selection small { display: none; }
+@container steps (width < 26.5rem) {
+  .quest-tool-option, .quest-tool-body > run-start-count { flex-direction: column; gap: 0.25rem; }
+  .quest-tools .picker-modes { width: 100%; }
+  .quest-tool-option run-start-count { justify-content: center; }
+  .quest-values img { margin-inline: 0.35rem; }
+}
+@container steps (max-width: 18rem) {
+  .quest-tool-actions { gap: 0.25rem; }
+  .quest-tool-actions .quest-cancel { flex: none; }
 }
 @media (max-width: 370px) {
-  .quest-tools run-start-count, .quest-factor { flex-direction: column; gap: 0.2rem; }
-  .quest-tools .starting-count { width: 7rem; }
-  .quest-tools .quest-tool-actions { gap: 0.25rem; }
+  .quest-toolbar.quest-selection button { font-size: 0.9rem; letter-spacing: 0; }
 }

@@ -114,3 +114,4 @@ goalWindow.addEventListener("range-change", syncGoal);
 goalWindow.addEventListener("count-change", syncGoal);
 goalWindow.addEventListener("focusout", syncGoal);
 syncGoal();
+document.addEventListener("settings-applied", syncGoal);
