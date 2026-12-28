@@ -147,6 +147,12 @@ Keep One win per character exclusive to Stage wins. Character Wins has its own t
 
 Character Wins by Tier has a tab strip directly above a single visible character grid. The buttons fill the entire strip edge to edge, with no outer padding or gaps between rows or columns. Fill the entire selected button with solid green. Omit tab markers, corner decorations and target summaries. At narrow widths group Forest and Desert into separate rows with Graveyard below. Support touch, Left, Right, Home and End. Switching tabs preserves drafts and does not create an undo step. Off preserves edits in presets and omits active requirements from YAML.
 
+### Finish
+
+Start with How to win. Use the in-game Goals panel’s icons, yellow titles and framed rows. State who counts, which tiers count and whether players choose characters during play or the export selects them. Use the current settings without rolling any values. Show ranges as ranges and keep the location and item totals labeled as a preview when needed.
+
+Keep Chests, Shop and Quests in the location totals even at zero. Explain only the active checks and changes to play. Show starting portraits, item icons, prices, quest objectives and trap effects directly, without disclosures. Keep the names of icon-only entries available as alternative text. Link each heading back to its setting and provide a direct jump to Download.
+
 ## 9. Conditional content and stable interaction
 
 Show extra controls only when useful. Traps is the reference: present the trap grid first, then show settings only for selected traps. Other examples are Goal percentages, amounts and specific-character requirements revealed by their enum, and map requirements revealed by their on/off setting.

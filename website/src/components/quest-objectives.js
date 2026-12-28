@@ -280,7 +280,7 @@ function targetQuestAction(quest) {
   return `${action} on ${tierWhere(orderedTiers(quest.tiers))}`;
 }
 
-function questAction(quest) {
+export function questAction(quest) {
   if (quest.enemy === "none") return null;
   if (["kill", "weapon_kill", "weapon_level"].includes(quest.kind) && ((quest.kind === "kill" && quest.enemy === "any") || quest.weapon === "any" || quest.enemies?.length > 1 || quest.weapons?.length > 1 || (quest.kind === "weapon_kill" && quest.enemy && quest.enemy !== "any"))) {
     return targetQuestAction(quest);

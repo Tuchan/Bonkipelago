@@ -1,4 +1,9 @@
 import { html, render as renderTemplate } from "lit";
+import { repeat } from "lit/directives/repeat.js";
+import gameData from "../../shared/game_data.json" with { type: "json" };
+import { questAction } from "./components/quest-objectives.js";
+import { trapIcon } from "./components/trap-settings.js";
+import { goalRows, locationRows, playRows } from "./finish-recap.js";
 import { locationOptions } from "./location-options.js";
 import { CHARACTERS } from "./display-names.js";
 import { WIN_TIER_WARNINGS } from "./goal-options.js";
@@ -76,11 +81,75 @@ function questPieces(parts) {
   return withResult(pieces, parts.total);
 }
 
+function trapEntry(trap) {
+  const spec = document.querySelector("trap-settings").specs.find(entry => entry.id === trap.id);
+  return html`<li>
+    <img src=${trapIcon(spec)} alt="" loading="lazy" />
+    <strong>${trap.count} × ${spec.label}</strong>
+    <span>${trap.effect}</span>
+  </li>`;
+}
+
+function collectionIcons({ kind, ids }) {
+  return html`<div class="recap-pool" data-kind=${kind}>
+    ${repeat(ids, id => id, id => {
+      const name = kind === "powerups" ? gameData.powerups[id].name : gameData.names[kind][id];
+      return html`<img src=${`assets/${kind}/${id}.png`} alt=${name} title=${name}
+        data-rarity=${kind === "items" ? gameData.items[id] : ""} loading="lazy" />`;
+    })}
+  </div>`;
+}
+
+function recapList(rows) {
+  return html`<ul class="recap-rows">
+    ${repeat(rows, row => row.label, row => html`
+      <li>
+        ${row.icon ? html`<img class="recap-icon" src=${`assets/${row.icon}.png`} alt="" loading="lazy" />` : null}
+        <div>
+          <a href=${"#jump-" + row.target} title=${`Edit ${row.label}`}>${row.label}</a>
+          <p>${row.text}</p>
+          ${row.note ? html`<p class="recap-note">${row.note}</p>` : null}
+        </div>
+        ${row.collection ? collectionIcons(row.collection) : null}
+        ${row.objectives ? html`<ol>${row.objectives.map(line => html`<li>${line}</li>`)}</ol>` : null}
+        ${row.traps ? html`<ul class="recap-traps">${row.traps.map(trapEntry)}</ul>` : null}
+      </li>`)}
+  </ul>`;
+}
+
+function renderRecap(settings, tierWarnings) {
+  const goals = goalRows(settings);
+  const winGoals = goals.filter(row => row.wins);
+  renderTemplate(html`
+    ${goals.length > 1 ? html`<p>Meet every requirement below to win.</p>` : null}
+    ${!goals.length && !tierWarnings.length ? html`<p>Set a target in <a href="#jump-goal">Goal</a> to see how to win.</p>` : null}
+    ${recapList(goals)}
+    ${tierWarnings.map(message => html`<p><a href="#jump-goal">${message}</a></p>`)}
+    ${winGoals.length ? html`<p>Defeat the tier boss to earn a win.${winGoals.length > 1 ? " A win can count toward several goals." : ""}</p>` : null}
+  `, document.getElementById("finish-goals"));
+  renderTemplate(recapList(locationRows(settings, questAction)), document.getElementById("finish-locations"));
+  renderTemplate(recapList(playRows(settings)), document.getElementById("finish-play"));
+  const slot = document.getElementById("slot-name").value.trim() || "Bonker{number}";
+  const description = document.getElementById("yaml-description").value.trim();
+  document.querySelector("#finish-slot a").textContent = slot;
+  const note = document.getElementById("finish-description");
+  note.hidden = !description || description === document.getElementById("yaml-description").getAttribute("value");
+  note.textContent = description;
+}
+
+function showCount(id, count) {
+  const el = document.getElementById(id);
+  el.closest(".slot-summary-row").hidden = !count;
+  el.textContent = String(count);
+}
+
 function render() {
-  const plan = planSlot(currentSettings());
+  const settings = currentSettings();
+  const plan = planSlot(settings);
   const { summary, questParts, hasRanges } = plan;
   const { locations, items } = summary;
-  const warnings = summary.warnings.filter(message => !Object.values(WIN_TIER_WARNINGS).includes(message));
+  const tierWarnings = summary.warnings.filter(message => Object.values(WIN_TIER_WARNINGS).includes(message));
+  const warnings = summary.warnings.filter(message => !tierWarnings.includes(message));
   const lead = document.querySelector("#slot-summary-lead");
   const warning = document.querySelector("#slot-summary-warning");
   const fits = items.total === locations.total && warnings.length === 0;
@@ -89,7 +158,7 @@ function render() {
     : `This slot adds ${noun(locations.total, "location")}.`;
   if (hasRanges) {
     lead.textContent = fits
-      ? "Preview with the most checks and fewest required items. YAML generation rolls values that fit."
+      ? "These totals use the most checks and fewest required items. Export rolls values within your ranges that fit the available space."
       : "No combination within these ranges fits.";
   }
   document.querySelector("#slot-locations-total").textContent = String(locations.total);
@@ -97,9 +166,11 @@ function render() {
   document.querySelector("#slot-shop").textContent = String(locations.shop);
   renderEquation(document.querySelector("#slot-quests"), questPieces(questParts));
   document.querySelector("#slot-items-total").textContent = String(items.total);
-  document.querySelector("#slot-progression").textContent = String(items.progression);
-  document.querySelector("#slot-useful").textContent = String(items.useful);
-  document.querySelector("#slot-rest").textContent = String(items.traps + items.filler);
+  showCount("slot-progression", items.progression);
+  showCount("slot-useful", items.useful);
+  showCount("slot-traps", items.traps);
+  showCount("slot-rest", items.filler);
+  renderRecap(settings, tierWarnings);
   const { goal_characters, goal_track, goal_stage_mode, goal_win_mode, goal_level_mode } = plan.settings;
   const completion = plan.settings.character_completion;
   document.getElementById("completion-no-quests").hidden =
@@ -141,7 +212,7 @@ hintRow(
 );
 hintRow(
   "#slot-rest",
-  "Traps, hats, optional skins and filler rewards. This number grows or shrinks so the slot has one item for every location.",
+  "Cosmetics and extra rewards fill the remaining locations. The total adjusts to the space left in the pool.",
 );
 
 for (const type of ["click", "input", "change", "bonk-change", "bonk-change-group", "count-change", "range-change", "quest-change", "settings-applied"]) {

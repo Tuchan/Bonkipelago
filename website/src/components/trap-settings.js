@@ -89,7 +89,7 @@ const TRAPS = [
   },
 ];
 
-function trapIcon(trap) {
+export function trapIcon(trap) {
   return trap.icon || `assets/traps/${trap.id}.png`;
 }
 

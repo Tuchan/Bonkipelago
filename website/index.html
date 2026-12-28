@@ -742,7 +742,12 @@
       </div>
     </bonk-window>
     <bonk-window heading="FINISH">
-      <p>Download the yaml for this slot<span class="local-only">, or generate a seed on this machine</span>.</p>
+      <div class="finish-heading">
+        <text-header text="How to win" role="heading" aria-level="2"></text-header>
+        <a href="#jump-finish-download">Skip to download</a>
+      </div>
+      <div id="finish-goals" class="finish-recap"></div>
+      <text-header text="Locations and items" role="heading" aria-level="2"></text-header>
       <div id="slot-summary" class="slot-summary">
         <p id="slot-summary-lead"></p>
         <div class="slot-summary-grid">
@@ -756,11 +761,18 @@
             <div class="slot-summary-heading"><span>Items</span><span id="slot-items-total"></span></div>
             <div class="slot-summary-row"><span>Progression items</span><span id="slot-progression"></span></div>
             <div class="slot-summary-row"><span>Useful items</span><span id="slot-useful"></span></div>
-            <div class="slot-summary-row"><span>Traps and filler</span><span id="slot-rest"></span></div>
+            <div class="slot-summary-row"><span>Traps</span><span id="slot-traps"></span></div>
+            <div class="slot-summary-row"><span>Filler</span><span id="slot-rest"></span></div>
           </div>
         </div>
         <p id="slot-summary-warning" class="starting-warning" hidden></p>
       </div>
+      <div id="finish-locations" class="finish-recap"></div>
+      <text-header text="Your playthrough" role="heading" aria-level="2"></text-header>
+      <div id="finish-play" class="finish-recap"></div>
+      <text-header text="Download" role="heading" aria-level="2"></text-header>
+      <p id="finish-slot">Download the YAML for <a href="#jump-archipelago-settings-slot"></a><span class="local-only"> or generate a seed on this machine</span>.</p>
+      <p id="finish-description" hidden></p>
       <div id="generate-errors" class="generate-errors" hidden></div>
       <div class="generate-actions">
         <bonk-button id="download-yaml" color="74, 186, 122" label="DOWNLOAD YAML"></bonk-button>
