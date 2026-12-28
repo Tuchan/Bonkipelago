@@ -1,7 +1,7 @@
 {
   "title": "Easy",
   "credit": "Dovahkiin1307",
-  "description": "Unlock any 13 of the 21 characters. Starting weapons are shuffled. Finish 67% of a character's quests to send their remaining checks. There are no traps and you don't need any wins.",
+  "description": "Unlock any 13 of the 21 characters. Starting weapons are shuffled. Finish 67% of a character's quests to send their remaining checks. There are no traps, but tier 1 wins may be needed for the global quest to kill 10 Lil Barks.",
   "settings": {
     "progression_balancing": 50,
     "accessibility": "full",
