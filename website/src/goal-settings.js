@@ -1,4 +1,59 @@
+import { html, render } from "lit";
+import { buttonText } from "./button-text.js";
 import { bounds } from "./random-ranges.js";
+import { stageCountKey, stageLimitWarning } from "./goal-options.js";
+import { tiers } from "./tiers.js";
+import "./components/goal-tier-filter.js";
+
+const stageFilter = document.getElementById("goal-stage-tier");
+const tierList = document.getElementById("goal-tier-list");
+render(html`
+  <div role="tablist" aria-label="Character win tiers">
+    ${tiers.map((tier, i) => html`
+      <button type="button" role="tab" id="goal-tab-${i}" aria-controls="goal-grid-${i}"
+        @click=${() => selectTier(i)} @keydown=${event => navigateTier(event, i)}>
+        ${buttonText(tier)}
+      </button>
+    `)}
+  </div>
+  ${tiers.map((tier, i) => html`
+    <goal-character-counts role="tabpanel" data-tier=${tier} id="goal-grid-${i}"
+      aria-labelledby="goal-tab-${i}" hidden></goal-character-counts>
+  `)}
+`, tierList);
+
+const tabs = [...tierList.querySelectorAll('[role="tab"]')];
+export const tierGrids = [...tierList.querySelectorAll("goal-character-counts")];
+
+function selectTier(index) {
+  tabs.forEach((tab, i) => {
+    const active = i === index;
+    tab.tabIndex = active ? 0 : -1;
+    tab.setAttribute("aria-selected", String(active));
+    tierGrids[i].hidden = !active;
+  });
+  tierGrids[index].requestUpdate();
+}
+
+function navigateTier(event, index) {
+  const keys = { Home: 0, End: tabs.length - 1, ArrowLeft: index - 1, ArrowRight: index + 1 };
+  if (!Object.hasOwn(keys, event.key)) return;
+  event.preventDefault();
+  const next = (keys[event.key] + tabs.length) % tabs.length;
+  selectTier(next);
+  tabs[next].focus();
+}
+
+selectTier(0);
+
+function syncTierWins() {
+  const mode = selected(document.getElementById("goal-tier-mode"));
+  show("goal-tier-choices", mode !== "off");
+  if (mode === "off") return false;
+  const active = tierGrids.some(anyCharacterCount);
+  show("goal-tier-empty", !active);
+  return active;
+}
 
 function selected(el) {
   if (!el) return "";
@@ -21,21 +76,10 @@ function positive(option) {
   return bounds(option, counter.value, counter.min, counter.max)[0] > 0;
 }
 
-function anyCharacterCount(id) {
-  const host = document.getElementById(id);
+function anyCharacterCount(host) {
   return Object.entries(host.selection()).some(([name, count]) =>
     bounds(`${host.rangeKey}.${name}`, count, 0, 999)[0] > 0);
 }
-
-const TIER_COUNTS = [
-  "goal_forest_tier_1",
-  "goal_forest_tier_2",
-  "goal_forest_tier_3",
-  "goal_desert_tier_1",
-  "goal_desert_tier_2",
-  "goal_desert_tier_3",
-  "goal_graveyard_wins",
-];
 
 function hasGoal() {
   const characters = selected(document.querySelector("#goal-characters"));
@@ -46,18 +90,14 @@ function hasGoal() {
 
   const stage = selected(document.querySelector("#goal-stage-mode"));
   if ((stage === "overall" || stage === "total") && positive("goal_stage_wins")) return true;
-  if (stage === "per_tier" && TIER_COUNTS.some(positive)) return true;
+  if (stage === "per_tier" && stageFilter.selected.some(tier => positive(stageCountKey(tier)))) return true;
 
-  const wins = selected(document.querySelector("#goal-win-mode"));
-  if (wins === "random_group") return true;
-  if (wins === "each_character" && positive("goal_character_wins")) return true;
-  if (wins === "per_character" && anyCharacterCount("goal-win-characters")) return true;
-
-  const levels = selected(document.querySelector("#goal-level-mode"));
-  if (levels === "random_group") return true;
-  if (levels === "each_character" && positive("goal_character_levels")) return true;
-  if (levels === "per_character" && anyCharacterCount("goal-level-characters")) return true;
-
+  for (const kind of ["win", "level"]) {
+    const mode = selected(document.getElementById(`goal-${kind}-mode`));
+    if (mode === "random_group" || mode === "any_characters") return true;
+    if (mode === "each_character" && positive(`goal_character_${kind}s`)) return true;
+    if (mode === "per_character" && anyCharacterCount(document.getElementById(`goal-${kind}-characters`))) return true;
+  }
   return false;
 }
 
@@ -80,29 +120,50 @@ export function syncGoal() {
 
   const stage = selected(document.querySelector("#goal-stage-mode"));
   show("goal-stage-overall", stage === "overall" || stage === "total");
-  show("goal-stage-example", stage === "total");
-  document.getElementById("goal-stage-prefix").textContent = stage === "total" ? "Wins across all tiers" : "Wins on each tier";
+  const total = stage === "total";
+  const unique = selected(document.getElementById("goal-stage-unique")) === "true";
+  const selectedTiers = stageFilter.selected;
+  const stageLabel = selectedTiers.length === tiers.length ? "any tier"
+    : selectedTiers.length === 1 ? selectedTiers[0] : "selected tiers";
+  show("goal-stage-tier", stage !== "off");
+  for (const tier of tiers) {
+    const counter = document.querySelector(`run-start-count[option="${stageCountKey(tier)}"]`);
+    counter.hidden = !selectedTiers.includes(tier);
+  }
+  show("goal-stage-unique", stage !== "off");
+  show("goal-stage-example", total || (stage !== "off" && unique));
+  document.getElementById("goal-stage-prefix").textContent = total
+    ? (unique ? "Different winners on " : "Wins on ") + stageLabel : (unique ? "Different winners on each selected tier" : "Wins on each selected tier");
+  document.getElementById("goal-stage-example").textContent = !total
+    ? "Each character can count once on each selected tier."
+    : unique ? "After a character wins, switch characters to add another win." : "Repeat wins with the same character count.";
+  const warning = stageLimitWarning(stage, unique, tierGrids[0].roster.length, key => {
+    const input = document.querySelector(`run-start-count[option="${key}"]`);
+    return bounds(key, input.value, 0, 999)[1];
+  }, selectedTiers);
+  document.getElementById("goal-stage-warning").textContent = warning;
+  show("goal-stage-warning", !!warning);
   show("goal-stage-tiers", stage === "per_tier");
 
-  const wins = selected(document.querySelector("#goal-win-mode"));
-  show("goal-win-group", wins === "random_group");
-  show("goal-win-global", wins === "each_character");
-  show("goal-win-characters", wins === "per_character");
-
-  const levels = selected(document.querySelector("#goal-level-mode"));
-  show("goal-level-group", levels === "random_group");
-  show("goal-level-global", levels === "each_character");
-  show("goal-level-characters", levels === "per_character");
+  for (const kind of ["win", "level"]) {
+    const mode = selected(document.getElementById(`goal-${kind}-mode`));
+    if (kind === "win") show("goal-win-tier", mode !== "off");
+    show(`goal-${kind}-group`, mode === "random_group" || mode === "any_characters");
+    show(`goal-${kind}-random`, mode === "random_group");
+    show(`goal-${kind}-any`, mode === "any_characters");
+    show(`goal-${kind}-global`, mode === "each_character");
+    show(`goal-${kind}-characters`, mode === "per_character");
+  }
 
   const characters = selected(document.querySelector("#goal-characters"));
   show("goal-character-percent", characters === "percent");
   show("goal-character-amount", characters === "amount");
   show("goal-character-picks", characters === "specific");
 
-  document.getElementById("goal-missing").hidden = hasGoal();
+  document.getElementById("goal-missing").hidden = syncTierWins() || hasGoal();
 }
 
-for (const id of ["goal-characters", "goal-track", "goal-stage-mode", "goal-win-mode", "goal-level-mode"]) {
+for (const id of ["goal-characters", "goal-track", "goal-stage-mode", "goal-stage-tier", "goal-stage-unique", "goal-win-mode", "goal-tier-mode", "goal-level-mode"]) {
   document.getElementById(id).addEventListener("bonk-change", syncGoal);
 }
 

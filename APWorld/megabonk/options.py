@@ -7,6 +7,7 @@ from .catalog.load import (
     CHARACTERS,
     ITEM_RARITIES,
     POWERUP_DEFAULTS,
+    QUEST_TIERS,
     TRAP_SPECS,
     normalizePowerups,
     normalizeTraps,
@@ -468,6 +469,35 @@ class GoalStageMode(Choice):
     default = 0
 
 
+class GoalStageTier(OptionList):
+    display_name = "Tiers for Stage Wins"
+    default = tuple(QUEST_TIERS)
+
+    @classmethod
+    def from_any(cls, data):
+        if isinstance(data, str):
+            if data == "any":
+                return cls(cls.default)
+            data = [data]
+        if not isinstance(data, (list, tuple)) or not data:
+            raise OptionError(f"Select at least one tier in {cls.display_name}")
+        selected = set()
+        for entry in data:
+            tier = str(entry).strip().replace("_", " ").title()
+            if tier not in QUEST_TIERS:
+                raise OptionError(f"Unknown tier {entry!r} in {cls.display_name}")
+            selected.add(tier)
+        return cls([tier for tier in QUEST_TIERS if tier in selected])
+
+
+class GoalWinTier(GoalStageTier):
+    display_name = "Tiers for Character Wins"
+
+
+class GoalStageUnique(Toggle):
+    display_name = "One Win per Character for Stage Wins"
+
+
 class GoalStageWins(Range):
     display_name = "Goal Stage Wins"
     range_start = 0
@@ -488,16 +518,58 @@ class GoalWinMode(Choice):
     alias_every_character = 0
     option_per_character = 1
     option_off = 2
+    option_any_characters = 3
     default = 0
 
 
-class GoalLevelMode(Choice):
+class GoalWinSize(Range):
+    display_name = "Different Characters to Win With"
+    range_start = 1
+    range_end = len(CHARACTERS)
+    default = 5
+
+
+class GoalWinTarget(Range):
+    display_name = "Wins per Chosen Character"
+    range_start = 1
+    range_end = 999
+    default = 1
+
+
+class GoalCharacterTierWins(OptionDict):
+    display_name = "Character Wins by Tier"
+    valid_keys = frozenset(QUEST_TIERS)
+    default = {}
+
+    @classmethod
+    def from_any(cls, data):
+        if not isinstance(data, dict):
+            raise OptionError("goal_tier_wins must map tiers to character win counts")
+        targets = {}
+        for tier, counts in data.items():
+            if tier not in QUEST_TIERS or not isinstance(counts, dict):
+                raise OptionError(f"Expected a known tier and character win counts, got {tier!r}")
+            for character, count in counts.items():
+                if character not in CHARACTERS:
+                    raise OptionError(f"Unknown character {character!r} in {tier} wins")
+                if type(count) is not int or not 0 <= count <= 999:
+                    raise OptionError(f"{tier} wins for {character} must be an integer from 0 to 999")
+                if count:
+                    targets.setdefault(tier, {})[character] = count
+        return cls(targets)
+
+
+class GoalLevelMode(GoalWinMode):
     display_name = "Goal Rank Mode"
-    option_each_character = 0
-    alias_every_character = 0
-    option_per_character = 1
-    option_off = 2
-    default = 0
+
+
+class GoalLevelSize(GoalWinSize):
+    display_name = "Different Characters to Rank Up"
+
+
+class GoalLevelTarget(GoalWinTarget):
+    display_name = "Required Character Rank"
+    default = 20
 
 
 class GoalCharacterAmount(Range):
@@ -927,6 +999,8 @@ class MegabonkOptions(PerGameCommonOptions):
     goal_items: GoalItems
     goal_progress: GoalProgress
     goal_stage_mode: GoalStageMode
+    goal_stage_tier: GoalStageTier
+    goal_stage_unique: GoalStageUnique
     goal_stage_wins: GoalStageWins
     goal_forest_tier_1: GoalTierWins
     goal_forest_tier_2: GoalTierWins
@@ -936,9 +1010,15 @@ class MegabonkOptions(PerGameCommonOptions):
     goal_desert_tier_3: GoalTierWins
     goal_graveyard_wins: GoalTierWins
     goal_win_mode: GoalWinMode
+    goal_win_tier: GoalWinTier
+    goal_win_size: GoalWinSize
+    goal_win_target: GoalWinTarget
+    goal_tier_wins: GoalCharacterTierWins
     goal_character_wins: GoalCharacterAmount
     goal_wins: GoalWins
     goal_level_mode: GoalLevelMode
+    goal_level_size: GoalLevelSize
+    goal_level_target: GoalLevelTarget
     goal_character_levels: GoalCharacterAmount
     goal_levels: GoalLevels
     reward_preference: RewardPreference

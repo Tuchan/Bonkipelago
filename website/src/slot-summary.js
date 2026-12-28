@@ -115,7 +115,8 @@ function promoteTomes(state) {
   const goal = state.goal || {};
   if ((goal.stageMode === "overall" || goal.stageMode === "total") && copies(goal.stageWins)) return true;
   if (goal.stageMode === "per_tier" && Object.values(goal.tiers || {}).some((count) => copies(count))) return true;
-  if (goal.winMode === "random_group") return true;
+  if (goal.winMode === "random_group" || goal.winMode === "any_characters") return true;
+  if (Object.keys(goal.tierWins ?? {}).length) return true;
   if (goal.winMode === "each_character" && copies(goal.characterWins)) return true;
   if (goal.winMode === "per_character" && Object.values(goal.wins || {}).some((count) => copies(count))) return true;
   for (const quest of state.questList || []) {

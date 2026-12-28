@@ -322,3 +322,90 @@ test("an upgrade cannot depend on a quest assigned only to a locked character", 
   quest.tiers = ["Desert 1"];
   assert.match(planSlot(input).summary.warnings.join(" "), /starting character/);
 });
+
+test("choosing winners during play and assigning a tier both promote tomes", () => {
+  const base = planSlot(settings()).summary;
+  for (const goals of [
+    { goal_win_mode: "any_characters", goal_win_size: 5, goal_win_target: 2 },
+    { goal_tier_mode: "on", goal_tier_wins: { "Forest 3": { Calcium: 2 } } },
+  ]) {
+    const plan = planSlot(settings(goals));
+    checkFit(plan.summary);
+    assert.ok(plan.summary.items.progression > base.items.progression);
+  }
+});
+
+test("character tier wins respect roster, independent ranges, and the off switch", () => {
+  const input = settings({
+    goal_tier_mode: "on",
+    goal_tier_wins: { "Forest 1": { Vlad: 2, Calcium: 0 }, "Desert 3": { Vlad: 4, Calcium: 5 } },
+    ranges: { "goal_tier_wins.Forest 1.Vlad": [3, 3] },
+    enabled_characters: gameData.characters.filter(name => name !== "Calcium"),
+  });
+  const result = planSlot(input, true);
+  checkFit(result.summary);
+  assert.deepEqual(result.settings.goal_tier_wins, { "Forest 1": { Vlad: 3 }, "Desert 3": { Vlad: 4 } });
+  assert.equal(input.goal_tier_wins["Desert 3"].Calcium, 5);
+  assert.deepEqual(planSlot({ ...input, goal_tier_mode: "off" }).settings.goal_tier_wins, {});
+  const empty = planSlot({ ...input, goal_tier_wins: { "Forest 3": { Calcium: 5 } } });
+  assert.match(empty.summary.warnings.join(" "), /Character Wins by Tier/);
+});
+
+test("one win per character checks each active target against the roster, including ranges", () => {
+  const base = settings({
+    goal_stage_mode: "total", goal_stage_tier: ["Forest 1", "Desert 1"], goal_stage_wins: 5, goal_stage_unique: "true",
+    goal_forest_tier_1: 999,
+  });
+  checkFit(planSlot(base).summary);
+  const rosterSize = gameData.characters.length;
+  const large = { ...base, ranges: { goal_stage_wins: [1, rosterSize + 1] } };
+  assert.match(planSlot(large, true).summary.warnings.join(" "), /One win per character/);
+  checkFit(planSlot({ ...large, goal_stage_unique: "false" }).summary);
+  checkFit(planSlot({ ...large, goal_stage_mode: "off" }).summary);
+  for (const goal_stage_mode of ["overall", "per_tier"]) {
+    assert.match(planSlot({ ...large, goal_stage_mode }).summary.warnings.join(" "), /One win per character/);
+  }
+  checkFit(planSlot({ ...large, goal_stage_mode: "per_tier",
+    goal_forest_tier_1: rosterSize, goal_desert_tier_1: rosterSize }).summary);
+});
+
+test("individual tier filters keep both fixed and random groups eligible for progression", () => {
+  const base = planSlot(settings()).summary;
+  for (const goal_win_mode of ["any_characters", "random_group", "per_character"]) {
+    const input = settings({ goal_win_mode, goal_win_tier: "forest_3", goal_win_size: 5,
+      goal_win_target: 1, goal_wins: { Fox: 1 } });
+    const plan = planSlot(input, true);
+    checkFit(plan.summary);
+    assert.deepEqual(plan.settings.goal_win_tier, ["Forest 3"]);
+    assert.ok(plan.summary.items.progression > base.items.progression);
+  }
+});
+
+test("any character ranks leave win counts and combat progression unchanged", () => {
+  const ranks = { goal_level_mode: "any_characters", goal_level_size: 5, goal_level_target: 20 };
+  const base = planSlot(settings()).summary;
+  const rankOnly = planSlot(settings(ranks), true);
+  checkFit(rankOnly.summary);
+  assert.equal(rankOnly.summary.items.progression, base.items.progression);
+  const wins = { "Forest 3": { Calcium: 1, Fox: 5 }, "Desert 2": { Vlad: 3 } };
+  const combined = planSlot(settings({ ...ranks, goal_tier_mode: "on", goal_tier_wins: wins,
+    goal_stage_mode: "total", goal_stage_unique: "true", goal_stage_wins: 5 }), true);
+  checkFit(combined.summary);
+  assert.deepEqual(combined.settings.goal_tier_wins, wins);
+});
+
+
+test("deselected per-tier counters and dice do not affect stage limits or progression", () => {
+  const input = settings({
+    goal_stage_mode: "per_tier", goal_stage_unique: "true", goal_stage_tier: ["Desert 3", "Graveyard"],
+    goal_forest_tier_1: 5, ranges: { goal_forest_tier_1: [1, 999] }, goal_win_tier: ["Forest 1"],
+  });
+  const plan = planSlot(input, true);
+  checkFit(plan.summary);
+  assert.equal(plan.summary.items.progression, planSlot(settings()).summary.items.progression);
+  assert.equal(input.goal_forest_tier_1, 5);
+  assert.deepEqual(plan.settings.goal_win_tier, ["Forest 1"]);
+  const selected = planSlot({ ...input, goal_stage_tier: ["Forest 1"] });
+  assert.match(selected.summary.warnings.join(" "), /One win per character/);
+  assert.ok(selected.summary.items.progression > plan.summary.items.progression);
+});

@@ -4,7 +4,8 @@ import { DEFAULT_FORMULA, MAX_PRICE } from "./chest-price.js";
 import { loadChestSilver, readChestSilver } from "./components/chest-silver.js";
 import { deathLinkDeaths } from "./death-link.js";
 import { characterWeaponMode } from "./weapon-settings.js";
-import { syncCompletion, syncGoal } from "./goal-settings.js";
+import { tierFilter } from "./goal-options.js";
+import { syncCompletion, syncGoal, tierGrids } from "./goal-settings.js";
 import { sanitizePowerups } from "./components/powerup-settings.js";
 import { canonicalItemName, disabledPoolItems } from "./item-names.js";
 import gameData from "../../shared/game_data.json";
@@ -74,6 +75,8 @@ const KEYS = [
   "goal_items",
   "goal_progress",
   "goal_stage_mode",
+  "goal_stage_tier",
+  "goal_stage_unique",
   "goal_stage_wins",
   "goal_forest_tier_1",
   "goal_forest_tier_2",
@@ -83,9 +86,16 @@ const KEYS = [
   "goal_desert_tier_3",
   "goal_graveyard_wins",
   "goal_win_mode",
+  "goal_win_tier",
+  "goal_win_size",
+  "goal_win_target",
+  "goal_tier_mode",
+  "goal_tier_wins",
   "goal_character_wins",
   "goal_wins",
   "goal_level_mode",
+  "goal_level_size",
+  "goal_level_target",
   "goal_character_levels",
   "goal_levels",
   "powerups",
@@ -169,7 +179,7 @@ function fogSteps(value) {
 
 const TRACKS = ["off", "separate", "progress"];
 const STAGE_MODES = ["off", "total", "overall", "per_tier"];
-const COUNT_MODES = ["off", "each_character", "per_character", "random_group"];
+const COUNT_MODES = ["off", "any_characters", "each_character", "per_character", "random_group"];
 
 function stageMode(value) {
   return STAGE_MODES.includes(value) ? value : "overall";
@@ -386,6 +396,8 @@ export function sanitizeSettings(raw) {
     goal_items: percent(raw.goal_items),
     goal_progress: percent(raw.goal_progress),
     goal_stage_mode: stageMode(raw.goal_stage_mode),
+    goal_stage_tier: tierFilter(raw.goal_stage_tier),
+    goal_stage_unique: flag(raw.goal_stage_unique, false),
     goal_stage_wins: countBetween(raw.goal_stage_wins, 0, 0, 999),
     goal_forest_tier_1: countBetween(raw.goal_forest_tier_1, 0, 0, 999),
     goal_forest_tier_2: countBetween(raw.goal_forest_tier_2, 0, 0, 999),
@@ -396,7 +408,12 @@ export function sanitizeSettings(raw) {
     goal_graveyard_wins: countBetween(raw.goal_graveyard_wins, 0, 0, 999),
     goal_win_size: countBetween(raw.goal_win_size, 5, 1, gameData.characters.length),
     goal_win_target: countBetween(raw.goal_win_target, 1, 1, 999),
+    goal_win_tier: tierFilter(raw.goal_win_tier),
     goal_win_mode: countMode(raw.goal_win_mode),
+    goal_tier_mode: raw.goal_tier_mode === "on" || (raw.goal_tier_mode == null && Object.keys(raw.goal_tier_wins ?? {}).length)
+      ? "on" : "off",
+    goal_tier_wins: Object.fromEntries(Object.entries(raw.goal_tier_wins ?? {})
+      .map(([tier, counts]) => [tier, characterCounts(counts)])),
     goal_character_wins: countBetween(raw.goal_character_wins, 0, 0, 999),
     goal_wins: characterCounts(raw.goal_wins),
     goal_level_size: countBetween(raw.goal_level_size, 5, 1, gameData.characters.length),
@@ -469,6 +486,16 @@ export function normalizeTemplate(data) {
     description,
     settings: sanitizeSettings(source),
   };
+}
+
+function tierWinSettings() {
+  const wins = {};
+  for (const grid of tierGrids) {
+    for (const [name, count] of Object.entries(grid.selection())) {
+      if (count || ranges[`${grid.rangeKey}.${name}`]) (wins[grid.dataset.tier] ??= {})[name] = count;
+    }
+  }
+  return wins;
 }
 
 export function currentSettings() {
@@ -642,6 +669,8 @@ export function currentSettings() {
     goal_items: percent(document.querySelector('setting-slider[option="goal_items"]')._sliderValue),
     goal_progress: percent(document.querySelector('setting-slider[option="goal_progress"]')._sliderValue),
     goal_stage_mode: enumValue("goal_stage_mode"),
+    goal_stage_unique: enumValue("goal_stage_unique"),
+    goal_stage_tier: document.getElementById("goal-stage-tier").selected,
     goal_stage_wins: countBetween(countValue("goal_stage_wins"), 0, 0, 999),
     goal_forest_tier_1: countBetween(countValue("goal_forest_tier_1"), 0, 0, 999),
     goal_forest_tier_2: countBetween(countValue("goal_forest_tier_2"), 0, 0, 999),
@@ -653,6 +682,9 @@ export function currentSettings() {
     goal_win_size: countValue("goal_win_size"),
     goal_win_target: countValue("goal_win_target"),
     goal_win_mode: enumValue("goal_win_mode"),
+    goal_win_tier: document.getElementById("goal-win-tier").selected,
+    goal_tier_mode: enumValue("goal_tier_mode"),
+    goal_tier_wins: tierWinSettings(),
     goal_character_wins: countBetween(countValue("goal_character_wins"), 0, 0, 999),
     goal_wins: document.getElementById("goal-win-characters").selection(),
     goal_level_size: countValue("goal_level_size"),
@@ -786,7 +818,10 @@ export function applySettings(settings) {
   applyRoster(pool.roster);
   preferredCounts.clear();
   document.querySelector("starting-loadout").load(next);
+  document.getElementById("goal-stage-tier").selected = next.goal_stage_tier;
+  document.getElementById("goal-win-tier").selected = next.goal_win_tier;
   document.getElementById("goal-win-characters").load(next.goal_wins);
+  for (const grid of tierGrids) grid.load(next.goal_tier_wins[grid.dataset.tier]);
   document.getElementById("goal-level-characters").load(next.goal_levels);
   document.getElementById("goal-character-picks").load(next.goal_character_list);
   document.querySelector("powerup-settings").load(next.powerups);

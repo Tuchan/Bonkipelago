@@ -1,6 +1,6 @@
 import { parse } from "yaml";
 
-const DATA_MAPS = new Set(["goal_wins", "goal_levels", "forced_items", "powerups"]);
+const DATA_MAPS = new Set(["goal_wins", "goal_tier_wins", "goal_levels", "forced_items", "powerups"]);
 
 function unweight(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return value;

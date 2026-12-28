@@ -290,6 +290,7 @@ namespace Bonkipelago
             text.AppendLine("shrineStats " + Join(data.unlockedShrineStats));
             text.AppendLine("stageWins " + Join(data.stageWins));
             text.AppendLine("characterWins " + Join(data.characterWins));
+            text.AppendLine("characterTierWins " + Join(data.characterTierWins));
         }
 
         static void CustomItems(StringBuilder text)

@@ -38,6 +38,7 @@ namespace Bonkipelago
         const int ModePer = 1;
         const int ModeOff = 2;
         const int ModeTotal = 3;
+        const int ModeAnyCharacters = 3;
 
         static int _characterMode = CharactersAll;
         static int _characterPercent = 50;
@@ -51,12 +52,22 @@ namespace Bonkipelago
         static int _checkTotal;
         static int _stageMode = ModeEvery;
         static int _stageWins = 1;
+        internal static bool UniqueStageWins { get; private set; }
+        static IReadOnlyList<string> _stageTiers = Array.Empty<string>();
+        static IReadOnlyList<string> _winTiers = Array.Empty<string>();
+        static string _stageTierLabel;
+        internal static string WinTierLabel { get; private set; }
         static readonly Dictionary<string, int> _stageNeeds = new();
         static int _winMode = ModeEvery;
         static bool _everyCharacterWins = true;
         static int _characterWins = 1;
         static readonly Dictionary<string, int> _winNeeds = new();
+        static int _winSize;
+        internal static int WinTarget { get; private set; }
+        static readonly Dictionary<(string tier, string character), int> _tierWinNeeds = new();
         static int _levelMode = ModeEvery;
+        static int _rankSize;
+        internal static int RankTarget { get; private set; }
         static bool _everyCharacterLevels = true;
         static int _characterLevels = 1;
         static readonly Dictionary<string, int> _levelNeeds = new();
@@ -87,9 +98,14 @@ namespace Bonkipelago
             _countedRun = int.MinValue;
             _runTier = null;
             _pending.Clear();
+            UniqueStageWins = false;
+            _stageTiers = _winTiers = QuestTiers.Names;
+            _stageTierLabel = WinTierLabel = null;
             _stageNeeds.Clear();
             _winNeeds.Clear();
             _levelNeeds.Clear();
+            _tierWinNeeds.Clear();
+            Save.Data.characterTierWins.Clear();
             Save.Data.stageWins.Clear();
             Save.Data.characterWins.Clear();
         }
@@ -129,6 +145,11 @@ namespace Bonkipelago
             _checkTotal = Number(slot, "goal_check_total", 0);
             _stageMode = Clamp(Number(slot, "goal_stage_mode", ModeEvery), ModeEvery, ModeTotal);
             _stageWins = Clamp(Number(slot, "goal_stage_wins", 0), 0, 999);
+            UniqueStageWins = _stageMode != ModeOff && On(slot, "goal_stage_unique", false);
+            _stageTiers = ReadTiers(slot["goal_stage_tier"]);
+            _winTiers = ReadTiers(slot["goal_win_tier"]);
+            _stageTierLabel = TierLabel(_stageTiers) ?? "any tier";
+            WinTierLabel = TierLabel(_winTiers);
             _stageNeeds["Forest 1"] = Clamp(Number(slot, "goal_forest_tier_1", 0), 0, 999);
             _stageNeeds["Forest 2"] = Clamp(Number(slot, "goal_forest_tier_2", 0), 0, 999);
             _stageNeeds["Forest 3"] = Clamp(Number(slot, "goal_forest_tier_3", 0), 0, 999);
@@ -136,11 +157,28 @@ namespace Bonkipelago
             _stageNeeds["Desert 2"] = Clamp(Number(slot, "goal_desert_tier_2", 0), 0, 999);
             _stageNeeds["Desert 3"] = Clamp(Number(slot, "goal_desert_tier_3", 0), 0, 999);
             _stageNeeds["Graveyard"] = Clamp(Number(slot, "goal_graveyard_wins", 0), 0, 999);
-            _winMode = Clamp(Number(slot, "goal_win_mode", ModeEvery), ModeEvery, ModeOff);
+            _winMode = Clamp(Number(slot, "goal_win_mode", ModeEvery), ModeEvery, ModeAnyCharacters);
+            _winSize = Number(slot, "goal_win_size", 0);
+            WinTarget = Number(slot, "goal_win_target", 0);
+            if (slot["goal_tier_wins"] is JObject tierWins)
+            {
+                foreach (var tier in tierWins.Properties())
+                {
+                    if (tier.Value is not JObject counts) continue;
+                    foreach (var pair in counts.Properties())
+                    {
+                        var count = Number(counts, pair.Name, 0);
+                        if (count > 0)
+                            _tierWinNeeds[(tier.Name, pair.Name)] = count;
+                    }
+                }
+            }
             _everyCharacterWins = _winMode == ModeEvery;
             _characterWins = Clamp(Number(slot, "goal_character_wins", 0), 0, 999);
             ReadCounts(slot["goal_wins"] as JObject, _winNeeds);
-            _levelMode = Clamp(Number(slot, "goal_level_mode", ModeEvery), ModeEvery, ModeOff);
+            _levelMode = Clamp(Number(slot, "goal_level_mode", ModeEvery), ModeEvery, ModeAnyCharacters);
+            _rankSize = Number(slot, "goal_level_size", 0);
+            RankTarget = Number(slot, "goal_level_target", 0);
             _everyCharacterLevels = _levelMode == ModeEvery;
             _characterLevels = Clamp(Number(slot, "goal_character_levels", 0), 0, 999);
             ReadCounts(slot["goal_levels"] as JObject, _levelNeeds);
@@ -156,7 +194,7 @@ namespace Bonkipelago
             if (goal != 4)
             {
                 _stageWins = 0;
-                foreach (var tier in QuestTiers.Names)
+                foreach (var tier in _stageTiers)
                     _stageNeeds[tier] = 0;
             }
             if (goal != 5)
@@ -251,6 +289,7 @@ namespace Bonkipelago
                 _finished = Flag(saved["finished"]);
                 ReadCounts(saved["stage_wins"] as JObject, Save.Data.stageWins);
                 ReadCounts(saved["character_wins"] as JObject, Save.Data.characterWins);
+                ReadCounts(saved["character_tier_wins"] as JObject, Save.Data.characterTierWins);
             }
             var local = OfflineQueue.GoalProgress(_seed, _slot);
             if (local != null)
@@ -258,6 +297,7 @@ namespace Bonkipelago
                 _finished |= Flag(local["finished"]);
                 MergeWins(local["stage_wins"] as JObject, Save.Data.stageWins);
                 MergeWins(local["character_wins"] as JObject, Save.Data.characterWins);
+                MergeWins(local["character_tier_wins"] as JObject, Save.Data.characterTierWins);
             }
             _ready = true;
             Network.MenuRefreshPending = true;
@@ -281,14 +321,21 @@ namespace Bonkipelago
             {
                 Save.Data.characterWins.TryGetValue(character, out var wins);
                 Save.Data.characterWins[character] = wins + 1;
+                if (!string.IsNullOrEmpty(tier) && ((UniqueStageWins && _stageTiers.Contains(tier))
+                    || (_winMode != ModeOff && _winTiers.Count < QuestTiers.Names.Count && _winTiers.Contains(tier))
+                    || _tierWinNeeds.ContainsKey((tier, character))))
+                {
+                    var key = $"{tier}/{character}";
+                    Save.Data.characterTierWins[key] = Need(Save.Data.characterTierWins, key) + 1;
+                }
             }
             Network.MenuRefreshPending = true;
             Log.Msg($"Win: {tier} {character}");
         }
 
-        internal enum Kind { Unlock, Checks, Items, Progress, Stages, Wins, Rank }
+        internal enum Kind { Unlock, Checks, Items, Progress, Stages, Wins, TierWins, Rank }
 
-        internal readonly record struct Target(Kind Kind, int Current, int Required, string Subject = null, int Percent = 0)
+        internal readonly record struct Target(Kind Kind, int Current, int Required, string Subject = null, int Percent = 0, string Tier = null)
         {
             internal bool Complete => Required > 0 && Current >= Required;
         }
@@ -320,23 +367,32 @@ namespace Bonkipelago
             if (StageActive())
             {
                 if (_stageMode == ModeTotal)
-                    yield return new Target(Kind.Stages, QuestTiers.Names.Sum(tier => Need(Save.Data.stageWins, tier)), _stageWins);
+                    yield return StageTarget(_stageTiers.Count == 1 ? _stageTiers[0] : null, _stageWins);
                 else
                 {
-                    if (QuestTiers.Names.Count == 0)
+                    if (_stageTiers.Count == 0)
                         yield return new Target(Kind.Stages, 0, 0);
-                    foreach (var tier in QuestTiers.Names)
+                    foreach (var tier in _stageTiers)
                     {
                         var need = _stageMode == ModeEvery ? _stageWins : Need(_stageNeeds, tier);
                         if (need > 0)
-                            yield return new Target(Kind.Stages, Need(Save.Data.stageWins, tier), need, tier);
+                            yield return StageTarget(tier, need);
                     }
                 }
             }
-            if (CountActive(_winMode, _characterWins, _winNeeds))
+            if (_winMode == ModeAnyCharacters)
+                yield return new Target(Kind.Wins, ChoiceTargets(Kind.Wins).Count(target => target.Complete), _winSize);
+            else if (CountActive(_winMode, _characterWins, _winNeeds))
                 foreach (var target in CharacterTargets(Kind.Wins, _everyCharacterWins, _characterWins, _winNeeds, CharacterWinCount))
                     yield return target;
-            if (CountActive(_levelMode, _characterLevels, _levelNeeds))
+            foreach (var (pair, required) in _tierWinNeeds)
+            {
+                var wins = Need(Save.Data.characterTierWins, $"{pair.tier}/{pair.character}");
+                yield return new Target(Kind.TierWins, wins, required, pair.character, Tier: pair.tier);
+            }
+            if (_levelMode == ModeAnyCharacters)
+                yield return new Target(Kind.Rank, ChoiceTargets(Kind.Rank).Count(target => target.Complete), _rankSize);
+            else if (CountActive(_levelMode, _characterLevels, _levelNeeds))
                 foreach (var target in CharacterTargets(Kind.Rank, _everyCharacterLevels, _characterLevels, _levelNeeds, CharacterLevel))
                     yield return target;
         }
@@ -353,13 +409,56 @@ namespace Bonkipelago
             return any;
         }
 
+        static IReadOnlyList<string> ReadTiers(JToken value)
+        {
+            if (value is JArray list)
+            {
+                var selected = list.Values<string>().ToHashSet();
+                return QuestTiers.Names.Where(selected.Contains).ToArray();
+            }
+            var tier = value?.Value<string>();
+            return string.IsNullOrEmpty(tier) || tier == "any" ? QuestTiers.Names : new[] { tier };
+        }
+
+        static string TierLabel(IReadOnlyList<string> tiers)
+        {
+            if (tiers.Count == QuestTiers.Names.Count)
+                return null;
+            if (tiers.Count <= 2)
+                return string.Join(" or ", tiers);
+            return string.Join("/", tiers.Select(tier => tier == "Graveyard" ? "GY" : $"{tier[0]}{tier[^1]}"));
+        }
+
+        static Target StageTarget(string tier, int need)
+        {
+            int count;
+            if (UniqueStageWins)
+                count = StageWinners(tier).Count(t => t.Complete);
+            else if (tier != null)
+                count = Need(Save.Data.stageWins, tier);
+            else
+                count = _stageTiers.Sum(name => Need(Save.Data.stageWins, name));
+            return new Target(Kind.Stages, count, need, tier, Tier: tier ?? _stageTierLabel);
+        }
+
+        internal static IEnumerable<Target> StageWinners(string tier)
+        {
+            foreach (var name in CharacterRoster.Names())
+            {
+                var won = tier == null
+                    ? _stageTiers.Any(stage => Need(Save.Data.characterTierWins, $"{stage}/{name}") > 0)
+                    : Need(Save.Data.characterTierWins, $"{tier}/{name}") > 0;
+                yield return new Target(Kind.TierWins, won ? 1 : 0, 1, name, Tier: tier ?? _stageTierLabel);
+            }
+        }
+
         static bool StageActive()
         {
             if (_stageMode == ModeOff)
                 return false;
             if (_stageMode == ModeEvery || _stageMode == ModeTotal)
                 return _stageWins > 0;
-            foreach (var tier in QuestTiers.Names)
+            foreach (var tier in _stageTiers)
             {
                 if (Need(_stageNeeds, tier) > 0)
                     return true;
@@ -465,8 +564,23 @@ namespace Bonkipelago
                 yield return new Target(kind, 0, 0);
         }
 
+        internal static IEnumerable<Target> ChoiceTargets(Kind kind)
+        {
+            foreach (var name in CharacterRoster.Names())
+            {
+                yield return kind switch
+                {
+                    Kind.Wins => new Target(kind, CharacterWinCount(name), WinTarget, name),
+                    Kind.Rank => new Target(kind, CharacterLevel(name), RankTarget, name),
+                    _ => throw new ArgumentOutOfRangeException(nameof(kind))
+                };
+            }
+        }
+
         static int CharacterWinCount(string name)
         {
+            if (_winTiers.Count < QuestTiers.Names.Count)
+                return _winTiers.Sum(tier => Need(Save.Data.characterTierWins, $"{tier}/{name}"));
             Save.Data.characterWins.TryGetValue(name, out var count);
             return count;
         }
@@ -577,6 +691,7 @@ namespace Bonkipelago
                 ["finished"] = _finished,
                 ["stage_wins"] = stages,
                 ["character_wins"] = characters,
+                ["character_tier_wins"] = JObject.FromObject(Save.Data.characterTierWins),
             };
         }
 
@@ -660,15 +775,22 @@ namespace Bonkipelago
             if (_track == TrackProgress)
                 parts.Add(_progress + "% of the run");
             if (StageActive())
-                parts.Add(_stageMode switch
+                parts.Add((_stageMode switch
                 {
-                    ModeTotal => _stageWins == 1 ? "1 win on any tier" : _stageWins + " total wins across all tiers",
-                    ModeEvery => _stageWins + " wins on every tier",
-                    _ => "wins per tier"
-                });
-            if (CountActive(_winMode, _characterWins, _winNeeds))
-                parts.Add(_everyCharacterWins ? _characterWins + " wins on every character" : "wins per character");
-            if (CountActive(_levelMode, _characterLevels, _levelNeeds))
+                    ModeTotal => $"{_stageWins} total wins on {_stageTierLabel}",
+                    ModeEvery => $"{_stageWins} wins on each of {string.Join(", ", _stageTiers)}",
+                    _ => "wins per tier on " + string.Join(", ", _stageTiers)
+                }) + (UniqueStageWins ? " (one per character)" : ""));
+            var winScope = WinTierLabel == null ? "" : " on " + string.Join(", ", _winTiers);
+            if (_winMode == ModeAnyCharacters)
+                parts.Add($"{WinTarget} wins each with any {_winSize} characters{winScope}");
+            else if (CountActive(_winMode, _characterWins, _winNeeds))
+                parts.Add((_everyCharacterWins ? _characterWins + " wins on every character" : "wins per character") + winScope);
+            foreach (var (pair, required) in _tierWinNeeds)
+                parts.Add($"{required} wins with {pair.character} on {pair.tier}");
+            if (_levelMode == ModeAnyCharacters)
+                parts.Add($"rank {RankTarget} with any {_rankSize} characters");
+            else if (CountActive(_levelMode, _characterLevels, _levelNeeds))
                 parts.Add(_everyCharacterLevels ? "rank " + _characterLevels + " on every character" : "ranks per character");
             return parts.Count == 0 ? "nothing" : string.Join(", ", parts);
         }

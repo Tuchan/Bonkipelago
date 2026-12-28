@@ -54,11 +54,7 @@ def prepareCharacters(world) -> None:
 
 def prepareEarly(world) -> None:
     prepareCharacters(world)
-    if (
-        world.options.goal_characters.value == GoalCharacters.option_specific
-        and not world.options.goal_character_list.value
-    ):
-        raise OptionError("Pick at least one character for the character goal")
+    world.goalSpec = GoalSpec.fromWorld(world)
     world.goalItemTotal = 0
     world.goalCheckTotal = 0
     precollected: set[str] = set()
@@ -91,7 +87,6 @@ def prepareEarly(world) -> None:
     world.promoteTomes = False
     prepareGates(world)
     requestEarlyItem(world)
-    world.goalSpec = GoalSpec.fromWorld(world)
 
 def assignQuestCharacters(world) -> list[dict]:
     assigned = []
@@ -128,6 +123,12 @@ def startingCharacterNames(world) -> list[str]:
         raise OptionError(
             "Starting character count is higher than the number of enabled starting characters"
         )
+    targets = world.goalSpec.preferredLateCharacters(world.characters)
+    if targets:
+        others = [name for name in pool if name not in targets]
+        if len(others) < count:
+            return others + world.random.sample([name for name in pool if name in targets], count - len(others))
+        pool = others
     return world.random.sample(pool, count)
 
 def shuffledStarters(world) -> dict[str, str]:

@@ -141,7 +141,11 @@ Keep the whole-playthrough character pool in Intro, before Start. Explain the ef
 
 Keep Character Completion below the roster in Intro. Default it to Off. Show just the chosen percentages and keep their values when switching modes. Explain that automatic release finishes each character at their target. All other rooms use Finish in Unlocks, even when whole-world release is disabled. Missing chest or quest checks get a link to the relevant setting. Leave the counts unchanged.
 
-In Goal, Total wins counts repeats across any tiers. Each tier applies one count to every tier, and Per tier offers a separate count for each. Keep the existing `overall` preset value for Each tier.
+In Goal, Stage wins and Character Wins have independent tier filters. Use the same colored buttons as quest tier filters, start with all tiers selected and keep at least one active. Total wins and Character Wins combine wins across the selected tiers. Each tier requires the same count on each selected tier. Per tier offers a separate count for each selected tier. Preserve excluded counts and ranges in presets and omit them from active requirements. Keep the existing `overall` preset value for Each tier. One win per character applies separately to each Stage wins target. Default it to Off. Reject counts and ranges above the enabled roster when On.
+
+Keep One win per character exclusive to Stage wins. Character Wins has its own tier filter. Character Wins and Character Ranks both offer Any characters and Random group. Any characters lets players choose during play. Count each enabled character once when they reach the required win count or saved rank. Random group picks names on export. Both modes show Characters and either Wins each or Rank. In all per-character win and rank grids keep the dice button beside its counter on the same row. Character Wins by Tier has only Off and On. Enter 1 for a single required win.
+
+Character Wins by Tier has a tab strip directly above a single visible character grid. The buttons fill the entire strip edge to edge, with no outer padding or gaps between rows or columns. Fill the entire selected button with solid green. Omit tab markers, corner decorations and target summaries. At narrow widths group Forest and Desert into separate rows with Graveyard below. Support touch, Left, Right, Home and End. Switching tabs preserves drafts and does not create an undo step. Off preserves edits in presets and omits active requirements from YAML.
 
 ## 9. Conditional content and stable interaction
 

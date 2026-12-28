@@ -2,6 +2,7 @@ import gameData from "../../shared/game_data.json" with { type: "json" };
 import { disabledPoolItems, STARTING_ITEM_RARITIES, TOME_SLOT_ITEM, WEAPON_SLOT_ITEM } from "./item-names.js";
 import { bounds, roll, slotPair } from "./random-ranges.js";
 import { hasStartingQuest, questCheckParts, summarizeSlot } from "./slot-summary.js";
+import { stageCountKey, stageLimitWarning, tierFilter, tierWinCounts } from "./goal-options.js";
 import { encounterWarning } from "./quest-encounters.js";
 
 const TRAP_LABELS = {
@@ -38,10 +39,11 @@ function summarize(slot, parts) {
     goal: {
       stageMode: slot.goal_stage_mode,
       stageWins: slot.goal_stage_wins,
-      tiers: Object.fromEntries(Object.entries(slot).filter(([key]) => /^goal_(forest_|desert_|graveyard_)/.test(key))),
+      tiers: slot.goal_stage_tier.map(tier => slot[stageCountKey(tier)]),
       winMode: slot.goal_win_mode,
       characterWins: slot.goal_character_wins,
       wins: slot.goal_wins,
+      tierWins: slot.goal_tier_wins,
     },
     mapProgression: slot.map_progression,
     mapGate: slot.map_gate,
@@ -94,6 +96,9 @@ export function planSlot(settings, randomize = false) {
   const slot = {
     ...settings,
     enabled_characters: roster,
+    goal_stage_tier: tierFilter(settings.goal_stage_tier),
+    goal_win_tier: tierFilter(settings.goal_win_tier),
+    goal_tier_wins: tierWinCounts(settings),
     starting_characters: settings.starting_characters.filter(id => roster.includes(id)),
     forced_items: { ...settings.forced_items },
     traps: settings.traps.map(trap => ({ ...trap })),
@@ -133,6 +138,12 @@ export function planSlot(settings, randomize = false) {
   }
   if (slot.goal_characters === "specific" && !slot.goal_character_list.some(id => roster.includes(id))) {
     errors.push("Pick an enabled character for the specific character goal.");
+  }
+  const stageWarning = stageLimitWarning(slot.goal_stage_mode, slot.goal_stage_unique, roster.length,
+    key => range(key, 0, 999)[1], slot.goal_stage_tier);
+  if (stageWarning) errors.push(stageWarning);
+  if (slot.goal_tier_mode === "on" && !Object.keys(slot.goal_tier_wins).length) {
+    errors.push("Set at least one Character Wins by Tier target with a minimum of 1.");
   }
   for (const [index, q] of slot.quests.entries()) {
     const warning = encounterWarning(q, roster);
@@ -200,6 +211,7 @@ export function planSlot(settings, randomize = false) {
   const hasRanges = Object.keys(ranges).length > 0 || slot.quests.some(q => q.ranges);
   if (!randomize || summary.warnings.length) return { settings: slot, summary, questParts, hasRanges };
 
+  slot.goal_tier_wins = tierWinCounts(settings, true);
   let { free, open } = summary;
   const needsQuest = () => slot.chest_locations && !spawns[1] && !forcedUpgrade && !slot.shop_locations;
   for (const { target, key, low, high } of shuffled(checks)) {

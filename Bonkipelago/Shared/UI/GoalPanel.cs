@@ -27,6 +27,10 @@ namespace Bonkipelago.UI
         static GameObject _details;
         static Kind _selected;
         static Target[][] _groups;
+        const int PageSize = 21;
+        static int _page;
+        static TMP_Text _pageLabel;
+        static Target[] _detailTargets;
 
         internal static void Initialize(Transform parent)
         {
@@ -123,7 +127,9 @@ namespace Bonkipelago.UI
                 row.gameObject.SetActive(i < _groups.Length);
                 if (i >= _groups.Length) continue;
                 var group = _groups[i];
-                var hasDetails = group.Length > 1 || (group[0].Kind == Kind.Unlock && group[0].Required > 0);
+                var hasDetails = group.Length > 1 || (group[0].Kind == Kind.Unlock && group[0].Required > 0)
+                    || (group[0].Kind == Kind.Stages && UniqueStageWins)
+                    || (group[0].Kind is Kind.Wins or Kind.Rank && group[0].Subject == null && group[0].Required > 0);
                 row.GetComponent<Button>().enabled = hasDetails;
                 if (group.Length == 1)
                     BindTarget(row, group[0]);
@@ -159,6 +165,7 @@ namespace Bonkipelago.UI
             Kind.Progress => "Combined Progress",
             Kind.Stages => "Stage Wins",
             Kind.Wins => "Character Wins",
+            Kind.TierWins => "Wins by Tier",
             Kind.Rank => "Character Ranks",
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
@@ -169,7 +176,7 @@ namespace Bonkipelago.UI
             Kind.Checks => "allQuests",
             Kind.Items => "psd_Chest",
             Kind.Stages => "Challenges1",
-            Kind.Wins => "HatCrown",
+            Kind.Wins or Kind.TierWins => "HatCrown",
             Kind.Rank => "Star",
             _ => "XpTome"
         });
@@ -182,8 +189,13 @@ namespace Bonkipelago.UI
             var description = first.Kind switch
             {
                 Kind.Unlock => $"Unlock {count} specific characters",
+                Kind.Stages when UniqueStageWins && same => $"Win with {first.Required} different characters per tier",
+                Kind.Stages when UniqueStageWins => $"Meet distinct winner targets on {count} tiers",
                 Kind.Stages when same => $"Win {Times(first.Required)} on each of {count} tiers",
                 Kind.Stages => $"Meet the win targets for {count} tiers",
+                Kind.TierWins => $"Meet {count} character and tier targets",
+                Kind.Wins when same && WinTierLabel != null => $"{count} characters × {first.Required} on {WinTierLabel}",
+                Kind.Wins when WinTierLabel != null => $"{count} characters on {WinTierLabel}",
                 Kind.Wins when same => $"Win {Times(first.Required)} with each of {count} characters",
                 Kind.Wins => $"Meet win targets for {count} characters",
                 Kind.Rank when same => $"Reach rank {first.Required} with {count} characters",
@@ -224,9 +236,14 @@ namespace Bonkipelago.UI
                 Kind.Checks => $"Complete {target.Percent}% of checks",
                 Kind.Items => $"Receive {target.Percent}% of non-trap items",
                 Kind.Progress => $"Average {need}% across checks and items",
-                Kind.Stages when name == null => $"Win {Times(need)} on any tier",
-                Kind.Stages => $"Win {Times(need)} on {name}",
+                Kind.Stages when UniqueStageWins => $"{need} " + (need == 1 ? "winner" : "different winners") + $" on {target.Tier}",
+                Kind.Stages => $"Win {Times(need)} on {target.Tier}",
+                Kind.Wins when name == null && WinTierLabel != null => $"Any {need} " + (need == 1 ? "character" : "characters") + $" × {WinTarget} on {WinTierLabel}",
+                Kind.Wins when name == null => $"Win {Times(WinTarget)} with any {need} " + (need == 1 ? "character" : "characters"),
+                Kind.Wins when WinTierLabel != null => $"Win {Times(need)} on {WinTierLabel}",
                 Kind.Wins => $"Win {Times(need)} with {name}",
+                Kind.TierWins => $"Win {Times(need)} on {target.Tier}",
+                Kind.Rank when name == null => $"Reach rank {RankTarget} with any {need} " + (need == 1 ? "character" : "characters"),
                 Kind.Rank => $"Reach rank {need} with {name}",
                 _ => ""
             };
@@ -244,6 +261,10 @@ namespace Bonkipelago.UI
         static Target[] DetailTargets(Target[] group)
         {
             var first = group[0];
+            if (first.Kind == Kind.Stages && UniqueStageWins && group.Length == 1)
+                return StageWinners(first.Subject).ToArray();
+            if (first.Kind is Kind.Wins or Kind.Rank && first.Subject == null)
+                return ChoiceTargets(first.Kind).ToArray();
             return first.Kind == Kind.Unlock && first.Subject == null
                 ? CharacterRoster.Names().Select(CharacterUnlock).ToArray()
                 : group;
@@ -261,9 +282,11 @@ namespace Bonkipelago.UI
                 : Title(_selected);
             if (_selected == Kind.Unlock)
                 _unlocks = new UnlockGoalGrid(targets.Length);
-            int columns = (targets.Length + 6) / 7;
-            int rows = (targets.Length + columns - 1) / columns;
-            var size = _unlocks?.Size ?? new Vector2(columns * (Width + Gap) + 30, rows * (Height + Gap) + 100);
+            var visible = Math.Min(targets.Length, PageSize);
+            int columns = (visible + 6) / 7;
+            int rows = (visible + columns - 1) / columns;
+            var footer = targets.Length > PageSize ? 60 : 0;
+            var size = _unlocks?.Size ?? new Vector2(columns * (Width + Gap) + 30, rows * (Height + Gap) + 100 + footer);
             var body = CreateFrame("GoalDetails", title, size, CloseDetails, out _details);
             if (body == null)
             {
@@ -279,17 +302,33 @@ namespace Bonkipelago.UI
             {
                 var grid = Place(body, "Targets", 0, 1, 20, rows * (Height + Gap));
                 grid.offsetMin += new Vector2(20, 0);
-                for (int i = 0; i < targets.Length; i++)
+                for (int i = 0; i < visible; i++)
                     Details.Add(CreateRow(grid, i / rows, i % rows));
+                if (footer > 0)
+                {
+                    var top = rows * (Height + Gap) + 20;
+                    var color = new Color(0.33f, 0.22f, 0.55f);
+                    ActionButton(body, "Previous", "Previous", 0.25f, 0.41f, top, color, () => ChangePage(-1));
+                    ActionButton(body, "Next", "Next", 0.59f, 0.75f, top, color, () => ChangePage(1));
+                    _pageLabel = Label(body, "Page", "", 0.41f, 0.59f, top, 48, 23, Color.white);
+                    _pageLabel.alignment = TextAlignmentOptions.Center;
+                }
             }
             BindDetails(targets);
             Show(_details);
             Utils.SelectElement(_details.transform.Find("Window/Header/Header/B_Back").gameObject);
         }
 
+        static void ChangePage(int step)
+        {
+            var pages = (_detailTargets.Length + PageSize - 1) / PageSize;
+            _page = (_page + step + pages) % pages;
+            BindDetails(_detailTargets);
+        }
+
         static void BindDetails(Target[] group)
         {
-            if (group.Length != (_unlocks?.Count ?? Details.Count))
+            if (Math.Min(group.Length, PageSize) != (_unlocks?.Count ?? Details.Count))
             {
                 CloseDetails();
                 return;
@@ -297,8 +336,18 @@ namespace Bonkipelago.UI
             if (_unlocks != null)
                 _unlocks.Refresh(group);
             else
-                for (int i = 0; i < group.Length; i++)
-                    BindTarget(Details[i], group[i]);
+            {
+                _detailTargets = group;
+                if (_pageLabel != null)
+                    _pageLabel.text = $"{_page + 1} / {(group.Length + PageSize - 1) / PageSize}";
+                for (int i = 0; i < Details.Count; i++)
+                {
+                    var index = _page * PageSize + i;
+                    Details[i].gameObject.SetActive(index < group.Length);
+                    if (index < group.Length)
+                        BindTarget(Details[i], group[index]);
+                }
+            }
         }
 
         static void CloseDetails()
@@ -310,6 +359,9 @@ namespace Bonkipelago.UI
                 _details = null;
             }
             Details.Clear();
+            _page = 0;
+            _pageLabel = null;
+            _detailTargets = null;
             _unlocks = null;
         }
     }

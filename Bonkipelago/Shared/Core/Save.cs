@@ -46,6 +46,7 @@ namespace Bonkipelago
         public List<string> unlockedDifficultyKinds = new List<string>();
         public Dictionary<string, int> stageWins = new Dictionary<string, int>();
         public Dictionary<string, int> characterWins = new Dictionary<string, int>();
+        public Dictionary<string, int> characterTierWins = new Dictionary<string, int>();
         public bool mapVisible;
         public int fogProgress;
         public int weaponSlots;

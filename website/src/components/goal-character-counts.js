@@ -30,6 +30,7 @@ export class GoalCharacterCounts extends LitElement {
   }
 
   get rangeKey() {
+    if (this.dataset.tier) return `goal_tier_wins.${this.dataset.tier}`;
     return this.id === "goal-win-characters" ? "goal_wins" : "goal_levels";
   }
 
@@ -47,46 +48,56 @@ export class GoalCharacterCounts extends LitElement {
     this._counts = next;
   }
 
-  _set(id, value) {
-    this._counts = { ...this._counts, [id]: clamp(value) };
+  _commit(id, input) {
+    const value = clamp(input.value);
+    input.value = String(value);
+    if (value === this._counts[id]) return;
+    this._counts = { ...this._counts, [id]: value };
+    this.dispatchEvent(new CustomEvent("count-change", { bubbles: true }));
   }
 
   render() {
+    const tier = this.dataset.tier;
+    if (tier && this.hidden) return null;
     return html`
       <div class="starting-grid character-grid goal-character-grid">
         ${this.roster.map(
-          (character) => html`
-            <div class="goal-character ${bounds(`${this.rangeKey}.${character.id}`, this._counts[character.id], 0, 999)[1] > 0 ? "is-on" : ""}">
-              <span class="starting-pick-square">
-                <img src="assets/characters/${character.id}.png" alt="" />
-                <span class="starting-pick-frame" aria-hidden="true"></span>
-              </span>
-              <span class="starting-pick-name">${character.label}</span>
-              <span class="bonk-value-box starting-count goal-character-count">
-                <input
-                  type="text"
-                  class="starting-count-value"
-                  inputmode="numeric"
-                  autocomplete="off"
-                  spellcheck="false"
-                  aria-label=${`${character.label} count`}
-                  .value=${String(this._counts[character.id])}
-                  @input=${(event) => {
-                    const digits = event.target.value.replace(/\D/g, "");
-                    if (event.target.value !== digits) event.target.value = digits;
-                  }}
-                  @blur=${(event) => this._set(character.id, event.target.value)}
-                  @keydown=${(event) => {
-                    if (event.key !== "Enter") return;
-                    event.preventDefault();
-                    this._set(character.id, event.target.value);
-                    event.target.blur();
-                  }}
-                />
-              </span>
-              ${rangeButton(this, `${this.rangeKey}.${character.id}`, 0, 999, this._counts[character.id], character.label)}
-            </div>
-          `,
+          (character) => {
+            const key = `${this.rangeKey}.${character.id}`;
+            const on = bounds(key, this._counts[character.id], 0, 999)[1] > 0;
+            const label = tier ? `${character.label} on ${tier}` : character.label;
+            return html`
+              <div class="goal-character ${on ? "is-on" : ""}">
+                <span class="starting-pick-square">
+                  <img src="assets/characters/${character.id}.png" alt="" />
+                  <span class="starting-pick-frame" aria-hidden="true"></span>
+                </span>
+                <span class="starting-pick-name">${character.label}</span>
+                <span class="bonk-value-box starting-count goal-character-count">
+                  <input
+                    type="text"
+                    class="starting-count-value"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    spellcheck="false"
+                    aria-label=${tier ? `${character.label} wins on ${tier}` : `${character.label} count`}
+                    .value=${String(this._counts[character.id])}
+                    @input=${(event) => {
+                      const digits = event.target.value.replace(/\D/g, "");
+                      if (event.target.value !== digits) event.target.value = digits;
+                    }}
+                    @blur=${(event) => this._commit(character.id, event.target)}
+                    @keydown=${(event) => {
+                      if (event.key !== "Enter") return;
+                      event.preventDefault();
+                      event.target.blur();
+                    }}
+                  />
+                </span>
+                ${rangeButton(this, key, 0, 999, this._counts[character.id], label)}
+              </div>
+            `;
+          },
         )}
       </div>
     `;

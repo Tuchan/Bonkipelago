@@ -15,6 +15,7 @@ export function installGeneratorHistory() {
     "starting-loadout": ["_characters", "_count", "_items", "_itemCount", "_itemMode", "_rarityCounts"],
     "goal-character-picks": ["_picked"],
     "goal-character-counts": ["_counts"],
+    "goal-tier-filter": ["selected"],
     "powerup-settings": ["_on"],
     "trap-settings, filler-settings": ["_on", "_counts", "_values", "_modes"],
     "chest-silver": ["_prices", "_formula", "_mode", "_count"],

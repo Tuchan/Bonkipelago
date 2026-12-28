@@ -1,4 +1,6 @@
-import { randomGroup, roll, rolled } from "./random-ranges.js";
+import { roll, rolled } from "./random-ranges.js";
+import { characterGoalYaml, stageCountKey } from "./goal-options.js";
+import { tiers } from "./tiers.js";
 import { planSlot } from "./slot-plan.js";
 import { currentSettings } from "./template-state.js";
 import { mapGateValue } from "./map-settings.js";
@@ -292,35 +294,26 @@ function goalEnum(option, fallback) {
   return values[el._i] ?? values[0] ?? fallback;
 }
 
-function characterGoal(kind, roster) {
-  const mode = goalEnum(`goal_${kind}_mode`, "each_character");
-  const key = `goal_${kind}s`;
-  const group = mode === "random_group";
-  const pick = group
-    ? randomGroup(roster, counter(`goal_${kind}_size`, 5, 1, roster.length),
-        counter(`goal_${kind}_target`, 1, 1, 999))
-    : document.getElementById(`goal-${kind}-characters`).selection();
-  const lines = [];
-  for (const [name, fixed] of Object.entries(pick)) {
-    const count = group ? fixed : rolled(`${key}.${name}`, fixed, 0, 999);
-    if (count > 0) lines.push(`    ${name}: ${count}`);
-  }
-  return `  goal_${kind}_mode: ${group ? "per_character" : mode}
-  goal_character_${kind}s: ${counter(`goal_character_${kind}s`, 0, 0, 999)}
-  ${key}:${lines.length ? "\n" + lines.join("\n") : " {}"}\n`;
-}
-
 function goalCharacterList() {
   const el = document.getElementById("goal-character-picks");
   return el ? el.selection() : [];
 }
 
-function goalYaml(options, roster) {
+function goalYaml(options, slot) {
+  const stageCounts = tiers.map(tier => {
+    const key = stageCountKey(tier);
+    return `  ${key}: ${slot.goal_stage_tier.includes(tier) ? counter(key, 0, 0, 999) : 0}`;
+  });
+  const tierWins = [];
+  for (const [tier, counts] of Object.entries(slot.goal_tier_wins)) {
+    tierWins.push(`    ${tier}:`);
+    for (const [name, count] of Object.entries(counts)) tierWins.push(`      ${name}: ${count}`);
+  }
   const modes = ["off", "all", "percent", "amount", "specific"];
   const characters = modes.includes(options.goal_characters) ? options.goal_characters : "all";
   const characterPercent = Math.min(100, Math.max(1, Math.round(Number(options.goal_character_percent) || 50)));
   const characterAmount = Math.min(
-    roster.length,
+    slot.enabled_characters.length,
     Math.max(1, Math.round(Number(options.goal_character_amount) || 10)),
   );
   const track = goalEnum("goal_track", "off");
@@ -334,16 +327,12 @@ ${yamlList("goal_character_list", goalCharacterList())}  goal_track: ${track}
   goal_checks: ${checks}
   goal_items: ${items}
   goal_progress: ${progress}
-  goal_stage_mode: ${goalEnum("goal_stage_mode", "overall")}
+  goal_stage_mode: ${slot.goal_stage_mode}
+${yamlList("goal_stage_tier", slot.goal_stage_tier)}  goal_stage_unique: ${slot.goal_stage_mode === "off" ? "false" : slot.goal_stage_unique}
   goal_stage_wins: ${counter("goal_stage_wins", 0, 0, 999)}
-  goal_forest_tier_1: ${counter("goal_forest_tier_1", 0, 0, 999)}
-  goal_forest_tier_2: ${counter("goal_forest_tier_2", 0, 0, 999)}
-  goal_forest_tier_3: ${counter("goal_forest_tier_3", 0, 0, 999)}
-  goal_desert_tier_1: ${counter("goal_desert_tier_1", 0, 0, 999)}
-  goal_desert_tier_2: ${counter("goal_desert_tier_2", 0, 0, 999)}
-  goal_desert_tier_3: ${counter("goal_desert_tier_3", 0, 0, 999)}
-  goal_graveyard_wins: ${counter("goal_graveyard_wins", 0, 0, 999)}
-${characterGoal("win", roster)}${characterGoal("level", roster)}`;
+${stageCounts.join("\n")}
+${yamlList("goal_win_tier", slot.goal_win_tier)}${characterGoalYaml("win", slot)}  goal_tier_wins:${tierWins.length ? "\n" + tierWins.join("\n") : " {}"}
+${characterGoalYaml("level", slot)}`;
 }
 
 function onOff(value, fallback) {
@@ -403,7 +392,7 @@ Megabonk:
   fogged_map: ${fogged}
   fog_vision: ${fogVision}
   fog_steps: ${fogSteps}
-${goalYaml(options, slot.enabled_characters)}${startingYaml(slot)}${runStartYaml(slot)}${rewardYaml(slot)}${loadoutYaml(slot)}${powerupYaml(slot.powerups)}${shrineYaml(slot)}${interactableYaml(slot)}${trapYaml(slot)}${questYaml(currentQuests(slot.quests))}${forcedYaml(slot.forced_items)}  death_link_deaths: ${deaths}
+${goalYaml(options, slot)}${startingYaml(slot)}${runStartYaml(slot)}${rewardYaml(slot)}${loadoutYaml(slot)}${powerupYaml(slot.powerups)}${shrineYaml(slot)}${interactableYaml(slot)}${trapYaml(slot)}${questYaml(currentQuests(slot.quests))}${forcedYaml(slot.forced_items)}  death_link_deaths: ${deaths}
   death_link_message: ${yamlString(message)}
   death_link_reset_on_receive: ${reset}
   death_link_forced_death: ${forced}

@@ -14,7 +14,8 @@ import { attachTooltip } from "../tooltip.js";
 
 const progressionTooltipRows = new WeakSet();
 import "./bonk-toggle.js";
-import { buttonText } from "../button-text.js";
+import { buttonText, filterButton } from "../button-text.js";
+import { MAP_COLORS, MAP_TIERS, tiers as QUEST_TIERS, TIER_COLORS } from "../tiers.js";
 import gameData from "../../../shared/game_data.json";
 import { CHARACTERS, enemyName, weaponLabel } from "../display-names.js";
 import { liftPanel, placeOnScreen } from "../popup-scroll.js";
@@ -23,8 +24,6 @@ import { refreshButtons } from "../site-shell.js";
 
 const ENEMY_IDS = ["any", ...gameData.enemies];
 const ENEMY_LABELS = ENEMY_IDS.map((id) => id === "any" ? "Any enemy" : enemyName(id));
-
-const MAP_COLORS = { Forest: "93, 206, 106", Desert: "230, 193, 74", Graveyard: "176, 140, 220" };
 
 const ENEMY_GROUPS = [
   {
@@ -93,17 +92,6 @@ const KIND_LABELS = [
   "Blow up microwave",
   "Activate all Greed Shrines",
 ];
-function tierNames(map, count) {
-  if (count <= 1) return [map];
-  return Array.from({ length: count }, (_, index) => `${map} ${index + 1}`);
-}
-const MAP_TIERS = Object.fromEntries(
-  Object.entries(gameData.progressive_tiers).map(([map, count]) => [map, tierNames(map, count)]),
-);
-const QUEST_TIERS = Object.values(MAP_TIERS).flat();
-const TIER_COLORS = Object.fromEntries(
-  Object.entries(MAP_TIERS).flatMap(([map, names]) => names.map((name) => [name, MAP_COLORS[map]])),
-);
 const SECONDS_MIN = 1;
 const MICROWAVE_RARITIES = gameData.interactables.microwave_tiers;
 const RARITY_COLORS = {
@@ -1302,20 +1290,6 @@ export class QuestObjectives extends LitElement {
     return this._field(note, stepper, className);
   }
 
-  _toggleButton(label, on, click, color = STEP_ON) {
-    return html`
-      <button
-        type="button"
-        class="quest-toggle"
-        style=${`--button-color: ${on ? color : STEP_OFF}`}
-        aria-pressed=${on ? "true" : "false"}
-        @click=${click}
-      >
-        ${buttonText(label)}
-      </button>
-    `;
-  }
-
   _tierLabel(item) {
     const tiers = orderedTiers(item.tiers);
     if (tiers.length === 0) return "No tiers";
@@ -1382,7 +1356,7 @@ export class QuestObjectives extends LitElement {
         <p class="quest-filter-heading">Tiers</p>
         <div class="quest-tiers-picks">
           ${QUEST_TIERS.map((name) =>
-            this._toggleButton(name, item.tiers.has(name), () => this._toggleTier(item, name), TIER_COLORS[name]),
+            filterButton(name, item.tiers.has(name), () => this._toggleTier(item, name), TIER_COLORS[name]),
           )}
         </div>
         <p class="quest-tiers-note">${this._tierNote(item)}</p>
@@ -1441,7 +1415,7 @@ export class QuestObjectives extends LitElement {
             <div class="dropdown-panel-body">
               <div class="quest-tiers-picks">
                 ${MICROWAVE_RARITIES.map((name) =>
-                  this._toggleButton(
+                  filterButton(
                     name,
                     item.rarities.has(name),
                     () => this._toggleRarity(item, name),

@@ -513,14 +513,19 @@
         <p>
           A run is one attempt. Defeat the boss on the tier’s final stage to earn a win for both that tier and your
           character.
-          Repeat wins count. The portraits under Runs on the map screen show who has cleared that tier.
+          The portraits under Runs on the map screen show who has cleared that tier.
         </p>
         <setting-enum id="goal-stage-mode" label="Stage wins" option="goal_stage_mode"
           values="off|total|overall|per_tier" options="Off|Total wins|Each tier|Per tier"
-          hints="Total wins counts every victory, including repeats. Each tier requires the same number of wins on every tier. Per tier lets you set different counts. A count of 0 skips that requirement."
+          hints="Total wins adds wins across the selected tiers. Each tier requires the same number on each selected tier. Per tier lets you set different counts. A count of 0 skips that requirement."
           hint-image="assets/guide/stage-win.webp" hint-ratio="1.92"
           hint-alt="Forest Tier 1 shows 3 Runs. The Fox portrait below means Fox has cleared this tier."
           initial-index="0" prev-label="Previous stage wins" next-label="Next stage wins"></setting-enum>
+        <goal-tier-filter id="goal-stage-tier" role="group" aria-label="Tiers for stage wins" hidden></goal-tier-filter>
+        <setting-enum id="goal-stage-unique" label="One win per character" option="goal_stage_unique"
+          values="false|true" options="Off|On" initial-index="0"
+          hints="On counts a character once for each Stage wins target. Fox can contribute once to Forest 3 and once to Desert 3 if you set separate targets. Other goals still count their own wins."
+          prev-label="Previous one win per character setting" next-label="Next one win per character setting" hidden></setting-enum>
         <div id="goal-stage-overall" class="run-start-settings goal-single" hidden>
           <div class="goal-sentence">
             <span id="goal-stage-prefix">Wins on each tier</span>
@@ -529,10 +534,8 @@
               value-label="Required stage wins"></run-start-count>
           </div>
         </div>
-        <p id="goal-stage-example" hidden>
-          Repeats count. You can get 5 wins by playing Forest 1 five times or by winning 3 times on Forest 1 and twice
-          on Desert 3.
-        </p>
+        <p id="goal-stage-example" hidden></p>
+        <p id="goal-stage-warning" class="starting-warning" hidden></p>
         <div id="goal-stage-tiers" class="run-start-settings" hidden>
           <div class="goal-tier-grid">
             <div class="goal-tier-column">
@@ -567,11 +570,13 @@
       </div>
       <div class="goal-block">
         <setting-enum id="goal-win-mode" label="Character Wins" option="goal_win_mode"
-          values="off|each_character|per_character|random_group" options="Off|Each character|Per character|Random group"
+          values="off|any_characters|each_character|per_character|random_group"
+          options="Off|Any characters|Each character|Per character|Random group"
           hint-image="assets/guide/character-win.webp" hint-ratio="1224 / 558"
           hint-alt="Defeat the Boss is checked in green while Survive is still pending." hints="Fox beat the Forest 1 boss. The win counts even if Fox dies in the final swarm.
-            Set one target for all, set each separately (0 skips), or roll a random group on export." initial-index="0"
+            Wins on the selected tiers add up for each character. Choose as you play, set individual targets, require everyone, or roll a group on export." initial-index="0"
           prev-label="Previous character win goal" next-label="Next character win goal"></setting-enum>
+        <goal-tier-filter id="goal-win-tier" role="group" aria-label="Tiers for character wins" hidden></goal-tier-filter>
         <div id="goal-win-global" class="run-start-settings goal-single" hidden>
           <div class="goal-sentence">
             <span>Each character must win at least</span>
@@ -585,21 +590,33 @@
           <div class="run-start-grid centered-counter-grid">
             <run-start-count label="Characters" option="goal_win_size" min="1" max="21" value="5"
               dec-label="One fewer character" inc-label="One more character"
-              value-label="Random group size"></run-start-count>
-            <run-start-count label="Wins" option="goal_win_target" min="1" max="999" value="1" color="140, 110, 220"
+              value-label="Number of different characters"></run-start-count>
+            <run-start-count label="Wins each" option="goal_win_target" min="1" max="999" value="1" color="140, 110, 220"
               dec-label="Decrease Wins" inc-label="Increase Wins"
               value-label="Wins per selected character"></run-start-count>
           </div>
-          <p>Each YAML picks a new group. Every character in it must meet the same target.</p>
+          <p id="goal-win-random">The generator draws the group when you export. Only the YAML and the game show the names.</p>
+          <p id="goal-win-any">Choose who to play as you go. Each character counts once after reaching the win target.</p>
         </div>
         <goal-character-counts id="goal-win-characters" hidden></goal-character-counts>
       </div>
       <div class="goal-block">
+        <setting-enum id="goal-tier-mode" label="Character Wins by Tier" option="goal_tier_mode"
+          values="off|on" options="Off|On" initial-index="0"
+          hints="Set the wins needed for each character on each tier. Set 0 to skip a character. A win can also count toward other goals. The generator prefers to unlock required characters later when possible."
+          prev-label="Previous character wins by tier" next-label="Next character wins by tier"></setting-enum>
+        <div id="goal-tier-choices" hidden>
+          <div id="goal-tier-list"></div>
+          <p id="goal-tier-empty" class="starting-warning" hidden>Set at least one target or turn Character Wins by Tier off.</p>
+        </div>
+      </div>
+      <div class="goal-block">
         <setting-enum id="goal-level-mode" label="Character Ranks" option="goal_level_mode"
-          values="off|each_character|per_character|random_group" options="Off|Each character|Per character|Random group"
+          values="off|any_characters|each_character|per_character|random_group"
+          options="Off|Any characters|Each character|Per character|Random group"
           hint-image="assets/guide/character-rank.webp" hint-ratio="1.92"
           hint-alt="Fox’s character panel shows Rank 8 above the XP bar and 3 Runs below it." hints="Fox reached Rank 8 in 3 runs. XP from wins and losses builds rank. Your level resets each run.
-            Set one target for all, set each separately (0 skips), or roll a random group on export." initial-index="0"
+            Choose as you play, require everyone, set individual targets (0 skips), or roll a group on export." initial-index="0"
           prev-label="Previous character rank goal" next-label="Next character rank goal"></setting-enum>
         <div id="goal-level-global" class="run-start-settings goal-single" hidden>
           <div class="goal-sentence">
@@ -613,12 +630,13 @@
           <div class="run-start-grid centered-counter-grid">
             <run-start-count label="Characters" option="goal_level_size" min="1" max="21" value="5"
               dec-label="One fewer character" inc-label="One more character"
-              value-label="Random group size"></run-start-count>
+              value-label="Number of different characters to rank up"></run-start-count>
             <run-start-count label="Rank" option="goal_level_target" min="1" max="999" value="20" color="140, 110, 220"
               dec-label="Decrease Rank" inc-label="Increase Rank"
               value-label="Rank per selected character"></run-start-count>
           </div>
-          <p>Each YAML picks a new group. Every character in it must meet the same target.</p>
+          <p id="goal-level-random">The generator draws the group when you export. Only the YAML and the game show the names.</p>
+          <p id="goal-level-any">Choose as you play. Each character counts once when their saved rank reaches the target.</p>
         </div>
         <goal-character-counts id="goal-level-characters" hidden></goal-character-counts>
       </div>

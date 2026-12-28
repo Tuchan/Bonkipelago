@@ -10,7 +10,8 @@ from .generation.pool import configuredRewards, createItems
 from .generation.regions import createRegions
 from .generation.rules import LOGIC_VERSION, ORDINARY_CHEST_PRICE, applyQuestProgress, setRules
 from .generation.updates import warnAboutApworldUpdate
-from .options import GoalLevelMode, GoalStageMode, GoalTrack, GoalWinMode, MegabonkOptions
+from .options import MegabonkOptions
+from .placement.characters import preferLaterCharacters
 from .placement.report import buildReport, writeReport
 from .placement.rewards import preferRewards
 from .placement.shops import preferMiddleShopRewards
@@ -71,6 +72,7 @@ class MegabonkWorld(World):
         preferSlotPacing(self)
         preferMiddleShopRewards(self)
         preferRewards(self)
+        preferLaterCharacters(self)
 
     def finalize_multiworld(self) -> None:
         validateWorld(self)
@@ -132,6 +134,8 @@ class MegabonkWorld(World):
             "goal_items",
             "goal_progress",
             "goal_stage_mode",
+            "goal_stage_tier",
+            "goal_stage_unique",
             "goal_stage_wins",
             "goal_forest_tier_1",
             "goal_forest_tier_2",
@@ -141,9 +145,15 @@ class MegabonkWorld(World):
             "goal_desert_tier_3",
             "goal_graveyard_wins",
             "goal_win_mode",
+            "goal_win_tier",
+            "goal_win_size",
+            "goal_win_target",
+            "goal_tier_wins",
             "goal_character_wins",
             "goal_wins",
             "goal_level_mode",
+            "goal_level_size",
+            "goal_level_target",
             "goal_character_levels",
             "goal_levels",
             "quests",
@@ -237,42 +247,7 @@ class MegabonkWorld(World):
         return MegabonkItem(name, classification, data["id"], self.player)
 
     def clientGoal(self) -> bool:
-        if self.options.goal_track.value != GoalTrack.option_off:
-            return True
-        stage_mode = self.options.goal_stage_mode.value
-        if stage_mode in (GoalStageMode.option_overall, GoalStageMode.option_total):
-            if int(self.options.goal_stage_wins.value) > 0:
-                return True
-        elif stage_mode == GoalStageMode.option_per_tier and any(
-            int(getattr(self.options, name).value) > 0
-            for name in (
-                "goal_forest_tier_1",
-                "goal_forest_tier_2",
-                "goal_forest_tier_3",
-                "goal_desert_tier_1",
-                "goal_desert_tier_2",
-                "goal_desert_tier_3",
-                "goal_graveyard_wins",
-            )
-        ):
-            return True
-        win_mode = self.options.goal_win_mode.value
-        if win_mode == GoalWinMode.option_each_character:
-            if int(self.options.goal_character_wins.value) > 0:
-                return True
-        elif win_mode == GoalWinMode.option_per_character and any(
-            int(count) > 0 for count in self.options.goal_wins.value.values()
-        ):
-            return True
-        level_mode = self.options.goal_level_mode.value
-        if level_mode == GoalLevelMode.option_each_character:
-            if int(self.options.goal_character_levels.value) > 0:
-                return True
-        elif level_mode == GoalLevelMode.option_per_character and any(
-            int(count) > 0 for count in self.options.goal_levels.value.values()
-        ):
-            return True
-        return False
+        return bool(self.goalSpec.track or self.goalSpec.hasRanks or self.goalSpec.hasWins)
 
     def characterGoalNeed(self) -> int:
         from .generation.goals import characterGoalNeed

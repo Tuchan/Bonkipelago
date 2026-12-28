@@ -416,7 +416,13 @@ namespace Bonkipelago
                 JValue token when token.Type == JTokenType.Integer => token.Value<long>(),
                 _ => -1
             };
-            return version == LogicVersion && data.ContainsKey("character_completion") && data.ContainsKey("hats_in_pool");
+            if (!data.ContainsKey("character_completion") || !data.ContainsKey("hats_in_pool"))
+                return false;
+            if (version == 5)
+                return !data.ContainsKey("goal_tier_wins") && !data.ContainsKey("chest_check_tiers")
+                    && SlotNumber(data, "goal_win_mode", 0) <= 2;
+            return version == LogicVersion && data.ContainsKey("goal_win_size")
+                && data.ContainsKey("goal_win_target") && data.ContainsKey("goal_tier_wins");
         }
 
         static int SlotNumber(System.Collections.Generic.IDictionary<string, object> slotData, string key, int fallback)

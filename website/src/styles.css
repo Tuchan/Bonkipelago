@@ -518,6 +518,8 @@
         container-type: inline-size;
         container-name: bonk-setting;
       }
+      run-start-count[hidden],
+      setting-enum[hidden],
       setting-slider[hidden] {
         display: none;
       }
@@ -2680,6 +2682,102 @@
       .goal-sentence .run-start-count-label {
         display: none;
       }
+      goal-tier-filter:not([hidden]) {
+        display: block;
+        container-type: inline-size;
+      }
+      .goal-tier-filter {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.35rem 0.7rem 0.35rem 1rem;
+        background: #202622;
+      }
+      .goal-tier-filter .quest-tiers-picks {
+        display: grid;
+        flex: 1;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        padding: 0;
+      }
+      .goal-tier-filter .quest-toggle {
+        min-height: 2.75rem;
+        padding: 0.5rem 0;
+      }
+      .goal-tier-filter .text {
+        font-size: 1.05rem;
+        letter-spacing: 0;
+        top: 0;
+      }
+      .goal-tier-filter [aria-pressed="false"] .text { opacity: 0.72; }
+      .goal-tier-filter [aria-disabled="true"] { cursor: default; }
+      @container (max-width: 57rem) {
+        .goal-tier-filter {
+          display: grid;
+          gap: 0.4rem;
+          padding: 0.5rem 0.25rem;
+          text-align: center;
+          font-size: 1.05rem;
+        }
+      }
+      @container (max-width: 49rem) {
+        .goal-tier-filter .quest-tiers-picks {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 0.25rem;
+        }
+        .goal-tier-filter .quest-toggle:last-child { grid-column: 1 / -1; }
+        .goal-tier-filter .text { font-size: 1rem; }
+      }
+      #goal-tier-choices:not([hidden]) {
+        display: grid;
+        gap: var(--setting-gap);
+      }
+      #goal-tier-choices p {
+        margin: 0;
+      }
+      #goal-tier-list {
+        min-width: 0;
+        container-type: inline-size;
+        background: #262e2a;
+      }
+      #goal-tier-list [role="tablist"] {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        background: #1d221e;
+      }
+      #goal-tier-list [role="tab"] {
+        padding: 0.85rem 0.12rem;
+        margin: 0;
+        min-height: 3.15rem;
+        font-size: 1.05rem;
+        letter-spacing: 0;
+      }
+      #goal-tier-list [role="tab"]:focus-visible {
+        outline-offset: -2px;
+      }
+      #goal-tier-list .text {
+        font-size: inherit;
+        top: 0;
+      }
+      #goal-tier-list [role="tab"]::before {
+        content: none;
+      }
+      #goal-tier-list [role="tab"]:hover {
+        background: #323c35;
+      }
+      #goal-tier-list [role="tab"][aria-selected="true"] {
+        background: #2a493d;
+      }
+      #goal-tier-list .starting-grid {
+        border-top: 4px solid #2a493d;
+      }
+      @container (max-width: 44rem) {
+        #goal-tier-list [role="tablist"] {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        #goal-tier-list [role="tab"]:last-child {
+          grid-column: 1 / -1;
+        }
+      }
       .goal-tier-grid {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
@@ -2689,8 +2787,11 @@
       }
       @container run-start (min-width: 42rem) {
         .goal-tier-grid {
-          grid-template-columns: repeat(3, minmax(0, 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
         }
+      }
+      .goal-tier-column:not(:has(> run-start-count:not([hidden]))) {
+        display: none;
       }
       .goal-tier-column {
         display: flex;
@@ -2703,16 +2804,26 @@
       }
       .goal-character {
         display: grid;
-        grid-template-rows: auto auto auto;
-        align-items: start;
+        grid-template-columns: minmax(0, 1fr) 1.75rem;
+        grid-template-rows: auto 1fr auto;
         justify-items: center;
-        gap: 0.35rem;
+        align-items: center;
+        gap: 0.35rem 0.15rem;
         min-width: 0;
       }
       .goal-character .starting-pick-name {
-        min-height: calc(2 * 1.15em);
+        grid-column: 1 / -1;
+      }
+      .goal-character button.range-die {
+        width: 100%;
+        height: 2.6rem;
+      }
+      .goal-character .goal-character-count input {
+        min-width: 0;
+        font-size: clamp(1rem, 52cqi, 1.65rem);
       }
       .goal-character .starting-pick-square {
+        grid-column: 1 / -1;
         width: 100%;
         opacity: 0.42;
       }
@@ -2724,7 +2835,9 @@
         background: rgba(42, 73, 61, 0.95);
       }
       .goal-character-count {
-        width: min(4.5rem, 100%);
+        container-type: inline-size;
+        width: 100%;
+        min-width: 0;
       }
       .goal-character img {
         position: absolute;

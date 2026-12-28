@@ -105,6 +105,7 @@ function render() {
   document.getElementById("completion-no-chests").hidden =
     !["chests", "both"].includes(completion) || locations.chestEach > 0;
   document.querySelector("character-pool").startsUnlocked = locations.characters === 1 && goal_characters !== "off"
+    && !Object.keys(plan.settings.goal_tier_wins).length
     && [goal_track, goal_stage_mode, goal_win_mode, goal_level_mode].every(mode => mode === "off");
   const smallerPool = locations.characters > 0 && locations.characters < CHARACTERS.length;
   const shortage = summary.open < 0 || summary.free < 0;

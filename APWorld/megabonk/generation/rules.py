@@ -80,7 +80,7 @@ def requestEarlyItem(world) -> None:
     world.multiworld.early_items[world.player][name] = 1
 
 def applyQuestProgress(world) -> None:
-    world.promoteTomes = bool(world.goalSpec.encounters())
+    world.promoteTomes = world.goalSpec.hasWins
     for quest in getattr(world, "quests", None) or ():
         if quest.get("kind") == "tome_level":
             world.promoteTomes = True

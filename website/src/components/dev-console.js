@@ -2,6 +2,8 @@ import { LitElement, html } from "lit";
 import { buttonText } from "../button-text.js";
 import { ap } from "../ap-client.js";
 import { refreshButtons } from "../site-shell.js";
+import { tiers as allTiers } from "../tiers.js";
+import { tierFilter } from "../goal-options.js";
 import { characterWeaponMode } from "../weapon-settings.js";
 import "./bonk-window.js";
 import "./text-header.js";
@@ -192,6 +194,10 @@ function goalLine(data) {
     parts.push(`${data.goal_checks ?? 50}% of checks and ${data.goal_items ?? 50}% of items`);
   if (track === 2 || track === "progress" || legacy === 3 || legacy === "progress")
     parts.push(`${data.goal_progress ?? 50}% of the run`);
+  const stageLimit = [1, true, "true"].includes(data.goal_stage_unique) ? " (one per character)" : "";
+  const stageTiers = tierFilter(data.goal_stage_tier);
+  const winTiers = tierFilter(data.goal_win_tier);
+  const tierSuffix = tiers => tiers.length === allTiers.length ? "" : " on " + tiers.join(" or ");
   const stageOff = data.goal_stage_mode === 2 || data.goal_stage_mode === "off";
   const perTier = data.goal_stage_mode === 1 || data.goal_stage_mode === "per_tier";
   if (!stageOff && perTier) {
@@ -203,19 +209,30 @@ function goalLine(data) {
       ["Desert 2", data.goal_desert_tier_2],
       ["Desert 3", data.goal_desert_tier_3],
       ["Graveyard", data.goal_graveyard_wins],
-    ].filter(([, count]) => Number(count) > 0);
-    if (tiers.length) parts.push(tiers.map(([name, count]) => `${name} ${count}`).join(", "));
+    ].filter(([tier, count]) => stageTiers.includes(tier) && Number(count) > 0);
+    if (tiers.length) parts.push(tiers.map(([name, count]) => `${name} ${count}`).join(", ") + stageLimit);
   } else if (!stageOff && Number(data.goal_stage_wins) > 0) {
     const total = data.goal_stage_mode === 3 || data.goal_stage_mode === "total";
-    parts.push(`${data.goal_stage_wins} ${total ? "total wins" : "wins on each tier"}`);
+    const each = stageTiers.length === allTiers.length ? "each tier" : stageTiers.join(" and ");
+    parts.push(`${data.goal_stage_wins} ${total ? "total wins" + tierSuffix(stageTiers) : "wins on " + each}${stageLimit}`);
   }
+  const winTier = tierSuffix(winTiers);
   const winsOff = data.goal_win_mode === 2 || data.goal_win_mode === "off";
   const perWins = data.goal_win_mode === 1 || data.goal_win_mode === "per_character";
-  if (!winsOff && perWins && anyCount(data.goal_wins)) parts.push("Wins per character");
-  else if (!winsOff && !perWins && Number(data.goal_character_wins) > 0) parts.push(`${data.goal_character_wins} wins on each character`);
+  if (data.goal_win_mode === 3 || data.goal_win_mode === "any_characters")
+    parts.push(`${data.goal_win_target} wins each with any ${data.goal_win_size} characters${winTier}`);
+  else if (!winsOff && perWins && anyCount(data.goal_wins)) parts.push("Wins per character" + winTier);
+  else if (!winsOff && !perWins && Number(data.goal_character_wins) > 0) parts.push(`${data.goal_character_wins} wins on each character${winTier}`);
+  for (const [tier, counts] of Object.entries(data.goal_tier_wins ?? {})) {
+    for (const [name, count] of Object.entries(counts)) {
+      if (count > 0) parts.push(`${count} wins with ${name} on ${tier}`);
+    }
+  }
   const levelsOff = data.goal_level_mode === 2 || data.goal_level_mode === "off";
   const perLevels = data.goal_level_mode === 1 || data.goal_level_mode === "per_character";
-  if (!levelsOff && perLevels && anyCount(data.goal_levels)) parts.push("Ranks per character");
+  if (data.goal_level_mode === 3 || data.goal_level_mode === "any_characters")
+    parts.push(`Rank ${data.goal_level_target} with any ${data.goal_level_size} characters`);
+  else if (!levelsOff && perLevels && anyCount(data.goal_levels)) parts.push("Ranks per character");
   else if (!levelsOff && !perLevels && Number(data.goal_character_levels) > 0)
     parts.push(`Rank ${data.goal_character_levels} on each character`);
   return parts.length ? parts.join(". ") + "." : "No goal";

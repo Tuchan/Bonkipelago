@@ -273,7 +273,7 @@ export class StartingLoadout extends LitElement {
       }
       return "All items start locked. The items you select below, will be added to the pool and chosen at random from. If you start with 1 item and select 3, you will choose a random one from these 3. If you want to guarantee a specific item, only select that one.";
     }
-    return "Choose who can start unlocked. The game draws the starting characters at random from this selection. Everyone else in the pool can be unlocked during play.";
+    return "Choose who can start unlocked. The generator draws from this selection at random, picking characters without individual win targets first when possible. You can unlock the others during play.";
   }
 
   _shortage(kind) {
