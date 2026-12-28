@@ -750,6 +750,11 @@
         justify-content: center;
         text-align: center;
       }
+      @container presets (36rem <= width < 44rem) {
+        template-picker [data-layout="difficulty"] {
+          grid-row: span 2;
+        }
+      }
       @container presets (min-width: 44rem) {
         template-picker .dropdown-panel-body {
           grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -988,13 +993,20 @@
       bonk-window[heading="FINISH"] > text-header {
         margin: var(--heading-before) 0 var(--heading-after);
       }
-      .finish-heading {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: var(--setting-gap);
-        margin: var(--heading-after) 0;
+      .finish-intro {
+        margin: var(--heading-after) 0 0;
+        line-height: 1.35;
+        text-wrap: pretty;
+      }
+      .finish-intro strong {
+        display: block;
+        margin-bottom: var(--setting-gap);
+        font-size: clamp(1.3rem, 2.5vw, 1.65rem);
+        font-weight: inherit;
+        line-height: 1.25;
+        color: #ffea46;
+        -webkit-text-fill-color: currentColor;
+        text-wrap: balance;
       }
       .finish-recap {
         display: grid;
@@ -1034,7 +1046,7 @@
         grid-template-columns: 3.25rem minmax(0, 1fr);
         column-gap: 0.8rem;
       }
-      #finish-goals .recap-rows > li {
+      #finish-goals > .recap-rows > li {
         background: #19201c;
         border-image: url("../assets/BorderNew.png") 6 fill / 8px / 0 stretch;
         padding: 0.9rem;
@@ -1049,7 +1061,6 @@
         align-self: start;
       }
       .finish-recap a,
-      .finish-heading a,
       #finish-slot a {
         color: #88dfb0;
         -webkit-text-fill-color: currentColor;
@@ -1063,7 +1074,6 @@
         margin-bottom: 0.15rem;
       }
       .finish-recap a:is(:hover, :focus-visible),
-      .finish-heading a:is(:hover, :focus-visible),
       #finish-slot a:is(:hover, :focus-visible) {
         color: white;
         text-decoration: underline;
@@ -1094,6 +1104,7 @@
       }
       .recap-pool {
         display: grid;
+        grid-column: 1 / -1;
         gap: 0.2rem;
         grid-template-columns: repeat(21, minmax(0, 1fr));
         margin-top: var(--setting-gap);
@@ -1175,7 +1186,6 @@
       }
       @media (max-width: 720px) {
         .finish-recap :is(ol, .recap-note, .recap-traps strong, .recap-traps span),
-        .finish-heading a,
         #finish-slot a {
           font-size: 1rem;
           line-height: 1.3;

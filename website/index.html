@@ -89,7 +89,7 @@
       <div class="bonk-setting-stack">
         <text-header text="Character Completion"></text-header>
         <p>
-          Choose how much to complete on each character. Finishing sends that character’s remaining
+          Choose how much to complete on each character. Finishing sends that character's remaining
           chest checks and quests. You can still play them.
         </p>
         <setting-enum id="character-completion" label="Requirements" option="character_completion"
@@ -151,8 +151,8 @@
           values="off|vanilla|all_weapons" options="Off|Vanilla|All Weapons" hint-image="assets/guide/fox-starters.webp"
           hint-ratio="17 / 7"
           hint-alt="Fox starts with Firestaff when Off, Scythe in the Vanilla example, and Shotgun in the All Weapons example."
-          hints="Off keeps Fox’s Firestaff.
-            Vanilla shuffles 21 starters, including Roberto’s Scythe.
+          hints="Off keeps Fox's Firestaff.
+            Vanilla shuffles 21 starters, including Roberto's Scythe.
             All Weapons adds 9 that no one starts with, like Shotgun.
             Both shuffles give everyone a new weapon with no repeats." initial-index="1"
           prev-label="Previous character weapons" next-label="Next character weapons"></setting-enum>
@@ -423,7 +423,7 @@
         <setting-enum id="skins-in-pool" label="Skins in Item Pool" option="skins_in_pool" values="false|true"
           options="Off|On" initial-index="1" hint-image="assets/guide/skins-before.webp"
           hint-second="assets/guide/skins-complete.webp" hint-layout="rows" hint-ratio="2.82"
-          hint-alt="Fox’s skin selection starts with five locks in the top row. The bottom row shows all six skins available."
+          hint-alt="Fox's skin selection starts with five locks in the top row. The bottom row shows all six skins available."
           hints="On adds skins for enabled characters to the pool. The top row shows Fox with only the default skin.
             Off unlocks every skin from the start, as in the bottom row." prev-label="Previous skin pool setting"
           next-label="Next skin pool setting"></setting-enum>
@@ -477,7 +477,7 @@
     <bonk-window heading="GOAL">
       <p>
         You win when you meet every active goal. To win by total victories alone, turn off the other goals.
-        Your room’s release settings decide what happens to any remaining items.
+        Your room's release settings decide what happens to any remaining items.
       </p>
       <section class="goal-section" aria-labelledby="jump-goal-unlock-goals">
         <text-header text="Unlock goals" role="heading" aria-level="2"></text-header>
@@ -485,8 +485,8 @@
           <setting-enum id="goal-characters" label="Unlock Characters" option="goal_characters"
             values="off|all|percent|amount|specific" options="Off|All|Percent|Amount|Specific"
             hints="Unlocked characters have no lock icon on their portrait. You can start with them, find them in your own checks or receive them from other players.
-            We strongly recommend a second goal. Otherwise, the last unlock completes your slot and, if auto-release is on, sends all remaining items."
-            initial-index="1" prev-label="Previous character unlock goal" next-label="Next character unlock goal"></setting-enum>
+            We strongly recommend a second goal. Otherwise, the last unlock completes your slot and, if auto-release is on, sends all remaining items." initial-index="1"
+            prev-label="Previous character unlock goal" next-label="Next character unlock goal"></setting-enum>
           <setting-slider id="goal-character-percent" label="Percent" option="goal_character_percent" min="1" max="100"
             step="1" value="50" format="int"
             hint="Percent of enabled characters. For example, 50% of 5 requires 3. The count rounds up."
@@ -507,8 +507,9 @@
           <setting-slider id="goal-items" label="Items" option="goal_items" min="1" max="100" step="1" value="50"
             format="int" hint="Percent of this slot's items, traps left out. Used when Checks and Items is Separate."
             aria-label="Item percent" hidden></setting-slider>
-          <setting-slider id="goal-progress" label="Progress" option="goal_progress" min="1" max="100" step="1" value="50"
-            format="int" hint="Average of the check percent and the item percent. Used when Checks and Items is Progress."
+          <setting-slider id="goal-progress" label="Progress" option="goal_progress" min="1" max="100" step="1"
+            value="50" format="int"
+            hint="Average of the check percent and the item percent. Used when Checks and Items is Progress."
             aria-label="Run progress percent" hidden></setting-slider>
         </div>
       </section>
@@ -518,16 +519,18 @@
           <setting-enum id="goal-stage-mode" label="Stage wins" option="goal_stage_mode"
             values="off|total|overall|per_tier" options="Off|Total wins|Each tier|Per tier"
             hints="Beat the final boss to win for your character and the tier.
-              “3 Runs” includes losses. Each winner gets one portrait below.
-              Total wins combines selected tiers. Each tier uses the same target. Per tier lets you set different targets. Zero skips a tier."
-            hint-image="assets/guide/stage-win.webp" hint-ratio="1.92"
-            hint-alt="Forest Tier 1 shows “3 Runs” with only Fox pictured below. Fox won at least once."
+              &quot;3 Runs&quot; includes losses. Each winner gets one portrait below.
+              Total wins combines selected tiers. Each tier uses the same target. Per tier lets you set different targets. Zero skips a tier." hint-image="assets/guide/stage-win.webp"
+            hint-ratio="1.92"
+            hint-alt="Forest Tier 1 shows &quot;3 Runs&quot; with only Fox pictured below. Fox won at least once."
             initial-index="0" prev-label="Previous stage wins" next-label="Next stage wins"></setting-enum>
-          <goal-tier-filter id="goal-stage-tier" kind="stage" role="group" aria-label="Tiers for stage wins" hidden></goal-tier-filter>
+          <goal-tier-filter id="goal-stage-tier" kind="stage" role="group" aria-label="Tiers for stage wins"
+            hidden></goal-tier-filter>
           <setting-enum id="goal-stage-unique" label="One win per character" option="goal_stage_unique"
             values="false|true" options="Off|On" initial-index="0"
             hints="On counts a character once for each Stage wins target. Fox can contribute once to Forest 3 and once to Desert 3 if you set separate targets. Other goals still count their own wins."
-            prev-label="Previous one win per character setting" next-label="Next one win per character setting" hidden></setting-enum>
+            prev-label="Previous one win per character setting" next-label="Next one win per character setting"
+            hidden></setting-enum>
           <p id="goal-stage-example" hidden></p>
           <div id="goal-stage-overall" class="run-start-settings goal-single" hidden>
             <div class="goal-sentence">
@@ -578,15 +581,17 @@
             values="off|any_characters|each_character|per_character|random_group"
             options="Off|Any characters|Each character|Per character|Random group"
             hint-image="assets/guide/character-win.webp" hint-ratio="1224 / 558"
-            hint-alt="Defeat the Boss is checked in green while Survive is still pending." hints="Fox beat the Forest 1 boss. The win counts even if Fox dies in the final swarm.
+            hint-alt="Defeat the Boss is checked in green while Survive is still pending."
+            hints="Fox beat the Forest 1 boss. The win counts even if Fox dies in the final swarm.
               Wins on the selected tiers add up for each character. Choose as you play, set individual targets, require everyone, or roll a group on export." initial-index="0"
             prev-label="Previous character win goal" next-label="Next character win goal"></setting-enum>
-          <goal-tier-filter id="goal-win-tier" kind="win" role="group" aria-label="Tiers for character wins" hidden></goal-tier-filter>
+          <goal-tier-filter id="goal-win-tier" kind="win" role="group" aria-label="Tiers for character wins"
+            hidden></goal-tier-filter>
           <div id="goal-win-global" class="run-start-settings goal-single" hidden>
             <div class="goal-sentence">
               <span>Each character must win at least</span>
-              <run-start-count label="Wins" color="74, 186, 122" option="goal_character_wins" value="0" min="0" max="999"
-                dec-label="Remove one character win" inc-label="Add one character win"
+              <run-start-count label="Wins" color="74, 186, 122" option="goal_character_wins" value="0" min="0"
+                max="999" dec-label="Remove one character win" inc-label="Add one character win"
                 value-label="Wins required for each character"></run-start-count>
               <span>times</span>
             </div>
@@ -596,23 +601,26 @@
               <run-start-count label="Characters" option="goal_win_size" min="1" max="21" value="5"
                 dec-label="One fewer character" inc-label="One more character"
                 value-label="Number of different characters"></run-start-count>
-              <run-start-count label="Wins each" option="goal_win_target" min="1" max="999" value="1" color="140, 110, 220"
-                dec-label="Decrease Wins" inc-label="Increase Wins"
+              <run-start-count label="Wins each" option="goal_win_target" min="1" max="999" value="1"
+                color="140, 110, 220" dec-label="Decrease Wins" inc-label="Increase Wins"
                 value-label="Wins per selected character"></run-start-count>
             </div>
-            <p id="goal-win-random">The generator draws the group when you export. Only the YAML and the game show the names.</p>
-            <p id="goal-win-any">Choose who to play as you go. Each character counts once after reaching the win target.</p>
+            <p id="goal-win-random">The generator draws the group when you export. Only the YAML and the game show the
+              names.</p>
+            <p id="goal-win-any">Choose who to play as you go. Each character counts once after reaching the win target.
+            </p>
           </div>
           <goal-character-counts id="goal-win-characters" hidden></goal-character-counts>
         </div>
         <div class="goal-block">
-          <setting-enum id="goal-tier-mode" label="Character Wins by Tier" option="goal_tier_mode"
-            values="off|on" options="Off|On" initial-index="0"
+          <setting-enum id="goal-tier-mode" label="Character Wins by Tier" option="goal_tier_mode" values="off|on"
+            options="Off|On" initial-index="0"
             hints="Set the wins needed for each character on each tier. Set 0 to skip a character. A win can also count toward other goals. The generator prefers to unlock required characters later when possible."
             prev-label="Previous character wins by tier" next-label="Next character wins by tier"></setting-enum>
           <div id="goal-tier-choices" hidden>
             <div id="goal-tier-list"></div>
-            <p id="goal-tier-empty" class="starting-warning" hidden>Set at least one target or turn Character Wins by Tier off.</p>
+            <p id="goal-tier-empty" class="starting-warning" hidden>Set at least one target or turn Character Wins by
+              Tier off.</p>
           </div>
         </div>
         <div class="goal-block">
@@ -620,9 +628,10 @@
             values="off|any_characters|each_character|per_character|random_group"
             options="Off|Any characters|Each character|Per character|Random group"
             hint-image="assets/guide/character-rank.webp" hint-ratio="1.92"
-            hint-alt="Fox’s character panel shows Rank 8 above the XP bar and 3 Runs below it." hints="Fox reached Rank 8 in 3 runs. XP from wins and losses builds rank. Your level resets each run.
-              Choose as you play, require everyone, set individual targets (0 skips), or roll a group on export." initial-index="0"
-            prev-label="Previous character rank goal" next-label="Next character rank goal"></setting-enum>
+            hint-alt="Fox's character panel shows Rank 8 above the XP bar and 3 Runs below it." hints="Fox reached Rank 8 in 3 runs. XP from wins and losses builds rank. Your level resets each run.
+              Choose as you play, require everyone, set individual targets (0 skips), or roll a group on export."
+            initial-index="0" prev-label="Previous character rank goal"
+            next-label="Next character rank goal"></setting-enum>
           <div id="goal-level-global" class="run-start-settings goal-single" hidden>
             <div class="goal-sentence">
               <span>Each character must reach rank</span>
@@ -636,12 +645,14 @@
               <run-start-count label="Characters" option="goal_level_size" min="1" max="21" value="5"
                 dec-label="One fewer character" inc-label="One more character"
                 value-label="Number of different characters to rank up"></run-start-count>
-              <run-start-count label="Rank" option="goal_level_target" min="1" max="999" value="20" color="140, 110, 220"
-                dec-label="Decrease Rank" inc-label="Increase Rank"
+              <run-start-count label="Rank" option="goal_level_target" min="1" max="999" value="20"
+                color="140, 110, 220" dec-label="Decrease Rank" inc-label="Increase Rank"
                 value-label="Rank per selected character"></run-start-count>
             </div>
-            <p id="goal-level-random">The generator draws the group when you export. Only the YAML and the game show the names.</p>
-            <p id="goal-level-any">Choose as you play. Each character counts once when their saved rank reaches the target.</p>
+            <p id="goal-level-random">The generator draws the group when you export. Only the YAML and the game show the
+              names.</p>
+            <p id="goal-level-any">Choose as you play. Each character counts once when their saved rank reaches the
+              target.</p>
           </div>
           <goal-character-counts id="goal-level-characters" hidden></goal-character-counts>
         </div>
@@ -742,10 +753,11 @@
       </div>
     </bonk-window>
     <bonk-window heading="FINISH">
-      <div class="finish-heading">
-        <text-header text="How to win" role="heading" aria-level="2"></text-header>
-        <a href="#jump-finish-download">Skip to download</a>
-      </div>
+      <p class="finish-intro">
+        <strong>Before you download, please give this recap a quick read, especially if you've picked a preset or
+          skimmed the settings.</strong>
+      </p>
+      <text-header text="How to win" role="heading" aria-level="2"></text-header>
       <div id="finish-goals" class="finish-recap"></div>
       <text-header text="Locations and items" role="heading" aria-level="2"></text-header>
       <div id="slot-summary" class="slot-summary">
@@ -771,7 +783,8 @@
       <text-header text="Your playthrough" role="heading" aria-level="2"></text-header>
       <div id="finish-play" class="finish-recap"></div>
       <text-header text="Download" role="heading" aria-level="2"></text-header>
-      <p id="finish-slot">Download the YAML for <a href="#jump-archipelago-settings-slot"></a><span class="local-only"> or generate a seed on this machine</span>.</p>
+      <p id="finish-slot">Download the YAML for <a href="#jump-archipelago-settings-slot"></a><span class="local-only">
+          or generate a seed on this machine</span>.</p>
       <p id="finish-description" hidden></p>
       <div id="generate-errors" class="generate-errors" hidden></div>
       <div class="generate-actions">

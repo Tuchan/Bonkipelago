@@ -70,7 +70,7 @@ def preferMiddleShopRewards(world):
     if not changed:
         fallback = "No safe middle-game candidate or no eligible shop progression"
     world.shopPacingStats = dict(attempts=attempts, accepted=changed, fallback=fallback)
-    logging.info("%s: moved %s shop progression rewards toward the 40–60%% check-access band (best effort)",
+    logging.info("%s: moved %s shop progression rewards toward the 40-60%% check-access band (best effort)",
                  world.player_name, changed)
 
 def reachableSpheres(multiworld):

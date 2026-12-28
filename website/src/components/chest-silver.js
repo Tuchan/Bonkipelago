@@ -224,7 +224,7 @@ export class ChestSilver extends LitElement {
     const costs = prices.map((price, n) => `Chest ${n + 1} costs ${price} silver before upgrades.`).join(" ");
     return html`
       <div class="chest-silver">
-        <p aria-live="polite">${ranges.chest_locations ? "Up to " : ""}${this._count} checks × ${this.characterCount} ${this.characterCount === 1 ? "character" : "characters"} = <strong>${this._count * this.characterCount} chest locations</strong> added to the game.</p>
+        <p aria-live="polite">${ranges.chest_locations ? "Up to " : ""}${this._count} checks X ${this.characterCount} ${this.characterCount === 1 ? "character" : "characters"} = <strong>${this._count * this.characterCount} chest locations</strong> added to the game.</p>
 
         <text-header text="Pricing"></text-header>
         <span class="starting-mode chest-silver-mode">

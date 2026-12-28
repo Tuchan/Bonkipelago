@@ -10,7 +10,7 @@ const [intro, easy, medium, hard, megabonk] = difficultyPresets.map(preset => pr
 
 test("the five difficulties run from the introduction to the untimed MEGABONK challenge", () => {
   assert.deepEqual(presets.map(preset => preset.title), ["Welcome to Bonk", "Easy", "Medium", "Hard", "MEGABONK"]);
-  assert.deepEqual(presets.map(preset => preset.time), ["~1 h", "~2–3 h", "~8–12 h", "~14–22 h", "? h"]);
+  assert.deepEqual(presets.map(preset => preset.time), ["~1 h", "~2-3 h", "~8-12 h", "~14-22 h", "? h"]);
   assert.ok(presets.every(preset => preset.credit === "Dovahkiin1307" && preset.description));
 });
 

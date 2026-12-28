@@ -46,7 +46,7 @@ export function pricingHelp(slots, formula, count) {
   if (!count) return { prices: [], text: "Raise Checks per character to set prices for Archipelago chests." };
   const { prices, error } = preview(slots, formula, Math.min(3, count));
   if (error) {
-    const detail = error.length > 40 ? error.slice(0, 40) + "…" : error;
+    const detail = error.length > 40 ? error.slice(0, 40) + "..." : error;
     return { prices: [], text: `Check the formula for chest ${prices.length + 1}. ${detail}` };
   }
   const text = slots.length

@@ -150,7 +150,7 @@ namespace Bonkipelago
             catch (DirectoryNotFoundException) { return; }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                skipped.Add(entryName + " — " + error.Message);
+                skipped.Add(entryName + " - " + error.Message);
                 return;
             }
 

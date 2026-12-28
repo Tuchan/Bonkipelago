@@ -1761,7 +1761,7 @@ export class QuestObjectives extends LitElement {
   }
 
   _whoLabel(item) {
-    if (item.ranges?.characterCount) return { text: `${this._characterRange(item).join("–")} characters`, icon: "" };
+    if (item.ranges?.characterCount) return { text: `${this._characterRange(item).join("-")} characters`, icon: "" };
     const selected = this._selectedCharacters(item);
     const count = this._shownCharacterCount(item);
     if (selected.length === this.roster.length && count === this.roster.length)
@@ -1783,7 +1783,7 @@ export class QuestObjectives extends LitElement {
   }
 
   _whoSummary(item) {
-    if (item.ranges?.characterCount) return `This quest rolls ${this._characterRange(item).join("–")} of the ${this._selectedCharacters(item).length} selected characters.`;
+    if (item.ranges?.characterCount) return `This quest rolls ${this._characterRange(item).join("-")} of the ${this._selectedCharacters(item).length} selected characters.`;
     const selected = this._selectedCharacters(item);
     const count = this._shownCharacterCount(item);
     if (selected.length < count) return "";
@@ -1959,7 +1959,7 @@ export class QuestObjectives extends LitElement {
             </button>
           </div>
           <p class="quest-who-note">
-            Rolls this quest for ${this._characterRange(item)?.join("–") ?? count} from the pool of characters you've selected below.
+            Rolls this quest for ${this._characterRange(item)?.join("-") ?? count} from the pool of characters you've selected below.
           </p>
           ${warning ? html`<p class="starting-warning quest-who-warning">${warning}</p>` : ""}
           <div class="dropdown-panel-body is-icons">

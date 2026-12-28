@@ -13,7 +13,7 @@ const enabled = value => value === true || value === "true";
 const quantity = (n, name) => `${n} ${name}${n === 1 ? "" : name.endsWith("s") ? "es" : "s"}`;
 const wins = n => quantity(n, "win");
 const chars = n => quantity(n, "character");
-const span = ([low, high]) => low === high ? low : `${low}–${high}`;
+const span = ([low, high]) => low === high ? low : `${low}-${high}`;
 
 function values(s) {
   return (key, fixed = s[key], max = Infinity, min = 0) =>
@@ -113,7 +113,7 @@ export function goalRows(s) {
       instruction = `Get ${wins(n)} in total ${onTiers(selected)}.`;
     } else if (stage === "overall" && n) {
       const where = selected.length === tiers.length ? `on each of the ${tiers.length} tiers`
-        : selected.length === 1 ? `on ${selected[0]}` : `on each of these tiers — ${join(selected)}`;
+        : selected.length === 1 ? `on ${selected[0]}` : `on each of these tiers - ${join(selected)}`;
       instruction = `Get ${wins(n)} ${where}.`;
     } else if (stage === "per_tier") {
       const targets = selected.flatMap(tier => {
@@ -142,12 +142,26 @@ export function goalRows(s) {
   return rows;
 }
 
+export function completionRow(s) {
+  const mode = s.character_completion;
+  if (!mode || mode === "off") return null;
+  const number = values(s);
+  const targets = [];
+  if (mode !== "chests") targets.push(`${number("character_completion_quests")}% of their assigned quests`);
+  if (mode !== "quests") targets.push(`${number("character_completion_chests")}% of their Archipelago chest checks`);
+  return {
+    label: "Character Completion (optional)", target: "intro-character-completion", icon: "finish/Star",
+    text: `You can complete a character by finishing ${join(targets)}. Each target rounds up.`,
+    note: "Rooms with automatic release send that character's remaining checks for you. Otherwise, choose Finish in Unlocks. You can keep playing that character.",
+  };
+}
+
 function questLine(q, roster, action) {
   const limits = Object.entries(q.ranges ?? {}).filter(([key]) => key !== "characterCount");
   const description = end => action({ ...q, ...Object.fromEntries(limits.map(([key, pair]) => [key, pair[end]])) });
   const first = description(0);
   const last = limits.length ? description(1) : first;
-  let text = first === last ? first : `${first} – ${last}`;
+  let text = first === last ? first : `${first} - ${last}`;
   if (!text) return "Choose a quest target.";
   if (q.scope === "character") {
     const pool = (q.characters ?? roster).filter(id => roster.includes(id));
@@ -168,8 +182,8 @@ function priceList(prices) {
     else steps.push({ price, count: 1 });
   }
   if (steps.length === 1) return steps[0].price ? `Each costs ${steps[0].price} silver.` : "All checks are free.";
-  return "Silver per chest, in order — " + steps.map(({ price, count }) =>
-    count === 1 ? price : `${price} for ${count} chests`).join(" → ") + ".";
+  return "Silver per chest, in order: " + steps.map(({ price, count }) =>
+    count === 1 ? price : `${price} for ${count} chests`).join(" > ") + ".";
 }
 
 export function locationRows(s, questAction) {
@@ -178,17 +192,17 @@ export function locationRows(s, questAction) {
   const checks = number("chest_locations");
   const spawns = number("archipelago_chests");
   const steps = number("chest_upgrade_steps");
+  const chest = { label: "Archipelago Chests", target: "archipelago-chests", icon: "finish/ArchipelagoChest" };
   if (checks) {
     const limit = s.ranges?.chest_locations?.[1] ?? s.chest_locations;
     const { prices, error } = preview(s.chest_silver_prices, s.chest_silver_formula, limit);
     const sends = checks === 1 ? "The first chest each character opens sends a check."
       : `Each character can send ${checks} checks across runs, one per chest.`;
-    rows.push({ label: "Archipelago Chests", target: "archipelago-chests", icon: "fillers/chest",
+    rows.push({ ...chest,
       text: `${spawns} spawn per map${steps ? " before upgrades" : ""}. ${sends} After the last check, chests give regular items.`,
       note: error ? "Check the silver price formula." : priceList(prices) });
   } else if (spawns) {
-    rows.push({ label: "Archipelago Chests", target: "archipelago-chests", icon: "fillers/chest",
-      text: `${spawns} spawn per map and give regular items.` });
+    rows.push({ ...chest, text: `${spawns} spawn per map and give regular items.` });
   }
   if (steps) {
     const extra = number("chest_upgrade_chests");
@@ -196,7 +210,7 @@ export function locationRows(s, questAction) {
     const changes = [];
     if (extra) changes.push(`add ${quantity(extra, "chest")} per map from the next stage`);
     if (discount) changes.push(`cut silver prices by ${discount}%`);
-    if (changes.length) rows.push({ label: "Chest Upgrades", target: "archipelago-chests-upgrades", icon: "items/Wrench",
+    if (changes.length) rows.push({ label: "Chest Upgrades", target: "archipelago-chests-upgrades", icon: "finish/psd_Chest",
       text: `Collect up to ${quantity(steps, "upgrade")}. Each one lets you ${join(changes)}.` });
   }
   const shop = number("shop_locations");
@@ -215,17 +229,10 @@ export function locationRows(s, questAction) {
     if (!quests.length) continue;
     const global = scope === "global";
     rows.push({ label: global ? "Global Quests" : "Character Quests", target: global ? "quests-global" : "quests-per-character",
-      icon: "finish/allQuests",
+      icon: global ? "finish/allQuests" : "finish/icon_question",
       text: global ? "Complete each objective once across your roster to send a check."
         : "Each assigned character can send a separate check for the same objective.",
       objectives: quests.map(q => questLine(q, s.enabled_characters, questAction)) });
-  }
-  if (s.character_completion && s.character_completion !== "off") {
-    const targets = [];
-    if (s.character_completion !== "chests") targets.push(`${number("character_completion_quests")}% of their quests`);
-    if (s.character_completion !== "quests") targets.push(`${number("character_completion_chests")}% of their chest checks`);
-    rows.push({ label: "Character Completion", target: "intro-character-completion", icon: "finish/Star",
-      text: `Once a character completes ${join(targets)} (rounded up), Finish in Unlocks sends their remaining checks. Rooms with automatic release do this for you. You can keep playing that character.` });
   }
   return rows;
 }
@@ -261,7 +268,7 @@ function startRows(s, rows, number) {
     startingPool(rows, "Starting Items", "start-starting-items", s.starting_items,
       number("starting_item_count"), "item");
   }
-  const forced = Object.entries(s.forced_items).map(([name, count]) => `${number(`forced.${name}`, count)} × ${name}`);
+  const forced = Object.entries(s.forced_items).map(([name, count]) => `${number(`forced.${name}`, count)} X ${name}`);
   if (forced.length) rows.push({ label: "Guaranteed Items", icon: "items/Backpack", target: "archipelago-settings-start-items",
     text: `You receive these at the start of the game. ${forced.join(", ")}.` });
   const slots = ["weapon", "tome"].map(kind => {
@@ -315,13 +322,13 @@ function runRows(s, rows, number) {
       const n = number("run_start_" + rarity.toLowerCase());
       return n ? [`${n} ${rarity}`] : [];
     });
-    const text = `At the start of each ${once ? "run" : "tier"}, every upgrade you’ve collected grants a random unlocked item of its rarity. `
+    const text = `At the start of each ${once ? "run" : "tier"}, every upgrade you've collected grants a random unlocked item of its rarity. `
       + (once ? "New upgrades take effect next run." : "New upgrades also grant an item immediately.")
       + " The pool has one upgrade per rarity" + (extras.length ? `, plus ${join(extras)}.` : ".");
     rows.push({ label: "Run Start Items", icon: "items/Clover", target: "run-run-start-items", text });
   }
   const powers = Object.keys(gameData.powerups).filter(id => s.powerups[id]);
-  if (powers.length) rows.push({ label: "Powerups", target: "run-powerups",
+  if (powers.length) rows.push({ label: "Powerups", icon: "powerups/rage", target: "run-powerups",
     text: `${join(powers.map(id => gameData.powerups[id].name))} ${powers.length === 1 ? "needs its own unlock before it can drop" : "each need their own unlock before they can drop"}.`,
     collection: { kind: "powerups", ids: powers } });
   const locks = [];
@@ -366,9 +373,9 @@ function trapEffect(trap, number) {
     case "enemy_speedup": return `Enemies move at ${n("speed")}% speed for ${duration()}.`;
     case "random_warp": return `Warp ${quantity(n("distance"), "unit")} in a random direction.`;
     case "disable_jump": return `You cannot jump for ${duration()}.`;
-    case "tornado_spawn": return `Spawn ${n("multiplier")} × 25 tornadoes.`;
+    case "tornado_spawn": return `Spawn ${n("multiplier")} X 25 tornadoes.`;
     case "greed_shrine": return `Raise difficulty by ${quantity(n("steps"), "Greed Shrine step")}.`;
-    case "miniboss_spawn": return `Face ${quantity(n("minibosses"), "miniboss")} with ${n("multiplier")}× health and damage.`;
+    case "miniboss_spawn": return `Face ${quantity(n("minibosses"), "miniboss")} with ${n("multiplier")}X health and damage.`;
     case "remove_item": return `Lose ${quantity(n("items"), "item")} from your current run.`;
     case "map_fog": return `Fog limits your view to ${n("vision")} for ${duration()}.`;
     case "boss_curse": return `Gain ${quantity(n("curses"), "Boss Curse")}.`;
@@ -392,7 +399,7 @@ function rewardRows(s, rows, number) {
     const n = number("reward_" + id);
     if (!n) continue;
     const value = ["gold", "silver"].includes(id) ? ` (${currency(s, id, number)})` : "";
-    rewards.push(`${n} × ${label}${value}`);
+    rewards.push(`${n} X ${label}${value}`);
   }
   const inPool = [];
   const unlocked = [];
@@ -426,7 +433,7 @@ export function playRows(s) {
       "A Death Link kills the other linked players. Receiving one kills you."];
     if (deaths !== 1) rules.push(enabled(s.death_link_reset_on_receive) ? "Incoming deaths reset your count." : "Incoming deaths keep your count.");
     rules.push(enabled(s.death_link_forced_death) ? "Final swarm deaths count." : "Final swarm deaths do not count.");
-    if (s.death_link_message.trim()) rules.push(`Message “${s.death_link_message.trim()}”`);
+    if (s.death_link_message.trim()) rules.push(`Message "${s.death_link_message.trim()}"`);
     rows.push({ label: "Death Link", icon: "items/DemonicSoul", target: "death-link", text: rules.join(" ") });
   }
   const placement = [];

@@ -76,7 +76,7 @@ export function rangeButton(host, key, min, max, value, label, owner = null) {
   const source = owner ? owner.ranges ?? {} : ranges;
   const active = Object.hasOwn(source, key);
   const pair = bounds(key, value, min, max, source);
-  const title = active ? `${label} · Random ${pair.join("–")}` : `Randomize ${label}`;
+  const title = active ? `${label} · Random ${pair.join("-")}` : `Randomize ${label}`;
   function open(event) {
     const opener = event.currentTarget;
     edit(opener, label, min, max, pair, next => {

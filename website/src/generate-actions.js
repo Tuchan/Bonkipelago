@@ -44,7 +44,7 @@ function bind() {
     if (blocked()) return;
     const button = document.querySelector("#local-generate button");
     button.disabled = true;
-    setStatus("Building the world and generating a seed…");
+    setStatus("Building the world and generating a seed...");
     try {
       const response = await fetch("/api/local-generate", {
         method: "POST",

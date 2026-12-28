@@ -6,9 +6,9 @@ import megabonk from "./presets/megabonk.json" with { type: "json" };
 
 export const difficultyPresets = [
   { ...welcome, time: "~1 h" },
-  { ...easy, time: "~2–3 h" },
-  { ...medium, time: "~8–12 h" },
-  { ...hard, time: "~14–22 h" },
+  { ...easy, time: "~2-3 h" },
+  { ...medium, time: "~8-12 h" },
+  { ...hard, time: "~14-22 h" },
   { ...megabonk, time: "? h" },
 ];
 

@@ -67,6 +67,10 @@ Maps and Goal use the same group hierarchy: `1rem` between related groups and `0
 
 ## 4. Descriptions and contextual hints
 
+Use straight quotation marks and apostrophes in website copy. Use three periods (`...`) for loading messages and truncated text.
+
+Use `-` for dashes and ranges in text, and `>` for steps in a sequence or the direction of a chart axis. Keep the minus sign on decrement buttons, the two-way drag arrow, the division sign and the plus-minus sign.
+
 Use visible text when understanding the section requires it and there is no obvious control label to ask for help on. Examples:
 
 - Starting character/item selection needs visible instructions about the selection pool and random choice; do not require users to discover a hover target before they understand the grid.
@@ -102,6 +106,8 @@ Autocomplete, such as forced starting items, is a small option picker associated
 Rapidly tapped controls use `touch-action: manipulation` in the shared stylesheet. This prevents double-tap zoom on counters, arrows and other buttons while preserving scrolling and pinch-to-zoom. Do not disable zoom through the viewport meta tag or cancel touch events globally.
 
 ## 6. Number counters and counter rows
+
+Use a plain capital `X` for multiplication in displayed text, as in `5 X 2` and `2X health`.
 
 Use `run-start-count` for the common card: text above, then **minus | editable value | plus**. Keep the number centered and the buttons visually balanced. Users may type an exact value instead of repeatedly clicking. Use numeric input mode, meaningful increment/decrement labels, min/max validation, and commit typed values on blur or Enter. Reject/recover from invalid input predictably. Do not shrink the value until it becomes unreadable.
 
@@ -149,9 +155,15 @@ Character Wins by Tier has a tab strip directly above a single visible character
 
 ### Finish
 
-Start with How to win. Use the in-game Goals panel’s icons, yellow titles and framed rows. State who counts, which tiers count and whether players choose characters during play or the export selects them. Use the current settings without rolling any values. Show ranges as ranges and keep the location and item totals labeled as a preview when needed.
+Before How to win, open with a large, friendly invitation to read the recap before downloading. Tell players who picked a preset or skimmed the settings what they can learn here.
 
-Keep Chests, Shop and Quests in the location totals even at zero. Explain only the active checks and changes to play. Show starting portraits, item icons, prices, quest objectives and trap effects directly, without disclosures. Keep the names of icon-only entries available as alternative text. Link each heading back to its setting and provide a direct jump to Download.
+For How to win, use the in-game Goals panel’s icons, yellow titles and framed rows. State who counts, which tiers count and whether players choose characters during play or the export selects them. Use the current settings without rolling any values. Show ranges as ranges and keep the location and item totals labeled as a preview when needed.
+
+When Character Completion is enabled, show its targets and release instructions in a separate optional row just below the win requirements. Link back to Character Completion in Intro. Reserve the framed rows for goals required to win.
+
+Use original game textures for Finish icons. Keep the rainbow chest render for Archipelago Chests. Use the game's gold chest for Chest Upgrades, the silver coin for Shop Checks, the All Quests icon for Global Quests and the character grid's question mark for Character Quests.
+
+Keep Chests, Shop and Quests in the location totals even at zero. Explain only the active checks and changes to play. Show starting portraits, item icons, prices, quest objectives and trap effects directly, without disclosures. Keep the names of icon-only entries available as alternative text. Link each heading back to its setting. Keep Download at the end without a shortcut in the recap.
 
 ## 9. Conditional content and stable interaction
 
@@ -168,7 +180,7 @@ Use `bonk-dropdown`, shared popup positioning and shared close behavior. Small t
 ### Desktop
 
 - Size to useful content and the available viewport. Short choices such as a chest amount mode should not inherit a large icon-picker minimum width.
-- Keep each preset category together. At `44rem` of menu width, put Difficulty across the top with times below the names. Place Community across two columns beside Other on the next row. Stack authors under titles where the two no longer fit side by side. From `36rem` up to `44rem`, show two categories per row. Let each list grow with its contents.
+- Keep each preset category together. At `44rem` of menu width, put Difficulty across the top with times below the names. Place Community across two columns beside Other on the next row. Stack authors under titles where the two no longer fit side by side. From `36rem` up to `44rem`, put Difficulty on the left and stack Community above Other on the right. Let each list grow with its contents.
 - Prefer enough space to show useful options in long enemy/weapon lists and Filters. Use available height before introducing scrolling, then constrain the content to the visible viewport. Avoid an arbitrary small body cap that leaves unused screen space.
 - Preserve five compact columns for desktop quest enemy/weapon browsing. Do not match Filters by making every enemy thumbnail much larger.
 - Align related popup padding, framing, section spacing and bulk controls. Equal visual rules do not mean every popup must have identical width regardless of content.

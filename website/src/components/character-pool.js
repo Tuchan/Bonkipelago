@@ -63,7 +63,7 @@ export class CharacterPool extends LitElement {
           </p>
         ` : ""}
         <p class="starting-note">
-          If you’re still short, <a href="#jump-finish">Finish</a> will show how many more locations
+          If you're still short, <a href="#jump-finish">Finish</a> will show how many more locations
           you need before you can download your YAML. ${locationOptions}
         </p>
       </aside>
@@ -81,7 +81,7 @@ export class CharacterPool extends LitElement {
         </p>
         <p class="starting-note">
           <strong>Turning off a character removes them for the entire playthrough.</strong>
-          They won’t appear in character select, and you can’t unlock them later.
+          They won't appear in character select, and you can't unlock them later.
           Their skins, chest checks and per-character quests disappear too. Goals only count the characters you keep.
         </p>
         <div class="starting-toolbar">

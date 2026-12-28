@@ -175,8 +175,8 @@ function drawChart() {
     const card = make('div', null, `lab-calc lab-series-${i}`);
     card.append(make('span', label(enemy), 'lab-calc-label'), make('strong', `${format(score)} pts`, 'lab-calc-score'));
     const formula = w.curve === 'power'
-      ? `${weightValue(w.base)} base + ${weightValue(w.per_unit)} × ${count.toLocaleString()} kills × (${count.toLocaleString()} ÷ ${weightValue(w.reference)})^${format(w.exponent - 1)}`
-      : `${weightValue(w.base)} base + ${count.toLocaleString()} × ${weightValue(w.per_unit)} per kill`;
+      ? `${weightValue(w.base)} base + ${weightValue(w.per_unit)} X ${count.toLocaleString()} kills X (${count.toLocaleString()} ÷ ${weightValue(w.reference)})^${format(w.exponent - 1)}`
+      : `${weightValue(w.base)} base + ${count.toLocaleString()} X ${weightValue(w.per_unit)} per kill`;
     card.append(make('span', base ? `${formula} + ${format(base)} quest / tier / route` : formula, 'lab-calc-formula'));
     calculations.append(card);
   });

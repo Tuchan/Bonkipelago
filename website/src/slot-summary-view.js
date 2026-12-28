@@ -3,7 +3,7 @@ import { repeat } from "lit/directives/repeat.js";
 import gameData from "../../shared/game_data.json" with { type: "json" };
 import { questAction } from "./components/quest-objectives.js";
 import { trapIcon } from "./components/trap-settings.js";
-import { goalRows, locationRows, playRows } from "./finish-recap.js";
+import { completionRow, goalRows, locationRows, playRows } from "./finish-recap.js";
 import { locationOptions } from "./location-options.js";
 import { CHARACTERS } from "./display-names.js";
 import { WIN_TIER_WARNINGS } from "./goal-options.js";
@@ -56,7 +56,7 @@ function chestPieces(each, characters) {
   return withResult(
     [
       { value: each, label: "each" },
-      { op: "×" },
+      { op: "X" },
       { value: characters, label: "chars" },
     ],
     each * characters,
@@ -69,7 +69,7 @@ function questPieces(parts) {
     if (pieces.length) pieces.push({ op: "+" });
     pieces.push(
       { value: group.quests, label: "per" },
-      { op: "×" },
+      { op: "X" },
       { value: group.characters, label: "chars" },
     );
   }
@@ -85,7 +85,7 @@ function trapEntry(trap) {
   const spec = document.querySelector("trap-settings").specs.find(entry => entry.id === trap.id);
   return html`<li>
     <img src=${trapIcon(spec)} alt="" loading="lazy" />
-    <strong>${trap.count} × ${spec.label}</strong>
+    <strong>${trap.count} X ${spec.label}</strong>
     <span>${trap.effect}</span>
   </li>`;
 }
@@ -119,13 +119,15 @@ function recapList(rows) {
 
 function renderRecap(settings, tierWarnings) {
   const goals = goalRows(settings);
+  const completion = completionRow(settings);
   const winGoals = goals.filter(row => row.wins);
   renderTemplate(html`
-    ${goals.length > 1 ? html`<p>Meet every requirement below to win.</p>` : null}
+    ${goals.length > 1 ? html`<p>Meet all of these goals to win.</p>` : null}
     ${!goals.length && !tierWarnings.length ? html`<p>Set a target in <a href="#jump-goal">Goal</a> to see how to win.</p>` : null}
     ${recapList(goals)}
     ${tierWarnings.map(message => html`<p><a href="#jump-goal">${message}</a></p>`)}
     ${winGoals.length ? html`<p>Defeat the tier boss to earn a win.${winGoals.length > 1 ? " A win can count toward several goals." : ""}</p>` : null}
+    ${completion ? html`<aside aria-label="Character completion">${recapList([completion])}</aside>` : null}
   `, document.getElementById("finish-goals"));
   renderTemplate(recapList(locationRows(settings, questAction)), document.getElementById("finish-locations"));
   renderTemplate(recapList(playRows(settings)), document.getElementById("finish-play"));

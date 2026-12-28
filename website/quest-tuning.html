@@ -27,7 +27,7 @@
         <div class="lab-chart-panel lab-overview-panel">
           <div class="lab-chart-top"><span class="lab-chart-title">ALL QUEST SCORES</span><span>Logarithmic score scale · easiest eligible tier</span></div>
           <svg id="overview-chart" viewBox="0 0 700 290" role="img" aria-labelledby="overview-title overview-description"><title id="overview-title">Quest difficulty by target amount</title><desc id="overview-description">All enemy kill curves and quest types. Use the list below to highlight a curve.</desc><g id="overview-content"></g></svg>
-          <div class="lab-axis-caption">Target amount →</div>
+          <div class="lab-axis-caption">Target amount &gt;</div>
           <div class="lab-probe lab-overview-probe"><label for="overview-target">Look at <input id="overview-target-value" type="number" min="1" max="250" value="100" step="1" inputmode="numeric" aria-label="Target amount"> </label><input id="overview-target" type="range" min="1" max="250" value="100" step="1" aria-label="Target amount"></div>
           <p class="lab-overview-help">Scores are shown at this target. A dash means the target exceeds that quest's limit.</p>
           <p id="overview-active" class="lab-overview-active" aria-live="polite">Hover or focus a curve to follow it.</p>
@@ -45,7 +45,7 @@
           <div class="lab-chart-top"><span class="lab-chart-title">SCORE BY KILL COUNT</span><span>Easiest eligible tier · one enemy type</span></div>
           <div id="chart-legend" class="lab-legend"></div>
           <svg id="kill-chart" viewBox="0 0 700 290" role="img" aria-labelledby="chart-title chart-description"><title id="chart-title">Kill quest difficulty by target count</title><desc id="chart-description">Choose enemies and a kill count to compare the estimated scores.</desc><g id="chart-content"></g></svg>
-          <div class="lab-axis-caption">Number of kills →</div>
+          <div class="lab-axis-caption">Number of kills &gt;</div>
           <div class="lab-probe"><label for="kill-count">Look at <strong id="kill-count-value">100</strong> kills</label><input id="kill-count" type="range" min="1" max="250" value="100" step="1"></div>
           <div id="kill-calculations" class="lab-calculations" aria-live="polite"></div>
           <div class="lab-curve-intro"><strong>Adjust the selected enemy curves</strong><span>Drag ↔ left or right, or hold − / + to change a value. You can also type a number. Strength 1 is straight; higher values curve upward. The reference count is where the curve matches the linear rate.</span></div>
