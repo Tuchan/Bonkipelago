@@ -3,6 +3,7 @@ import test from "node:test";
 import gameData from "../../shared/game_data.json" with { type: "json" };
 import { planSlot } from "./slot-plan.js";
 import { presetGroups } from "./presets.js";
+import { tiers } from "./tiers.js";
 
 function settings(overrides = {}) {
   return {
@@ -367,6 +368,38 @@ test("one win per character checks each active target against the roster, includ
   }
   checkFit(planSlot({ ...large, goal_stage_mode: "per_tier",
     goal_forest_tier_1: rosterSize, goal_desert_tier_1: rosterSize }).summary);
+});
+
+test("empty win tier filters block each active mode until a tier is selected", () => {
+  for (const [kind, modes, label] of [
+    ["stage", ["total", "overall", "per_tier"], "stage wins"],
+    ["win", ["any_characters", "each_character", "per_character", "random_group"], "character wins"],
+  ]) {
+    for (const mode of modes) {
+      const key = `goal_${kind}_tier`;
+      const input = settings({ [`goal_${kind}_mode`]: mode, [key]: [] });
+      for (const randomize of [false, true]) {
+        const plan = planSlot(input, randomize);
+        assert.deepEqual(plan.summary.warnings, [`Select at least one tier for ${label}.`]);
+        assert.deepEqual(plan.settings[key], []);
+        const fixed = planSlot({ ...input, [key]: ["Forest 3"] }, randomize);
+        checkFit(fixed.summary);
+        assert.deepEqual(fixed.settings[key], ["Forest 3"]);
+      }
+    }
+  }
+});
+
+test("turning off a goal with no tiers uses the export default without changing the draft", () => {
+  const input = settings({ goal_stage_mode: "off", goal_stage_tier: [], goal_win_mode: "off", goal_win_tier: [] });
+  const plan = planSlot(input, true);
+  checkFit(plan.summary);
+  assert.deepEqual(plan.settings.goal_stage_tier, tiers);
+  assert.deepEqual(plan.settings.goal_win_tier, tiers);
+  assert.deepEqual(input.goal_stage_tier, []);
+  assert.deepEqual(input.goal_win_tier, []);
+  const active = planSlot({ ...input, goal_stage_mode: "total", goal_win_mode: "any_characters" });
+  assert.equal(active.summary.warnings.length, 2);
 });
 
 test("individual tier filters keep both fixed and random groups eligible for progression", () => {

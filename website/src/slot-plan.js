@@ -2,7 +2,8 @@ import gameData from "../../shared/game_data.json" with { type: "json" };
 import { disabledPoolItems, STARTING_ITEM_RARITIES, TOME_SLOT_ITEM, WEAPON_SLOT_ITEM } from "./item-names.js";
 import { bounds, roll, slotPair } from "./random-ranges.js";
 import { hasStartingQuest, questCheckParts, summarizeSlot } from "./slot-summary.js";
-import { stageCountKey, stageLimitWarning, tierFilter, tierWinCounts } from "./goal-options.js";
+import { stageCountKey, stageLimitWarning, tierFilter, tierWinCounts, WIN_TIER_WARNINGS } from "./goal-options.js";
+import { tiers } from "./tiers.js";
 import { encounterWarning } from "./quest-encounters.js";
 
 const TRAP_LABELS = {
@@ -138,6 +139,12 @@ export function planSlot(settings, randomize = false) {
   }
   if (slot.goal_characters === "specific" && !slot.goal_character_list.some(id => roster.includes(id))) {
     errors.push("Pick an enabled character for the specific character goal.");
+  }
+  for (const [kind, warning] of Object.entries(WIN_TIER_WARNINGS)) {
+    const key = `goal_${kind}_tier`;
+    if (slot[key].length) continue;
+    if (slot[`goal_${kind}_mode`] === "off") slot[key] = tiers;
+    else errors.push(warning);
   }
   const stageWarning = stageLimitWarning(slot.goal_stage_mode, slot.goal_stage_unique, roster.length,
     key => range(key, 0, 999)[1], slot.goal_stage_tier);

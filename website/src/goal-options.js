@@ -21,11 +21,16 @@ export function stageCountKey(tier) {
   return tier === "Graveyard" ? "goal_graveyard_wins" : "goal_" + tier.toLowerCase().replace(" ", "_tier_");
 }
 
+export const WIN_TIER_WARNINGS = {
+  stage: "Select at least one tier for stage wins.",
+  win: "Select at least one tier for character wins.",
+};
+
 export function tierFilter(value) {
   if (value == null || value === "any" || value === "") return tiers;
   const keys = (Array.isArray(value) ? value : [value]).map(tier => String(tier).trim().toLowerCase().replace("_", " "));
   const selected = tiers.filter(tier => keys.includes(tier.toLowerCase()));
-  if (!selected.length || selected.length !== new Set(keys).size) throw new Error("Choose at least one valid win tier.");
+  if (selected.length !== new Set(keys).size) throw new Error("Unknown win tier.");
   return selected;
 }
 

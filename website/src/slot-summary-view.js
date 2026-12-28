@@ -1,6 +1,7 @@
 import { html, render as renderTemplate } from "lit";
 import { locationOptions } from "./location-options.js";
 import { CHARACTERS } from "./display-names.js";
+import { WIN_TIER_WARNINGS } from "./goal-options.js";
 import { currentSettings } from "./template-state.js";
 import { planSlot } from "./slot-plan.js";
 import { attachTooltip } from "./tooltip.js";
@@ -78,7 +79,8 @@ function questPieces(parts) {
 function render() {
   const plan = planSlot(currentSettings());
   const { summary, questParts, hasRanges } = plan;
-  const { locations, items, warnings } = summary;
+  const { locations, items } = summary;
+  const warnings = summary.warnings.filter(message => !Object.values(WIN_TIER_WARNINGS).includes(message));
   const lead = document.querySelector("#slot-summary-lead");
   const warning = document.querySelector("#slot-summary-warning");
   const fits = items.total === locations.total && warnings.length === 0;

@@ -2650,14 +2650,17 @@
       .starting-pick.is-on .starting-pick-name {
         opacity: 1;
       }
+      .goal-section + .goal-section {
+        margin-top: var(--heading-before);
+      }
       .goal-block {
         display: flex;
         flex-direction: column;
         gap: 0.45rem;
-        margin-top: 1rem;
+        margin-top: var(--group-gap);
       }
-      bonk-window > .goal-block:first-of-type {
-        margin-top: 0;
+      text-header + .goal-block {
+        margin-top: var(--heading-after);
       }
       #goal-missing {
         margin-top: 1rem;
@@ -2683,7 +2686,8 @@
         display: none;
       }
       goal-tier-filter:not([hidden]) {
-        display: block;
+        display: grid;
+        gap: inherit;
         container-type: inline-size;
       }
       .goal-tier-filter {
@@ -2709,7 +2713,6 @@
         top: 0;
       }
       .goal-tier-filter [aria-pressed="false"] .text { opacity: 0.72; }
-      .goal-tier-filter [aria-disabled="true"] { cursor: default; }
       @container (max-width: 57rem) {
         .goal-tier-filter {
           display: grid;

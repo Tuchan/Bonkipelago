@@ -131,19 +131,21 @@ export function syncGoal() {
     counter.hidden = !selectedTiers.includes(tier);
   }
   show("goal-stage-unique", stage !== "off");
-  show("goal-stage-example", total || (stage !== "off" && unique));
+  show("goal-stage-example", stage !== "off");
+  document.getElementById("goal-stage-example").textContent = !unique
+    ? "Repeat wins with the same character count."
+    : total
+      ? "After a character wins, switch characters to add another win."
+      : "Each character can count once on each selected tier.";
   document.getElementById("goal-stage-prefix").textContent = total
     ? (unique ? "Different winners on " : "Wins on ") + stageLabel : (unique ? "Different winners on each selected tier" : "Wins on each selected tier");
-  document.getElementById("goal-stage-example").textContent = !total
-    ? "Each character can count once on each selected tier."
-    : unique ? "After a character wins, switch characters to add another win." : "Repeat wins with the same character count.";
   const warning = stageLimitWarning(stage, unique, tierGrids[0].roster.length, key => {
     const input = document.querySelector(`run-start-count[option="${key}"]`);
     return bounds(key, input.value, 0, 999)[1];
   }, selectedTiers);
   document.getElementById("goal-stage-warning").textContent = warning;
   show("goal-stage-warning", !!warning);
-  show("goal-stage-tiers", stage === "per_tier");
+  show("goal-stage-tiers", stage === "per_tier" && selectedTiers.length > 0);
 
   for (const kind of ["win", "level"]) {
     const mode = selected(document.getElementById(`goal-${kind}-mode`));

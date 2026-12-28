@@ -45,5 +45,6 @@ test("win tier selections accept old single values, default to every tier, and p
   for (const value of ["any", "", undefined, all]) assert.deepEqual(tierFilter(value), all);
   assert.deepEqual(tierFilter("forest_3"), ["Forest 3"]);
   assert.deepEqual(tierFilter(["Desert 3", "forest_3", "Desert 3"]), ["Forest 3", "Desert 3"]);
-  for (const value of ["tier_3", ["Forest 4"], []]) assert.throws(() => tierFilter(value));
+  assert.deepEqual(tierFilter([]), []);
+  for (const value of ["tier_3", ["Forest 4"], ["Forest 1", "Forest 4"]]) assert.throws(() => tierFilter(value));
 });
