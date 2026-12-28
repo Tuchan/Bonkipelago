@@ -22,6 +22,11 @@ namespace Bonkipelago.UI
             internal Color Tint;
         }
 
+        static readonly (float Side, float Vertical)[] BurstCorners =
+        {
+            (-1f, -1f), (1f, -1f),
+            (-1f, 1f), (1f, 1f)
+        };
         static readonly Spark[] Sparks = new Spark[64];
         static readonly System.Random Random = new();
         static int _next;
@@ -66,10 +71,8 @@ namespace Bonkipelago.UI
             if (_shine == null)
                 _shine = Array.Find(Cache.FindAllObjects<Texture2D>(), texture => texture != null && texture.name == "ShinePixel");
             var purple = new Color(0.73f, 0.51f, 1f);
-            for (int corner = 0; corner < 4; corner++)
+            foreach (var (side, vertical) in BurstCorners)
             {
-                var side = (corner & 1) == 0 ? -1f : 1f;
-                var vertical = (corner & 2) == 0 ? -1f : 1f;
                 var direction = Mathf.Atan2(side, vertical);
                 for (int i = 0; i < 7; i++)
                 {

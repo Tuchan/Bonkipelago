@@ -134,10 +134,7 @@ def createItems(world) -> None:
     world.mapProgressItems = sorted(progressItems)
     world.multiworld.itempool += items
     assertRewardRoom(world, items)
-    world.goalItemTotal = 0
-    for item in items:
-        if not item.classification & ItemClassification.trap:
-            world.goalItemTotal += 1
+    world.goalItemTotal = sum(1 for item in items if not item.trap)
     world.goalCheckTotal = locations
 
 def configuredMapFog(world) -> list[str]:

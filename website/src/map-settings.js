@@ -1,22 +1,40 @@
-const modes = ["none", "items", "progress", "characters", "items_progress", "items_characters", "progress_characters", "all"];
-const flags = [0, 1, 2, 4, 3, 5, 6, 7];
-const toggles = ["items", "progress", "characters"].map((name) => document.getElementById("map-require-" + name));
+const items = document.getElementById("map-require-items");
+const progress = document.getElementById("map-require-progress");
+const characters = document.getElementById("map-require-characters");
+const toggles = [items, progress, characters];
+const gates = new Map([
+  ["none", []],
+  ["items", [items]],
+  ["progress", [progress]],
+  ["characters", [characters]],
+  ["items_progress", [items, progress]],
+  ["items_characters", [items, characters]],
+  ["progress_characters", [progress, characters]],
+  ["all", toggles],
+]);
+
 function enabled(el) {
   return (el.hasUpdated ? el._i : Number(el.initialIndex ?? el.getAttribute("initial-index"))) === 1;
 }
+
 export function mapGateValue() {
-  const bits = toggles.reduce((value, el, i) => value | (enabled(el) ? 1 << i : 0), 0);
-  return modes[flags.indexOf(bits)];
+  const active = toggles.filter(enabled);
+  for (const [mode, required] of gates) {
+    if (required.length === active.length && required.every(el => active.includes(el))) return mode;
+  }
 }
+
 export function setMapGate(mode) {
-  const bits = flags[modes.indexOf(mode)] ?? 1;
-  toggles.forEach((el, i) => el.setValue(bits & (1 << i) ? "on" : "off"));
+  const required = gates.get(mode) ?? gates.get("items");
+  for (const toggle of toggles) toggle.setValue(required.includes(toggle) ? "on" : "off");
   sync();
 }
+
 function sync() {
-  document.getElementById("map-item-settings").hidden = !enabled(toggles[0]);
-  document.getElementById("map-progress").hidden = !enabled(toggles[1]);
-  document.getElementById("map-characters").hidden = !enabled(toggles[2]);
+  document.getElementById("map-item-settings").hidden = !enabled(items);
+  document.getElementById("map-progress").hidden = !enabled(progress);
+  document.getElementById("map-characters").hidden = !enabled(characters);
 }
+
 for (const toggle of toggles) toggle.addEventListener("bonk-change", sync);
 sync();

@@ -510,7 +510,7 @@ namespace Bonkipelago
             {
                 if (item.LocationId < 0)
                     continue;
-                if ((item.Flags & ItemFlags.Trap) != 0)
+                if (item.Flags.HasFlag(ItemFlags.Trap))
                     continue;
                 count++;
             }

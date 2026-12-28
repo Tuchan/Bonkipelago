@@ -1,7 +1,7 @@
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock
-from BaseClasses import ItemClassification, LocationProgressType
+from BaseClasses import Item, ItemClassification, LocationProgressType
 from Fill import distribute_items_restrictive
 from test.general import setup_multiworld
 from .. import MegabonkWorld
@@ -17,8 +17,7 @@ class TestShopPlacement(unittest.TestCase):
     def test_all_shop_checks_use_configured_prices(self):
         classifications = (ItemClassification.progression, ItemClassification.useful,
                            ItemClassification.filler, ItemClassification.trap)
-        items = [SimpleNamespace(name=str(i), player=1, classification=kind)
-                 for i, kind in enumerate(classifications)]
+        items = [Item(str(i), kind, i + 1, 1) for i, kind in enumerate(classifications)]
         locations = {str(i): SimpleNamespace(item=item, address=i + 1)
                      for i, item in enumerate(items)}
         world = SimpleNamespace(

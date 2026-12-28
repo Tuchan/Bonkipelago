@@ -53,11 +53,11 @@ namespace Bonkipelago.UI
         }
 
         private static ReadOnlySpan<byte> Property(ReadOnlySpan<byte> data, string name) =>
-            FindAsset(data, name)[((name.Length + 7) & ~3)..];
+            FindAsset(data, name)[Align4(sizeof(int) + name.Length)..];
 
         private static Texture2D ReadTexture(string path, ReadOnlySpan<byte> data, bool tumbleweed)
         {
-            var header = data[((BitConverter.ToInt32(data) + 7) & ~3)..];
+            var header = data[Align4(sizeof(int) + BitConverter.ToInt32(data))..];
             var width = BitConverter.ToInt32(header[4..]);
             var height = BitConverter.ToInt32(header[8..]);
             var format = (TextureFormat)BitConverter.ToInt32(header[20..]);
@@ -104,7 +104,7 @@ namespace Bonkipelago.UI
                 BitConverter.ToInt32(data[(IndexBufferOffset - 4)..]) != indexCount * 2)
                 throw new InvalidDataException("Unexpected map mesh index layout");
             var indices = MemoryMarshal.Cast<byte, ushort>(data.Slice(IndexBufferOffset, indexCount * 2));
-            var vertices = data[((IndexBufferOffset + indices.Length * 2 + 3) & ~3)..];
+            var vertices = data[Align4(IndexBufferOffset + indices.Length * sizeof(ushort))..];
             if (BitConverter.ToInt32(vertices) != count || BitConverter.ToInt32(vertices[4..]) != 14 ||
                 BitConverter.ToInt32(vertices[(VertexBufferOffset - 4)..]) != vertexStride * count)
                 throw new InvalidDataException("Unexpected map mesh vertex layout");
@@ -135,6 +135,12 @@ namespace Bonkipelago.UI
             mesh.uv = uv;
             mesh.triangles = triangles;
             mesh.RecalculateBounds();
+        }
+
+        private static int Align4(int offset)
+        {
+            var remainder = offset % 4;
+            return remainder == 0 ? offset : offset + (4 - remainder);
         }
     }
 }

@@ -54,7 +54,7 @@ namespace Bonkipelago.UI
             if (_scout != null && _scout.IsCompleted)
             {
                 if (_scout.Status == TaskStatus.RanToCompletion)
-                    _candidates.AddRange(_scout.Result.Where(item => (item.Flags & ItemFlags.Advancement) != 0
+                    _candidates.AddRange(_scout.Result.Where(item => item.Flags.HasFlag(ItemFlags.Advancement)
                         && item.Player != Network.currentLogin.Slot && session.Players.GetPlayerInfo(item.Player) != null));
                 else if (_scout.IsFaulted)
                     Log.Msg("Fun fact scouting unavailable: " + _scout.Exception.GetBaseException().Message);

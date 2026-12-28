@@ -1,6 +1,5 @@
 import math
 from dataclasses import dataclass
-from BaseClasses import ItemClassification
 from Options import OptionError
 from ..catalog.load import QUEST_TIERS
 from ..catalog.names import characterItem
@@ -129,7 +128,7 @@ def configureGoal(world):
                 pool[id(location.item)] = location.item
         received = 0
         for item in pool.values():
-            if item.classification & ItemClassification.trap:
+            if item.trap:
                 continue
             location = item.location
             if exact:

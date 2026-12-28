@@ -5,6 +5,7 @@ using Il2CppAssets.Scripts.Saves___Serialization.Progression.Achievements;
 using Assets.Scripts.Saves___Serialization.Progression.Achievements;
 #endif
 using System;
+using System.Collections;
 using System.Collections.Generic;
 
 namespace Bonkipelago
@@ -594,16 +595,17 @@ namespace Bonkipelago
                 string id = separator < 0 ? pair.Key : pair.Key.Substring(separator + 1);
                 if (!tierQuests.Contains((id, separator >= 0)))
                     continue;
-                int remaining = pair.Value;
-                foreach (var tier in QuestTiers.Names)
-                {
-                    if (remaining <= 0)
-                        break;
-                    if ((remaining & 1) != 0)
-                        MarkTierCleared(pair.Key, tier);
-                    remaining >>= 1;
-                }
                 migrated.Add(pair.Key);
+                if (pair.Value <= 0)
+                    continue;
+
+                var legacyClears = new BitArray(new[] { pair.Value });
+                var tierCount = Math.Min(QuestTiers.Names.Count, legacyClears.Length);
+                for (int i = 0; i < tierCount; i++)
+                {
+                    if (legacyClears[i])
+                        MarkTierCleared(pair.Key, QuestTiers.Names[i]);
+                }
             }
             foreach (var key in migrated)
                 Data.questKills.Remove(key);

@@ -435,14 +435,15 @@ namespace Bonkipelago
 
         static EItem CardFor(ItemFlags flags)
         {
-            const ItemFlags usefulProgression = ItemFlags.Advancement | ItemFlags.NeverExclude;
-            if ((flags & ItemFlags.Trap) != 0)
+            if (flags.HasFlag(ItemFlags.Trap))
                 return Items.ArchipelagoMainItem;
-            if ((flags & usefulProgression) == usefulProgression)
+            var progression = flags.HasFlag(ItemFlags.Advancement);
+            var useful = flags.HasFlag(ItemFlags.NeverExclude);
+            if (progression && useful)
                 return Items.ArchipelagoYellowItem;
-            if ((flags & ItemFlags.Advancement) != 0)
+            if (progression)
                 return Items.ArchipelagoPinkItem;
-            if ((flags & ItemFlags.NeverExclude) != 0)
+            if (useful)
                 return Items.ArchipelagoBlueItem;
             return Items.ArchipelagoGreenItem;
         }

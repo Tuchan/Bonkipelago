@@ -67,9 +67,9 @@ namespace Bonkipelago
 
         internal static LogColorRole ItemRole(ItemFlags flags)
         {
-            if ((flags & ItemFlags.Advancement) != 0) return LogColorRole.Progression;
-            if ((flags & ItemFlags.NeverExclude) != 0) return LogColorRole.Useful;
-            if ((flags & ItemFlags.Trap) != 0) return LogColorRole.Trap;
+            if (flags.HasFlag(ItemFlags.Advancement)) return LogColorRole.Progression;
+            if (flags.HasFlag(ItemFlags.NeverExclude)) return LogColorRole.Useful;
+            if (flags.HasFlag(ItemFlags.Trap)) return LogColorRole.Trap;
             return LogColorRole.Filler;
         }
     }

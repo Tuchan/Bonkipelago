@@ -1,4 +1,3 @@
-from BaseClasses import ItemClassification
 from ..options import ShopNames
 
 def shopOfferData(world) -> list[dict]:
@@ -43,12 +42,11 @@ def shopOfferData(world) -> list[dict]:
     return rows
 
 def priceKind(item) -> str:
-    classification = item.classification
-    if classification & ItemClassification.trap:
+    if item.trap:
         return "filler"
-    if classification & ItemClassification.progression:
+    if item.advancement:
         return "progression"
-    if classification & ItemClassification.useful:
+    if item.useful:
         return "useful"
     return "filler"
 
